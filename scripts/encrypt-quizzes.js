@@ -77,6 +77,7 @@ function processDirectory(dirPath) {
 console.log('--- START ENCRYPTING QUIZ FILES ---');
 processDirectory(path.join(rootDir, 'CNXH'));
 processDirectory(path.join(rootDir, 'Giáo dục học'));
+processDirectory(path.join(rootDir, 'Quản trị học đại cương'));
 
 // Update quizzes.json to point to .enc files
 const quizzesJsonPath = path.join(rootDir, 'quizzes.json');

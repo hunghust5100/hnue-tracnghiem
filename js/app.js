@@ -29,7 +29,7 @@ let selectedMockTime = 15; // default 15 mins
 let selectedMockMode = 'instant';
 
 // Accordion state (ALL COLLAPSED BY DEFAULT)
-let accordionStates = { cnxh: false, gdh: false };
+let accordionStates = { cnxh: false, gdh: false, qth: false };
 
 // Confirm Modal callback handler
 let confirmModalCallback = null;
@@ -537,6 +537,93 @@ const defaultCategories = [
         "icon": "📋"
       }
     ]
+  },
+  {
+    "category": "💼 Quản trị học đại cương - HUST",
+    "subjectId": "qth",
+    "status": "available",
+    "quizzes": [
+      {
+        "id": "qth-ch1",
+        "folder": "📘 Quiz theo Chương",
+        "title": "Chương 1: Tổng quan về Quản trị",
+        "description": "Bộ câu hỏi trắc nghiệm Chương 1: Tổng quan về Quản trị (55 câu đã lọc trùng)",
+        "file": "Quản trị học đại cương/Quiz theo chương/Chương 1. Tổng quan về Quản trị.enc",
+        "icon": "📚"
+      },
+      {
+        "id": "qth-ch2-p1",
+        "folder": "📘 Quiz theo Chương",
+        "title": "Chương 2: Môi trường và Lập kế hoạch (Phần 1)",
+        "description": "Bộ câu hỏi trắc nghiệm Chương 2 - Phần 1 (70 câu đã lọc trùng)",
+        "file": "Quản trị học đại cương/Quiz theo chương/Chương 2. Môi trường và Lập kế hoạch (Phần 1).enc",
+        "icon": "🧭"
+      },
+      {
+        "id": "qth-ch2-p2",
+        "folder": "📘 Quiz theo Chương",
+        "title": "Chương 2: Môi trường và Lập kế hoạch (Phần 2)",
+        "description": "Bộ câu hỏi trắc nghiệm Chương 2 - Phần 2 (72 câu đã lọc trùng)",
+        "file": "Quản trị học đại cương/Quiz theo chương/Chương 2. Môi trường và Lập kế hoạch (Phần 2).enc",
+        "icon": "📊"
+      },
+      {
+        "id": "qth-ch3",
+        "folder": "📘 Quiz theo Chương",
+        "title": "Chương 3: Chức năng Tổ chức",
+        "description": "Bộ câu hỏi trắc nghiệm Chương 3: Cơ cấu tổ chức, Quyền hạn & Ủy quyền (72 câu đã lọc trùng)",
+        "file": "Quản trị học đại cương/Quiz theo chương/Chương 3. Chức năng Tổ chức.enc",
+        "icon": "🏛️"
+      },
+      {
+        "id": "qth-lms-ch1",
+        "folder": "💻 Quiz LMS & Ôn tập",
+        "title": "Quiz LMS Chương 1",
+        "description": "Bộ câu hỏi trắc nghiệm LMS Chương 1: Tổng quan về Quản trị (20 câu)",
+        "file": "Quản trị học đại cương/Quiz LMS và Ôn tập/Quiz LMS Chương 1.enc",
+        "icon": "💻"
+      },
+      {
+        "id": "qth-lms-ch3",
+        "folder": "💻 Quiz LMS & Ôn tập",
+        "title": "Quiz LMS Chương 3",
+        "description": "Bộ câu hỏi trắc nghiệm LMS Chương 3: Chức năng Tổ chức (26 câu)",
+        "file": "Quản trị học đại cương/Quiz LMS và Ôn tập/Quiz LMS Chương 3.enc",
+        "icon": "💻"
+      },
+      {
+        "id": "qth-ontap-ch23",
+        "folder": "💻 Quiz LMS & Ôn tập",
+        "title": "Ôn tập Chương 2 - 3",
+        "description": "Bộ câu hỏi ôn tập tổng hợp Chương 2 & Chương 3 (25 câu)",
+        "file": "Quản trị học đại cương/Quiz LMS và Ôn tập/Ôn tập Chương 2 - 3.enc",
+        "icon": "🧩"
+      },
+      {
+        "id": "qth-60cau",
+        "folder": "📝 Đề thi thử & Tổng hợp",
+        "title": "60 câu hỏi trắc nghiệm Tổng hợp",
+        "description": "Bộ 60 câu hỏi trắc nghiệm tổng hợp kiến thức trọng tâm Chương 1 - 3",
+        "file": "Quản trị học đại cương/Đề thi thử và Tổng hợp/60 câu hỏi trắc nghiệm Tổng hợp.enc",
+        "icon": "✨"
+      },
+      {
+        "id": "qth-de1",
+        "folder": "📝 Đề thi thử & Tổng hợp",
+        "title": "Đề thi thử số 1",
+        "description": "Đề thi thử trắc nghiệm chuẩn bài giảng Chương 1 - 3 (40 câu)",
+        "file": "Quản trị học đại cương/Đề thi thử và Tổng hợp/Đề thi thử số 1.enc",
+        "icon": "📝"
+      },
+      {
+        "id": "qth-de2",
+        "folder": "📝 Đề thi thử & Tổng hợp",
+        "title": "Đề thi thử số 2",
+        "description": "Đề thi thử trắc nghiệm chuẩn bài giảng Chương 1 - 3 (40 câu)",
+        "file": "Quản trị học đại cương/Đề thi thử và Tổng hợp/Đề thi thử số 2.enc",
+        "icon": "📝"
+      }
+    ]
   }
 ];
 
@@ -926,9 +1013,12 @@ function openMockModalById(subjectId, folderName = null) {
     const modalTitle = folderName ? `Thi thử: ${folderName}` : `Thi thử ngẫu nhiên: ${group.category}`;
     document.getElementById('mock-modal-title').innerText = modalTitle;
 
-    if (subjectId === 'giau-duc-hoc' || (group.category && group.category.toLowerCase().includes('giáo dục học'))) {
+    if (subjectId === 'gdh' || subjectId === 'giau-duc-hoc' || (group.category && group.category.toLowerCase().includes('giáo dục học'))) {
         setMockCount(34);
         setMockTime(60);
+    } else if (subjectId === 'qth' || (group.category && group.category.toLowerCase().includes('quản trị học'))) {
+        setMockCount(40);
+        setMockTime(45);
     } else {
         setMockCount(20);
         setMockTime(15);
@@ -1010,10 +1100,16 @@ async function startRandomMockExam() {
 
         let mcPool = [];
         let tfPool = [];
+        const seenQuestionKeys = new Set();
 
         results.forEach(textData => {
             const parsed = parseQuizText(textData);
             parsed.forEach(q => {
+                const optSig = (q.options || []).map(o => normalizeString(o.text)).sort().join('|');
+                const dedupKey = `${q.type}|${normalizeString(q.question)}|${optSig}`;
+                if (seenQuestionKeys.has(dedupKey)) return;
+                seenQuestionKeys.add(dedupKey);
+
                 if (q.type === 'truefalse') {
                     tfPool.push(q);
                 } else {

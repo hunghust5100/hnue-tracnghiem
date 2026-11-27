@@ -1,0 +1,503 @@
+Câu 1: Công ty C & D có phản ứng chậm với những thay đổi bên ngoài, ra quyết định tập trung và sự phối hợp kém. Nó có khả năng được tổ chức theo cơ cấu:
+A. Theo tuyến bộ phận
+B. Trên cơ sở tiếp cận theo mạng lưới ảo
+*C. Theo tuyến chức năng
+D. Trên cơ sở tiếp cận theo đội
+Giải thích: Nhược điểm đặc trưng của cơ cấu tổ chức theo chức năng (tuyến chức năng) là sự phối hợp ngang giữa các phòng ban kém, các quyết định dồn lên cấp cao (ra quyết định tập trung) dẫn đến phản ứng chậm trước những thay đổi nhanh chóng của môi trường bên ngoài.
+
+Câu 2: Các trách nhiệm thuộc về bán hàng được chia thành các khu vực Tây Nam, miền Nam, miền Bắc và miền Tây có thể là ví dụ minh họa cho hình thức phân chia bộ phận …………..
+*A. Theo địa lý
+B. Theo khách hàng
+C. Theo sản phẩm
+D. Theo quá trình
+Giải thích: Việc nhóm gộp các hoạt động và phân chia trách nhiệm quản lý theo từng vùng miền, lãnh thổ (Tây Nam, miền Nam, miền Bắc, miền Tây) là hình thức hình thành bộ phận theo khu vực địa lý.
+
+Câu 3: Nhóm bộ phận chế tạo máy tập thể thao vào một khu vực, may quần áo nam giới vào một bộ phận, và sản xuất mỹ phẩm vào một bộ phận khác là ví dụ minh họa cho hình thức hình thành bộ phận nào
+*A. Theo sản phẩm.
+B. Theo quá trình.
+C. Theo khách hàng.
+D. Theo địa lý.
+Giải thích: Tổ chức chia thành các bộ phận chuyên biệt phụ trách từng dòng sản phẩm hoặc nhóm hàng hóa khác nhau (máy tập thể thao, quần áo nam, mỹ phẩm) là cách phân chia bộ phận theo sản phẩm.
+
+Câu 4: Công việc nào dưới đây không nằm trong các bước của quá trình ủy quyền?
+A. Giao quyền hạn và các điều kiện cần thiết để thực hiện các nhiệm vụ đó.
+B. Chọn người và giao nhiệm vụ
+C. Xác định kết quả mong muốn
+*D. Dự toán chi phí
+Giải thích: Quá trình ủy quyền bao gồm 4 bước cơ bản: Xác định kết quả mong muốn -> Chọn người và giao nhiệm vụ -> Giao quyền hạn và các điều kiện cần thiết -> Kiểm tra, theo dõi việc thực hiện. Dự toán chi phí không phải là một bước trong quy trình ủy quyền.
+
+Câu 5: Sơ đồ cơ cấu tổ chức:
+A. Là một sự thể hiện trực quan cấu trúc của tổ chức
+B. Các chi tiết về các mối quan hệ báo cáo chính thức tồn tại trong tổ chức
+*C. Tất cả các phương án trên đều đúng
+D. Cho thấy các đặc điểm của cấu trúc theo chiều dọc của tổ chức
+Giải thích: Sơ đồ cơ cấu tổ chức (Organization chart) là hình ảnh trực quan mô tả cấu trúc của tổ chức, thể hiện rõ các cấp bậc quản lý theo chiều dọc cũng như các tuyến quyền hạn và mối quan hệ báo cáo chính thức.
+
+Câu 6: Công tác tổ chức có vai trò quan trọng vì nó liên quan đến việc:
+*A. Triển khai thực hiện tất cả các kế hoạch của tổ chức
+B. Kiểm tra, giám sát việc thực hiện các kế hoạch của tổ chức
+C. Điều khiển, dẫn dắt nhân viên hoàn thành mục tiêu của tổ chức
+D. Xác lập mục tiêu của tổ chức
+Giải thích: Sau khi hoạch định xác lập mục tiêu và kế hoạch, chức năng tổ chức đóng vai trò thiết lập bộ máy, phân công nhiệm vụ và phân bổ nguồn lực để triển khai thực hiện các kế hoạch đó vào thực tế.
+
+Câu 7: Quyền chính thức và hợp pháp của người ra quyết định là …………
+A. Trách nhiệm
+B. Lãnh đạo
+C. Ủy quyền
+*D. Quyền hành
+Giải thích: Quyền hành/quyền hạn (Authority) là quyền chính thức và hợp pháp gắn liền với vị trí quản lý, cho phép nhà quản trị ra quyết định, ban hành mệnh lệnh và phân bổ nguồn lực.
+
+Câu 8: ............... là quá trình xây dựng cơ cấu của tổ chức.
+*A. Tổ chức cơ cấu
+B. Hình thành bộ phận
+C. Quản lý nhân lực
+D. Lãnh đạo
+Giải thích: Trong chức năng tổ chức, "Tổ chức cơ cấu" là quá trình phân chia tổ chức thành các bộ phận, thiết lập các cấp quản trị và xác định mối quan hệ giữa các bộ phận đó để hình thành nên cơ cấu tổ chức.
+
+Câu 9: Tập quyền là:
+A. Quyền lực tập thể
+B. Quyền lực tập đoàn
+C. Quyền lực tập sự
+*D. Quyền lực tập trung
+Giải thích: Tập quyền (Centralization) là mức độ quyền lực ra quyết định được tập trung vào các nhà quản trị cấp cao trong tổ chức.
+
+Câu 10: Doanh nghiệp nên lựa chọn cơ cấu nào sau đây:
+A. Cơ cấu kiểu chức năng
+B. Cơ cấu ma trận
+C. Cơ cấu kiểu trực tuyến
+*D. Tùy theo quy mô, ngành nghề, cơ cấu mỗi doanh nghiệp
+Giải thích: Theo quan điểm quản trị ngẫu nhiên (tình huống), không có một mô hình cơ cấu tổ chức nào là tối ưu cho mọi doanh nghiệp; việc lựa chọn cơ cấu phải căn cứ vào quy mô, chiến lược, công nghệ, ngành nghề và môi trường hoạt động cụ thể.
+
+Câu 11: Quyền lực trong một tổ chức là…..trong hoạt động dành cho một người thông qua việc trao cho họ quyền ra các ….hay đưa ra các mệnh lệnh chỉ thị
+*A. Mức độ độc lập/ quyết định
+B. Mức độ độc lập/ biện pháp
+C. Mức độ giải quyết/ biện pháp
+D. Mức độ giải quyết/ quyết định
+Giải thích: Quyền lực (quyền hạn chính thức) trong tổ chức được định nghĩa là mức độ độc lập trong hoạt động dành cho một cá nhân thông qua việc trao cho họ quyền ra các quyết định hoặc đưa ra các mệnh lệnh chỉ thị.
+
+Câu 12: ….là hình thức sử dụng quyền lực mà người quản lý muốn phát huy tối đa sự nhiệt tình, chủ động sáng tạo của cấp dưới trong doanh nghiệp.
+A. Lạm quyền
+B. Tập quyền
+C. Bá quyền
+*D. Phân quyền
+Giải thích: Phân quyền (Decentralization) là xu hướng phân tán quyền ra quyết định xuống các cấp quản trị thấp hơn nhằm giảm tải cho cấp trên và phát huy tính chủ động, sáng tạo của cấp dưới.
+
+Câu 13: Trong việc xác định nhu cầu nhân sự của doanh nghiệp mình
+A. Nhà quản trị luôn chủ động
+B. Nhà quản trị nhân sự là người duy nhất phải xác định nhu cầu nhân sự của doanh nghiệp mình
+*C. Nhà quản trị luôn chủ động, đôi khi bị động
+D. Nhà quản trị có thể bị động
+Giải thích: Nhà quản trị luôn chủ động lập kế hoạch nhân sự dựa trên chiến lược phát triển, nhưng đôi khi vẫn rơi vào thế bị động do các biến động bất ngờ như nhân sự nghỉ việc đột xuất, tai nạn, ốm đau hoặc thay đổi đột ngột của thị trường.
+
+Câu 14: …........ thường được áp dụng đối với các doanh nghiệp có tính đặc thù cao, có nhiều loại sản phẩm giống nhau, mỗi sản phẩm có giá trị lớn và thực hiện ở những địa điểm khác nhau:
+A. Cơ cấu trực tuyến tham mưu
+B. Cơ cấu kiểu ma trận
+C. Cơ cấu trực tuyến - chức năng
+*D. Cơ cấu kiểu dự án
+Giải thích: Cơ cấu kiểu dự án thường áp dụng cho các doanh nghiệp xây dựng, đóng tàu, hàng không, công nghệ thông tin... nơi công việc được tổ chức theo từng dự án/công trình có giá trị lớn và triển khai tại nhiều địa điểm khác nhau.
+
+Câu 15: Trong cùng một điều kiện, tầm mức quản lý càng rộng, mô hình tổ chức càng
+A. Dân chủ
+B. Có kết quả
+*C. Hiệu quả
+D. Quan liêu
+Giải thích: Khi tầm mức quản lý rộng, mỗi nhà quản trị phụ trách nhiều nhân viên hơn, giúp giảm bớt số tầng nấc trung gian, tiết kiệm chi phí quản lý và đẩy nhanh tốc độ truyền đạt thông tin, làm cho bộ máy tổ chức hoạt động hiệu quả hơn.
+
+Câu 16: Phát biểu sau đây về mô hình tổ chức là sai
+*A. Một công ty có các mạng lưới đại lý ở các tỉnh, thành phố khắp nước thì ta gọi đó là tổ chức theo địa bàn hoạt động
+B. Một công ty có Tổng Giám đốc công ty và 03 Giám đốc phụ trách: bán hàng cho các đại lý, xuất khẩu hàng ra các nước, và bán hàng cho tiêu dùng lẻ trong nước, thì ta gọi đó là tổ chức theo khách hàng
+C. Một công ty có Tổng Giám đốc Cty và các Giám đốc phụ trách riêng từng loại sản phẩm của công ty, ta gọi đó là tổ chức theo sản phẩm
+D. Một công ty được sắp xếp gồm 4 phòng Tài vụ, Hành chính-nhân sự, Kế hoạch-kinh doanh; Kỹ thuật, ta gọi đó là tổ chức theo chức năng
+Giải thích: Mạng lưới đại lý chỉ là hệ thống kênh phân phối trung gian bên ngoài doanh nghiệp chứ không phải là việc phân chia cơ cấu bộ máy quản trị nội bộ thành các chi nhánh/đơn vị trực thuộc theo vùng địa lý.
+
+Câu 17: Phương án nào dưới đây không nằm trong các yêu cầu có tính nguyên tắc khi xây dựng cơ cấu tổ chức quản lý:
+A. Tính kinh tế
+B. Tính tối ưu của hệ thống
+C. Độ tin cậy trong hoạt động
+*D. Tính lịch sử
+Giải thích: Khi xây dựng cơ cấu tổ chức quản lý cần đảm bảo các yêu cầu: tính mục tiêu, tính tối ưu, tính linh hoạt, độ tin cậy cao và tính kinh tế. "Tính lịch sử" không phải là nguyên tắc thiết kế cơ cấu tổ chức.
+
+Câu 18: Ưu điểm tầm quản trị hẹp
+*A. Giám sát và kiểm soát chặt chẽ
+B. Nhà quản trị giỏi
+C. Có thể tiết kiệm được chi phí quản trị
+D. Giảm số cấp quản trị
+Giải thích: Với tầm quản trị hẹp (ít nhân viên dưới quyền trực tiếp), nhà quản trị có nhiều thời gian hơn để theo dõi, hướng dẫn, giám sát và kiểm soát chặt chẽ công việc của từng nhân viên.
+
+Câu 19: ………….. là công cụ của nhà quản lý, gắn liền với một vị trí quản lý nhất định
+A. Quyền lực
+B. Đạo đức xã hội
+C. Trách nhiệm
+*D. Quyền hạn
+Giải thích: Quyền hạn (Authority) là công cụ quản lý chính thức luôn gắn liền với một chức vụ/vị trí quản lý nhất định trong sơ đồ tổ chức (khi rời khỏi vị trí đó thì quyền hạn cũng chấm dứt).
+
+Câu 20: …………… là quá trình xây dựng cơ cấu của tổ chức
+A. Hình thành bộ phận
+*B. Tổ chức cơ cấu
+C. Quản lý nhân lực
+D. Lãnh đạo
+Giải thích: Tổ chức cơ cấu là quá trình thiết kế, sắp xếp và xây dựng nên bộ khung cơ cấu của tổ chức.
+
+Câu 21: Mức độ phân quyền càng lớn khi
+A. Các cấp quản trị cao hơn được đề ra nhiều loại quyết định
+B. Có nhiều cấp quản trị
+C. Phần lớn các quyết định được đề ra ở cấp cao
+*D. Phần lớn các quyết định được đề ra ở cấp cơ sở
+Giải thích: Mức độ phân quyền được đo bằng tỷ trọng và tầm quan trọng của các quyết định được trao cho các cấp quản trị bên dưới; càng nhiều quyết định được đưa ra ở cấp cơ sở thì mức độ phân quyền càng lớn.
+
+Câu 22: Nếu sử dụng phương pháp quản trị MBO, yếu tố nào sau đây làm tăng hiệu quả quản trị dựa trên sự khó khăn trong tương lai
+A. Lãnh đạo theo phong cách tự do
+B. Mục tiêu đưa từ trên xuống
+C. Kiểm soát chặt chẽ
+*D. Mục tiêu thách thức, cụ thể
+Giải thích: Trong phương pháp quản trị bằng mục tiêu (MBO), việc thiết lập các mục tiêu vừa cụ thể vừa có tính thách thức sẽ tạo động lực thúc đẩy nỗ lực và nâng cao hiệu quả thực hiện công việc.
+
+Câu 23: Tầm mức quản trị là khái niệm
+A. Dùng để chỉ số lượng nhà quản trị trong một tổ chức
+*B. Số lượng nhân viên báo cáo trực tiếp với nhà quản trị
+C. Giới hạn quyền lực của nhà quản trị
+D. Dùng để chỉ số cấp quản trị trong tổ chức
+Giải thích: Tầm mức quản trị (Span of control/management) là số lượng nhân viên cấp dưới báo cáo trực tiếp cho một nhà quản trị.
+
+Câu 24: … .là kỹ năng giao tiếp hữu hiệu với nhân viên thuộc cấp nhằm tạo ra sự đồng thuận khi thực hiện mục tiêu đã đề ra thuộc về.
+A. Kỹ năng hùng biện
+*B. Kỹ năng quan hệ
+C. Kỹ năng kỹ thuật chuyên môn
+D. Kỹ năng tư duy
+Giải thích: Kỹ năng quan hệ (kỹ năng nhân sự) là khả năng giao tiếp, lắng nghe, thấu hiểu, động viên và tạo sự đồng thuận trong tập thể để hoàn thành mục tiêu chung.
+
+Câu 25: Phát biểu nào sau đây không đúng
+A. Cơ cấu tổ chức trực tuyến chức năng có đặc điểm quyền lực đi theo đường thẳng từ trên xuống
+B. Cơ cấu tổ chức trực tuyến chức năng phát huy được sức mạnh và khả năng của đội ngũ cán bộ theo từng chức năng.
+C. Cơ cấu tổ chức trực tuyến chức năng là cơ cấu tổ chức trong đó hình thành các bộ phận chuyên môn hóa được gọi là các phòng ban chức năng
+*D. Cơ cấu tổ chức chức năng là cơ cấu tổ chức tối ưu nhất đối với mọi loại hình tổ chức hiện nay
+Giải thích: Mỗi mô hình cơ cấu tổ chức đều có ưu và nhược điểm riêng, phù hợp với những điều kiện nhất định; không có mô hình nào là tối ưu nhất cho mọi tổ chức.
+
+Câu 26: Mục đích của công tác tổ chức là:
+A. Duy trì sự ổn định của tổ chức
+B. Bổ nhiệm các vị trí quản lý cho tổ chức
+C. Phân chia tiền lương công bằng cho người lao động
+*D. Không có phương án nào đúng
+Giải thích: Mục đích cốt lõi của công tác tổ chức là thiết lập một hệ thống chính thức gồm các vai trò, nhiệm vụ và quyền hạn rõ ràng để các thành viên phối hợp làm việc hiệu quả nhất nhằm đạt được mục tiêu chung của tổ chức.
+
+Câu 27: Tầm hạn quản trị là:
+A. Số đơn vị chịu sự kiểm soát của nhà quản trị
+*B. Số nhân viên cấp dưới mà nhà quản trị quản lý trực tiếp có hiệu quả.
+C. Bán kính vùng chịu sự kiểm soát của nhà quản trị
+D. Các địa phương chịu sự kiểm soát của nhà quản trị
+Giải thích: Tầm hạn quản trị (tầm mức quản trị) chỉ số lượng nhân viên cấp dưới mà một nhà quản trị có thể điều hành, giám sát trực tiếp một cách hiệu quả nhất.
+
+Câu 28: ………..là giao phó quyền hạn và trách nhiệm cho người khác để họ thay quyền thực hiện những công việc nhất định
+A. Dân chủ
+B. Tập quyền
+*C. Ủy quyền
+D. Phân quyền
+Giải thích: Ủy quyền (Delegation) là hành vi của nhà quản trị giao phó cho cấp dưới một phần quyền hạn và trách nhiệm để họ thay mặt mình thực hiện những nhiệm vụ nhất định.
+
+Câu 29: Trong ba kỹ năng quản lý căn bản, kỹ năng tư duy chiếm 40% đối với quản trị viên cấp cao vì liên quan đến:
+*A. Nắm bắt sự thay đổi lớn của môi trường và đề ra các ứng phó hiệu quả
+B. Tính chuyên môn được đào tạo và gắn liền với tiến trình sản xuất
+C. Xây dựng bầu không khí hợp tác giữa các nhân viên thuộc cấp
+D. Khả năng phối hợp với các đơn vị khác khi thực hiện kế hoạch định kỳ
+Giải thích: Nhà quản trị cấp cao cần tỷ trọng kỹ năng tư duy lớn nhất để phân tích bức tranh tổng thể, nhận diện các biến động lớn của môi trường và hoạch định chiến lược ứng phó hiệu quả.
+
+Câu 30: Xác lập cơ cấu tổ chức phải căn cứ vào
+A. Chiến lược của doanh nghiệp
+*B. Quy mô doanh nghiệp, chiến lược, nguồn nhân lực và các nguồn lực khác
+C. Năng lực nhà quản trị
+D. Quy mô của doanh nghiệp
+Giải thích: Thiết kế cơ cấu tổ chức chịu sự chi phối đồng thời của nhiều yếu tố: chiến lược hoạt động, quy mô tổ chức, đặc điểm công nghệ, môi trường kinh doanh và năng lực nguồn nhân lực.
+
+Câu 31: ……………. là một hệ thống chính thức về các mối quan hệ vừa độc lập vừa phụ thuộc thể hiện rõ những việc do ai làm.
+A. Hệ thống công việc
+B. Tầm hạn quản trị
+C. Phân công lao động
+*D. Cơ cấu tổ chức
+Giải thích: Cơ cấu tổ chức là tổng hợp các bộ phận (đơn vị và cá nhân) khác nhau, có mối liên hệ và quan hệ phụ thuộc lẫn nhau, được chuyên môn hóa và có những trách nhiệm, quyền hạn nhất định.
+
+Câu 32: …. có ưu điểm đạt được sự thống nhất trong mệnh lệnh nhưng tập trung gánh nặng vào quản lý cấp cao, đòi hỏi người quản lý cấp cao phải có hiểu biết sâu về nhiều lĩnh vực chuyên môn khác nhau:
+A. Cơ cấu kiểu trực tiếp
+B. Cơ cấu kiểu chức năng
+*C. Cơ cấu kiểu trực tuyến
+D. Cơ cấu kiểu trực tuyến - chức năng
+Giải thích: Trong cơ cấu trực tuyến, mệnh lệnh đi theo một đường thẳng duy nhất từ cấp trên xuống cấp dưới nên đảm bảo tính thống nhất cao, nhưng người lãnh đạo phải tự quyết định mọi vấn đề chuyên môn nên chịu áp lực rất lớn.
+
+Câu 33: Để cơ cấu tổ chức quản lý có thể hoạt động được trên thực tế thì cần tổ chức quản lý thông qua việc xây dựng ………trong doanh nghiệp.
+A. Trung tâm điều hành
+B. Cơ cấu quyền lực
+*C. Hệ thống thông tin
+D. Hệ thống báo cáo
+Giải thích: Hệ thống thông tin quản lý đóng vai trò như mạch máu kết nối các bộ phận trong sơ đồ cơ cấu tổ chức, giúp truyền đạt chỉ thị và thu nhận phản hồi để bộ máy vận hành thông suốt trên thực tế.
+
+Câu 34: Chức danh Giám đốc trong một doanh nghiệp là quản trị viên cấp nào?
+A. Quản trị viên cấp cơ sở
+B. Quản trị viên cấp trung
+C. Quản trị viên cấp cao
+*D. Chưa xác định được
+Giải thích: Tùy thuộc vào quy mô và cơ cấu tổ chức, chức danh "Giám đốc" có thể là nhà quản trị cấp cao (nếu là Giám đốc công ty) hoặc nhà quản trị cấp trung gian (nếu là Giám đốc chi nhánh, Giám đốc kinh doanh, Giám đốc nhân sự...), nên chưa thể xác định chính xác nếu thiếu ngữ cảnh.
+
+Câu 35: Vai trò của hoạch định không có
+*A. Thực hiện biện pháp khắc phục sự sai lệch hướng đến việc hoàn thành mục tiêu đã định
+B. Giúp nhà quản trị kiểm tra tình hình thực hiện mục tiêu dễ dàng
+C. Tăng khả năng đạt được các kết quả mong muốn của tổ chức
+D. Giúp tổ chức có thể phát triển tinh thần tập thể
+Giải thích: Việc đo lường kết quả, phát hiện sai lệch và thực hiện các biện pháp điều chỉnh, khắc phục sai lệch thuộc về chức năng Kiểm soát (Kiểm tra), không phải vai trò của chức năng Hoạch định.
+
+Câu 36: Nhà quản trị ra quyết định phát triển sản phẩm mới và lựa chọn cơ cấu tổ chức năng động trong điều kiện nào?
+*A. Diễn biến môi trường quá nhiều biến động
+B. Diễn biến môi trường rất ít biến động
+C. Ban lãnh đạo muốn tập trung quyền lực
+D. Đội ngũ nhân viên có tay nghề cao
+Giải thích: Khi môi trường bên ngoài biến động mạnh và khó lường, tổ chức cần áp dụng mô hình cơ cấu hữu cơ/năng động (linh hoạt, phân quyền) để dễ dàng đổi mới sản phẩm và thích ứng nhanh với thị trường.
+
+Câu 37: …………….là việc thiết kế quá trình quản lý bao gồm việc xác định mối quan hệ quyền hạn, trách nhiệm giữa các bộ phận và xây dựng nội quy, quy chế hợp tác nội bộ và giữa các bộ phận.
+A. Tổ chức cơ cấu
+B. Tổ chức thực hiện
+C. Tổ chức nhân sự
+*D. Tổ chức quá trình quản lý
+Giải thích: Nếu "tổ chức cơ cấu" là xây dựng bộ khung tĩnh (chia bộ phận, giao nhiệm vụ), thì "tổ chức quá trình quản lý" là thiết lập cơ chế vận hành động thông qua xác định mối quan hệ quyền hạn, trách nhiệm và quy chế phối hợp giữa các bộ phận.
+
+Câu 38: Trong ba kỹ năng quản lý cơ bản, kỹ năng kỹ thuật chiếm 40% đối với quản trị viên cấp cơ sở vì liên quan đến:
+A. Xây dựng bầu không khí hợp tác giữa các nhân viên thuộc cấp
+B. Khả năng phối hợp với các đơn vị khác khi thực hiện kế hoạch định kỳ
+*C. Tính chuyên môn được đào tạo và gắn liền với tiến trình sản xuất
+D. Nắm bắt sự thay đổi lớn của môi trường và đề ra các ứng phó hiệu quả
+Giải thích: Nhà quản trị cấp cơ sở trực tiếp điều hành và hướng dẫn công nhân/nhân viên thực hiện các nghiệp vụ cụ thể hàng ngày nên kỹ năng kỹ thuật chuyên môn chiếm tỷ trọng lớn nhất.
+
+Câu 39: Mức độ tập trung quyền lực cao thường gặp trong kiểu cơ cấu tổ chức:
+A. Theo địa lý
+B. Theo sản phẩm
+C. Theo ma trận
+*D. Theo trực tuyến chức năng
+Giải thích: Cơ cấu trực tuyến - chức năng duy trì quyền ra quyết định chính thức tập trung vào người lãnh đạo tuyến đứng đầu tổ chức (các phòng chức năng chỉ có vai trò tham mưu), do đó mức độ tập trung quyền lực cao.
+
+Câu 40: ………….. là quyền tự chủ trong quá trình ra quyết định và quyền đòi hỏi sự tuân thủ quyết định gắn liền với một vị trí quản lý nhất định
+*A. Quyền hạn
+B. Trách nhiệm hoạt động
+C. Thứ bậc
+D. Trách nhiệm
+Giải thích: Đây là định nghĩa đầy đủ về quyền hạn (Authority) của nhà quản trị trong tổ chức.
+
+Câu 41: …………….là bộ khung chính tắc theo đó các phần việc được phân chia, tập hợp, và điều phối.
+A. Rà soát môi trường
+B. Sứ mệnh
+C. Phân tích nguồn lực nội tại
+*D. Cơ cấu tổ chức
+Giải thích: Theo định nghĩa của Stephen P. Robbins, cơ cấu tổ chức (Organization structure) là bộ khung chính thức thể hiện cách thức các nhiệm vụ công việc được phân chia, nhóm gộp và phối hợp với nhau.
+
+Câu 42: Thông tin nào không được cung cấp trong một cơ cấu tổ chức:
+A. Nhiệm vụ
+B. Các cấp quản lý
+C. Các tuyến quyền hạn
+*D. Tiền lương, chế độ đãi ngộ
+Giải thích: Cơ cấu tổ chức phản ánh sự phân công nhiệm vụ, các cấp bậc quản trị và tuyến quyền hạn báo cáo; thông tin về tiền lương và chế độ đãi ngộ thuộc quy chế tài chính - nhân sự chứ không nằm trên sơ đồ cơ cấu tổ chức.
+
+Câu 43: Hình thái phân quyền ở mức độ cao là
+*A. Trao quyền
+B. Tập quyền
+C. Lạm quyền
+D. Ủy quyền
+Giải thích: Trao quyền (Empowerment) là cấp độ cao của phân quyền, trong đó nhà quản trị trao cho nhân viên quyền tự chủ lớn hơn trong việc ra quyết định, tự kiểm soát và giải quyết công việc.
+
+Câu 44: …...có bộ máy quản lý vẫn được thiết kế theo nguyên tắc trực tuyến, nhưng ở mỗi cấp quản lý người ta tổ chức các bộ phận tham mưu có nhiệm vụ giúp người quản lý đó trong quá trình chuẩn bị, ban hành, và thực hiện tất cả các quyết định thuộc chức năng chuyên môn:
+A. Cơ cấu kiểu trực tuyến-chức năng
+*B. Cơ cấu kiểu trực tuyến tham mưu
+C. Cơ cấu kiểu trực tuyến
+D. Cơ cấu kiểu chức năng
+Giải thích: Đây là đặc điểm mô tả chính xác mô hình cơ cấu trực tuyến - tham mưu (Line-and-staff), trong đó bộ phận tham mưu tư vấn, hỗ trợ chuyên môn cho người lãnh đạo trực tuyến ở từng cấp.
+
+Câu 45: Cơ cấu có ưu điểm là chất lượng các loại quyết định có thể tăng lên do có sự chuyên môn hóa trong quản lý:
+A. Cơ cấu kiểu trực tuyến
+B. Cơ cấu kiểu trực tiếp
+*C. Cơ cấu kiểu chức năng
+D. Cơ cấu kiểu trực tuyến tham mưu
+Giải thích: Trong cơ cấu chức năng, các nhà quản trị chuyên môn hóa sâu theo từng lĩnh vực nghiệp vụ nên các quyết định ban hành trong phạm vi chuyên môn của họ có chất lượng chuyên sâu cao.
+
+Câu 46: Trong quy trình thiết kế cơ cấu tổ chức, bước nào thực hiện trước bước xác định các hoạt động cần thiết.
+A. Thiết kế hệ thống thông tin quản lý
+*B. Xây dựng mục tiêu chiến lược
+C. Xác định mối quan hệ giữa các bộ phận
+D. Xác định các hoạt động cần thiết
+Giải thích: Cơ cấu tổ chức phải phục vụ cho chiến lược, do đó bước đầu tiên trước khi xác định các công việc/hoạt động cần thiết là phải xác định rõ mục tiêu và chiến lược của tổ chức.
+
+Câu 47: Nhược điểm lớn nhất của cơ cấu tổ chức ma trận chính là
+*A. Một nhân viên phải chịu sự chi phối của hai người quản lý trực tiếp cùng lúc
+B. Sử dụng nhân lực không hiệu quả.
+C. Hình thức tổ chức kém linh hoạt
+D. Tốn kém
+Giải thích: Cơ cấu ma trận kết hợp hai tuyến chỉ huy (theo chức năng và theo dự án/sản phẩm), vi phạm nguyên tắc thống nhất mệnh lệnh khiến một nhân viên phải báo cáo cho hai cấp trên cùng lúc, dễ gây xung đột quyền hạn.
+
+Câu 48: Nhà quản trị ra quyết định mang tính tập trung và lựa chọn cơ cấu tổ chức ổn định trong điều kiện nào?
+*A. Diễn biến môi trường rất ít biến động
+B. Diễn biến môi trường quá nhiều biến động
+C. Đội ngũ nhân viên có tay nghề cao
+D. Ban lãnh đạo muốn tập trung quyền lực
+Giải thích: Trong môi trường ổn định, ít biến động, mô hình cơ cấu cơ giới (ổn định, tập quyền, quy chuẩn hóa cao) giúp tổ chức vận hành trơn tru và đạt hiệu suất chi phí cao nhất.
+
+Câu 49: Khi chúng ta phân loại các kế hoạch thành kế hoạch chiến lược và kế hoạch hành động, chúng ta đang mô tả chúng theo đặc điểm nào
+A. Khung thời gian
+B. Mức độ cụ thể
+C. Tần suất sử dụng
+*D. Bề rộng
+Giải thích: Theo cách phân loại của Stephen P. Robbins, dựa trên tiêu chí bề rộng (phạm vi ảnh hưởng - Breadth), kế hoạch được chia thành kế hoạch chiến lược và kế hoạch tác nghiệp (hành động).
+
+Câu 50: …..trong đó bộ máy quản lý được sắp xếp theo các bộ phận chức năng. Các bộ phận này sẽ trực tiếp ra quyết định xuống các bộ phận trực thuộc trong phạm vị chuyên môn của mình.
+*A. Cơ cấu tổ chức theo kiểu chức năng
+B. Cơ cấu tổ chức theo kiểu dự án
+C. Cơ cấu tổ chức theo kiểu trực tuyến
+D. Cơ cấu tổ chức theo kiểu ma trận
+Giải thích: Đây là đặc trưng cơ bản của cơ cấu tổ chức theo kiểu chức năng (Functional structure): các trưởng phòng chức năng có quyền ra mệnh lệnh trực tiếp cho các đơn vị bên dưới trong phạm vi chuyên môn của mình.
+
+Câu 51: Khi xem xét cơ cấu quyền lực trong quản lý doanh nghiệp, người ta nhận thấy quá trình quản lý doanh nghiệp tồn tại ………xu hướng.
+*A. 2
+B. 4
+C. 3
+D. 5
+Giải thích: Trong quản lý tổ chức tồn tại 2 xu hướng phân bổ quyền lực cơ bản đối lập nhau là Tập quyền và Phân quyền.
+
+Câu 52: …………….. là cơ sở theo đó các phần việc được tập hợp lại với nhau nhằm thực hiện các mục tiêu của tổ chức
+A. Quy chuẩn hóa
+B. Tập trung hóa
+*C. Hình thành bộ phận
+D. Điều phối
+Giải thích: Hình thành bộ phận (Departmentalization) là cơ sở để nhóm gộp các công việc có liên quan lại thành các đơn vị/phòng ban nhằm phối hợp thực hiện mục tiêu của tổ chức.
+
+Câu 53: Tổ chức là một trong những chức năng chung của quản trị, liên quan đến các hoạt động:
+A. Sa thải nhân viên cũ và tuyển dụng nhân viên mới một cách đều đặn
+*B. Xác lập các mối quan hệ về chức năng, nhiệm vụ, trách nhiệm và quyền hạn giữa các bộ phận
+C. Định kỳ thay đổi vai trò của những người quản trị và những người thừa hành
+D. Giải tán bộ máy tổ chức và thành lập nên các bộ phận mới trong tổ chức một cách định kỳ
+Giải thích: Chức năng tổ chức thiết kế cơ cấu bộ máy và xác lập các mối quan hệ chính thức về chức năng, nhiệm vụ, trách nhiệm và quyền hạn giữa các cá nhân, bộ phận.
+
+Câu 54: Các yếu tố nào dưới đây không ảnh hưởng đến chất lượng của một bản kế hoạch?
+*A. Trình độ của nhân viên.
+B. Trình độ của người lập kế hoạch.
+C. Phương pháp lập kế hoạch.
+D. Chất lượng thông tin đầu vào.
+Giải thích: Chất lượng bản kế hoạch phụ thuộc trực tiếp vào năng lực người lập kế hoạch, phương pháp sử dụng và độ chính xác của thông tin đầu vào, không phụ thuộc trực tiếp vào trình độ của nhân viên thừa hành.
+
+Câu 55: Các nguyên tắc cơ bản của phối hợp các bộ phận trong tổ chức
+A. Nguyên tắc tuân thủ, nguyên tắc mệnh lệnh
+B. Nguyên tắc định hướng, nguyên tắc tầm mức quản trị, nguyên tắc tuân thủ
+*C. Nguyên tắc mỗi nhân viên chỉ có 1 người ra mệnh lệnh, nguyên tắc định hướng, nguyên tắc tầm mức quản trị
+D. Nguyên tắc mỗi nhân viên có nhiều người ra mệnh lệnh, nguyên tắc định hướng
+Giải thích: Để đảm bảo sự phối hợp nhịp nhàng và tránh chồng chéo trong tổ chức, cần tuân thủ các nguyên tắc: thống nhất mệnh lệnh (mỗi nhân viên chỉ nhận mệnh lệnh từ một cấp trên trực tiếp), thống nhất định hướng và tầm mức quản trị hợp lý.
+
+Câu 56: …..trong đó bộ máy quản lý được xây dựng sao cho các tuyến quyền lực trong doanh nghiệp là các đường thẳng; mỗi cấp dưới chỉ chịu sự quản lý trực tiếp và nhận mệnh lệnh từ một cấp trên
+A. Cơ cấu tổ chức theo kiểu chức năng
+B. Cơ cấu tổ chức theo kiểu dự án
+C. Cơ cấu tổ chức theo kiểu ma trận
+*D. Cơ cấu tổ chức theo kiểu trực tuyến
+Giải thích: Đây là định nghĩa đặc trưng của cơ cấu tổ chức theo kiểu trực tuyến (Line structure).
+
+Câu 57: ….... thể hiện trình độ quản lý cao và phù hợp với mô hình tập đoàn, tổng công ty, công ty đa quốc gia:
+*A. Cơ cấu kiểu ma trận
+B. Cơ cấu kiểu chức năng
+C. Cơ cấu kiểu trực tuyến - chức năng
+D. Cơ cấu kiểu dự án
+Giải thích: Cơ cấu ma trận đòi hỏi trình độ quản lý và khả năng phối hợp cao, thường được áp dụng tại các tập đoàn lớn, tổng công ty và công ty đa quốc gia hoạt động đa ngành, đa thị trường.
+
+Câu 58: …………. là nghĩa vụ phải thực hiện các công việc được giao
+*A. Trách nhiệm
+B. Quy chuẩn hóa
+C. Quyền hạn
+D. Chuỗi mệnh lệnh
+Giải thích: Trách nhiệm (Responsibility) là nghĩa vụ bắt buộc của mỗi thành viên phải hoàn thành tốt các nhiệm vụ, công việc đã được phân công.
+
+Câu 59: Sau khi tốt nghiệp đại học, An đã đi làm được 3 năm với vị trí là kĩ sư chế tạo tại một Nhà máy sản xuất thép. An vừa được được Ban giám đốc bổ nhiệm vị trí trưởng bộ phận chế tạo. Theo anh/chị, đối với An, kĩ năng quản trị nào là quan trọng nhất:
+A. Kỹ năng tư duy
+*B. Kỹ năng kĩ thuật
+C. Kỹ năng quan hệ
+D. Kỹ năng thuyết trình
+Giải thích: Vị trí trưởng bộ phận chế tạo tại nhà máy là nhà quản trị cấp cơ sở, trực tiếp giám sát, kiểm tra và hướng dẫn quy trình nghiệp vụ chuyên môn cho đội ngũ kỹ thuật/công nhân, nên kỹ năng kỹ thuật là quan trọng nhất.
+
+Câu 60: …..... xuất phát từ trong quân đội và ít được áp dụng trong quản lý kinh tế:
+A. Cơ cấu kiểu chức năng
+*B. Cơ cấu kiểu trực tuyến
+C. Cơ cấu kiểu trực tuyến - tham mưu
+D. Cơ cấu kiểu trực tuyến - chức năng
+Giải thích: Cơ cấu trực tuyến có nguồn gốc từ tổ chức quân đội (tính kỷ luật và thống nhất mệnh lệnh tuyệt đối), hiện nay ít được áp dụng đơn thuần trong quản lý kinh tế quy mô lớn do thiếu sự hỗ trợ chuyên môn hóa.
+
+Câu 61: Khi công ty hoạt động trong môi trường toàn cầu thì hình thức chuyên môn hóa nào sau đây là phù hợp nhất?
+A. Chuyên môn hóa theo sản phẩm
+*B. Chuyên môn hóa theo địa lý
+C. Chuyên môn hóa theo chức năng
+D. Chuyên môn hóa theo khách hàng
+Giải thích: Khi mở rộng hoạt động trên phạm vi toàn cầu, chuyên môn hóa theo khu vực địa lý (quốc gia, châu lục) giúp doanh nghiệp am hiểu đặc thù văn hóa, pháp luật và nhu cầu của từng thị trường địa phương.
+
+Câu 62: …...là việc xây dựng cấu trúc hoặc cơ cấu bộ máy quản lý, nó bao hàm việc người quản lý phải phân chia doanh nghiệp thành các bộ phận khác nhau và xác định nhiệm vụ cho từng bộ phận
+A. Tổ chức nhân sự
+*B. Tổ chức cơ cấu
+C. Không có phương án nào đúng
+D. Tổ chức quá trình quản lý
+Giải thích: Đây là định nghĩa đầy đủ của nội dung "Tổ chức cơ cấu" trong chức năng tổ chức.
+
+Câu 63: Phân quyền là:
+*A. Phân chia quyền lực
+B. Cả 2 phương án trên đều sai
+C. Phân tích quyền lực
+D. Cả 2 phương án trên đều đúng
+Giải thích: Phân quyền (Decentralization) là quá trình phân chia, chuyển giao quyền lực ra quyết định từ cấp quản trị cao hơn xuống các cấp quản trị thấp hơn trong tổ chức.
+
+Câu 64: Ủy quyền theo nguyên tắc bậc thang có nghĩa là:
+A. Ủy quyền càng xuống cấp quản lý dưới thì càng thuận tiện
+*B. Ủy quyền càng xuống cấp quản lý dưới thì càng chi tiết
+C. Ủy quyền càng xuống cấp quản lý thấp thì càng đơn giản
+D. Ủy quyền càng xuống cấp quản lý dưới thì càng nhanh
+Giải thích: Theo nguyên tắc bậc thang, quyền hạn và nhiệm vụ được phân cấp tuần tự từ trên xuống dưới; càng xuống cấp quản lý thấp hơn thì phạm vi công việc càng được cụ thể hóa, chi tiết hơn.
+
+Câu 65: Xu hướng quyền lực nào được sử dụng phổ biến hiện nay trong các cơ cấu tổ chức của một tổ chức.
+A. Bậc thang
+*B. Phân quyền
+C. Tập quyền
+D. Chuyên quyền
+Giải thích: Trong bối cảnh môi trường kinh doanh biến động nhanh và quy mô tổ chức ngày càng mở rộng, phân quyền là xu hướng phổ biến nhằm tăng tính linh hoạt, tốc độ ra quyết định và phát huy tính chủ động của cấp dưới.
+
+Câu 66: Một tổ chức với đặc điểm là phạm vi hoạt động toàn cầu hay quốc tế thì cơ cấu tổ chức hợp lý là
+A. Cơ cấu tổ chức theo sản phẩm
+B. Cơ cấu chức năng
+*C. Cơ cấu tổ chức theo khu vực địa lý
+D. Cơ cấu trực tuyến
+Giải thích: Cơ cấu tổ chức theo khu vực địa lý giúp các công ty đa quốc gia/toàn cầu quản lý hiệu quả các chi nhánh tại nhiều quốc gia và thích ứng tốt với đặc điểm từng thị trường.
+
+Câu 67: Phát biểu nào sau đây là chính xác khi nói về các kỹ năng trong một tổ chức:
+A. Ông Giám đốc bệnh viện cần phải giỏi về chuyên môn hơn ông bác sĩ trưởng khoa thần kinh thì mới chỉ huy được khoa này
+B. Ông giám đốc tài chính không cần biết về nghiệp vụ kế toán vì đã có nhân viên dưới quyền lo về việc sổ sách kế toán
+*C. Ông Trưởng Phòng Hành chính cần nhận ra những điểm chưa chuẩn xác trong lối soạn thảo văn bản của nhân viên soạn thảo văn thư
+D. Ông Trưởng Phòng kinh doanh cần có kỹ năng giao tế nhân sự tốt hơn ông Trưởng phòng Kỹ thuật vì phải tiếp xúc với khách hàng mỗi ngày
+Giải thích: Trưởng phòng hành chính là quản trị viên cấp trung/cơ sở phụ trách mảng văn thư - hành chính, do đó cần có kỹ năng kỹ thuật (chuyên môn nghiệp vụ) để kiểm tra, hướng dẫn và sửa lỗi soạn thảo văn bản cho nhân viên dưới quyền.
+
+Câu 68: Những người có quyền hành và trách nhiệm phải báo cáo và giải trình các kết quả công việc cho những người bên trên họ trong chuỗi mệnh lệnh. Điều này được gọi là ………..
+A. Quyền tham mưu
+B. Tuyến quyền hành
+C. Ủy quyền
+*D. Trách nhiệm giải trình
+Giải thích: Trách nhiệm giải trình (Accountability) là cơ chế bắt buộc người được trao quyền hạn và giao trách nhiệm phải báo cáo và giải trình về kết quả thực hiện công việc trước cấp trên trực tiếp của mình.
+
+Câu 69: Hùng làm việc tại công ty A & B. Ông có hai cấp trên trực tiếp, một nhà quản trị chức năng và một nhà quản trị một đơn vị độc lập. A & B tổ chức theo một cấu trúc……….
+A. Địa lý
+*B. Ma trận
+C. Chức năng
+D. Đơn vị độc lập
+Giải thích: Đặc điểm nhận dạng rõ nhất của cơ cấu ma trận (Matrix structure) là cơ chế hai tuyến chỉ huy song song: mỗi nhân viên chịu sự quản lý trực tiếp của cả nhà quản trị chức năng lẫn nhà quản trị dự án/đơn vị.
+
+Câu 70: Phân loại theo mức độ hoạt động, người ta chia ra thành
+A. Hoạch định vi mô và hoạch định vĩ mô
+B. Hoạch định tài chính, hoạch định nhân sự, hoạch định vật tư, hoạch định sản xuất, hoạch định ti
+*C. Hoạch định chiến lược và hoạc định tác nghiệp
+D. Hoạch định toàn diện và hoạch định từng phần
+Giải thích: Căn cứ theo mức độ và phạm vi hoạt động, hoạch định được phân chia thành hoạch định chiến lược (tổng thể, dài hạn) và hoạch định tác nghiệp (chi tiết, ngắn hạn).
+
+Câu 71: Mục đích của …....là lập ra một hệ thống chính thức gồm có những vai trò và nhiệm vụ mà mỗi con người phải thực hiện sao cho họ có thể cộng tác một cách tốt nhất với nhau trong quá trình thực hiện các mục tiêu của doanh nghiệp
+A. Chức năng Lãnh đạo
+B. Chức năng Lập kế hoạch
+C. Chức năng Kiểm tra
+*D. Chức năng Tổ chức
+Giải thích: Đây là định nghĩa chuẩn xác về mục đích của chức năng Tổ chức trong quản trị học.
+
+Câu 72: Xây dựng cơ cấu của tổ chức là
+A. Sự hình thành sơ đồ tổ chức
+B. Xác lập mối quan hệ hàng dọc giữa các đơn vị
+C. Xác lập mối quan hệ hàng ngang giữa các đơn vị
+*D. Hình thành cơ cấu tổ chức, xác lập mối quan hệ hàng ngang và hàng dọc giữa các đơn vị
+Giải thích: Xây dựng cơ cấu tổ chức không chỉ là vẽ sơ đồ mà là quá trình hình thành các bộ phận và xác lập đầy đủ cả mối quan hệ quyền hạn theo chiều dọc (cấp trên - cấp dưới) lẫn mối quan hệ phối hợp theo chiều ngang giữa các đơn vị.
