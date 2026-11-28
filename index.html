@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Trắc Nghiệm HNUE — Hệ thống Khóa học, Lý thuyết &amp; Thi Trắc nghiệm Đại học</title>
-    <meta name="description" content="Hệ thống ôn tập trắc nghiệm, bài đọc lý thuyết chuẩn LaTeX và thi thử ngẫu nhiên cho sinh viên HNUE, HUST và các trường đại học.">
-    <link rel="icon" type="image/png" href="hnue-logo.png">
+    <title>Làm Chủ Một Đêm — Khóa học, Lý thuyết &amp; Thi Trắc nghiệm Đại học</title>
+    <meta name="description" content="Làm Chủ Một Đêm — Nền tảng ôn tập trắc nghiệm, bài đọc lý thuyết chuẩn LaTeX và thi thử thông minh giúp sinh viên làm chủ kiến thức nhanh chóng.">
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+    <link rel="apple-touch-icon" href="assets/logo.svg">
 
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,18 +26,35 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="css/styles.css?v=4">
-    <link rel="stylesheet" href="css/admin.css?v=4">
+    <link rel="stylesheet" href="css/styles.css?v=5">
+    <link rel="stylesheet" href="css/admin.css?v=5">
 </head>
 <body>
 
-    <!-- Clean Student Header (No Sidebar, Zero Emojis) -->
+    <!-- Top Route Loading Bar -->
+    <div id="top-loading-bar" class="top-loading-bar" aria-hidden="true"></div>
+
+    <!-- Branded Initial Splash Loading Screen -->
+    <div id="app-splash" class="app-splash" role="status" aria-label="Đang tải Làm Chủ Một Đêm">
+        <div class="splash-card">
+            <div class="splash-logo-wrap">
+                <img src="assets/logo.svg" alt="Làm Chủ Một Đêm" class="splash-logo">
+            </div>
+            <div class="splash-title">Làm Chủ Một Đêm</div>
+            <div class="splash-sub">Ôn tập thông minh · Bứt phá điểm số</div>
+            <div class="splash-bar-track">
+                <div class="splash-bar-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clean Student Header (No Sidebar) -->
     <header class="site-header">
         <div class="container header-inner">
             <a href="#/" class="header-brand" onclick="AppUI.resetHomeFilters()">
-                <img src="hnue-logo.png" alt="Logo HNUE" class="header-logo">
+                <img src="assets/logo.svg" alt="Logo Làm Chủ Một Đêm" class="header-logo">
                 <div class="brand-text">
-                    <span class="brand-title">Trắc Nghiệm HNUE</span>
+                    <span class="brand-title">Làm Chủ Một Đêm</span>
                     <span class="brand-sub">Khóa học &amp; Thi trực tuyến</span>
                 </div>
             </a>
@@ -80,7 +98,7 @@
                 <div class="donation-info">
                     <div class="donation-title">Ủng hộ tác giả tiền học lại &amp; Nạp Point khóa học</div>
                     <div class="donation-desc">
-                        Mọi sự ủng hộ của bạn là nguồn động lực rất lớn giúp tác giả duy trì và phát triển hệ thống.
+                        Mọi sự ủng hộ của bạn là nguồn động lực rất lớn giúp tác giả duy trì và phát triển <strong>Làm Chủ Một Đêm</strong>.
                         Với khóa học có phí (quy đổi <strong>1.000 Point = 1.000 VNĐ</strong>), sau khi chuyển khoản vui lòng nhắn qua <strong>Zalo 0338490197</strong> kèm email đăng nhập để Admin nạp Point ngay.
                     </div>
 
@@ -116,7 +134,7 @@
                 </div>
             </div>
             <div class="footer-bottom-meta">
-                © 2026 Trắc Nghiệm HNUE · <a href="policy">Chính sách bảo mật</a> · <a href="terms">Điều khoản sử dụng</a>
+                &copy; 2026 Làm Chủ Một Đêm · <a href="policy">Chính sách bảo mật</a> · <a href="terms">Điều khoản sử dụng</a>
             </div>
         </div>
     </footer>
@@ -132,7 +150,7 @@
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
             </div>
-            <p class="admin-cell-sub" style="margin-bottom: 14px;">Chọn chế độ chấm điểm trước khi bắt đầu:</p>
+            <p class="admin-cell-sub" id="start-modal-trial-note" style="margin-bottom: 14px;">Chọn chế độ chấm điểm trước khi bắt đầu:</p>
 
             <div class="mode-grid">
                 <label class="mode-card active" id="modal-mode-instant" onclick="AppUI.selectModalQuizMode('instant')">
@@ -149,7 +167,7 @@
 
             <div class="modal-footer-row">
                 <button class="btn btn-secondary" onclick="AppUI.closeStartQuizModal()">Hủy</button>
-                <button class="btn btn-primary" onclick="AppUI.confirmStartQuiz()">Bắt đầu ngay</button>
+                <button class="btn btn-primary" id="start-modal-confirm-btn" onclick="AppUI.confirmStartQuiz()">Bắt đầu ngay</button>
             </div>
         </div>
     </div>
@@ -281,14 +299,14 @@
     <div class="toast-container" id="toast-container"></div>
 
     <!-- Application Scripts -->
-    <script src="js/config.js?v=4"></script>
-    <script src="js/icons.js?v=4"></script>
-    <script src="js/supabase-client.js?v=4"></script>
-    <script src="js/image-compressor.js?v=4"></script>
-    <script src="js/parser.js?v=4"></script>
-    <script src="js/theory-viewer.js?v=4"></script>
-    <script src="js/quiz-engine.js?v=4"></script>
-    <script src="js/admin.js?v=4"></script>
-    <script src="js/app.js?v=4"></script>
+    <script src="js/config.js?v=5"></script>
+    <script src="js/icons.js?v=5"></script>
+    <script src="js/supabase-client.js?v=5"></script>
+    <script src="js/image-compressor.js?v=5"></script>
+    <script src="js/parser.js?v=5"></script>
+    <script src="js/theory-viewer.js?v=5"></script>
+    <script src="js/quiz-engine.js?v=5"></script>
+    <script src="js/admin.js?v=5"></script>
+    <script src="js/app.js?v=5"></script>
 </body>
 </html>

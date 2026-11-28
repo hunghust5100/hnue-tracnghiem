@@ -7,7 +7,7 @@ window.APP_CONFIG = {
     SUPABASE_ANON_KEY: 'sb_publishable_KR7Ez2FyIWkjAaUvb6peUw_T9gGZsyA',
     ADMIN_EMAIL: 'nguyenhung99787@gmail.com',
     STORAGE_BUCKET: 'course-media',
-    SITE_NAME: 'Trắc Nghiệm HNUE',
+    SITE_NAME: 'Làm Chủ Một Đêm',
     ZALO_PHONE: '0338490197',
     ZALO_URL: 'https://zalo.me/0338490197',
     POINT_RATE_TEXT: '1.000 Point = 1.000 VNĐ',

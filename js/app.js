@@ -1,21 +1,100 @@
 /* ========================================================
-   MAIN APPLICATION ROUTER, STUDENT HEADER, HOMEPAGE & COURSE DETAIL
-   Zero emojis — clean editorial SaaS UI + Zalo 0338490197 top-up
+   LÀM CHỦ MỘT ĐÊM — MAIN ROUTER, LOADING EFFECTS, HOME & COURSE DETAIL
+   Supports Free Trial (free_trial_limit), Point Unlock & Zalo 0338490197
 ======================================================== */
 (function () {
     let catalogCache = [];
     let homeFilter = {
         search: '',
         school: 'ALL',
-        price: 'ALL' // 'ALL' | 'FREE' | 'PAID' | 'MINE'
+        price: 'ALL'
     };
 
     let confirmCallback = null;
-    let pendingQuizLesson = null;
+    let pendingQuizLesson = null; // { id, title, requiresTrial, remainingTrials, trialLimit }
     let selectedStartMode = 'instant';
     let mockContext = { course: null, sectionId: null, sectionTitle: null, count: 20, time: 15, mode: 'instant' };
     let retakeContext = { course: null, mode: 'submit' };
     let currentCourseDetail = null;
+    let splashDismissed = false;
+
+    /* ---------- Top Progress Bar & Branded Splash Loader ---------- */
+    const TopLoader = {
+        _timer: null,
+        start() {
+            const bar = document.getElementById('top-loading-bar');
+            if (!bar) return;
+            clearTimeout(this._timer);
+            bar.classList.remove('finishing');
+            bar.style.width = '';
+            void bar.offsetWidth;
+            bar.classList.add('active');
+        },
+        done() {
+            const bar = document.getElementById('top-loading-bar');
+            if (!bar) return;
+            bar.classList.remove('active');
+            bar.classList.add('finishing');
+            this._timer = setTimeout(() => {
+                bar.classList.remove('finishing');
+                bar.style.width = '0%';
+            }, 320);
+        }
+    };
+    window.TopLoader = TopLoader;
+
+    function dismissSplash() {
+        if (splashDismissed) return;
+        splashDismissed = true;
+        const splash = document.getElementById('app-splash');
+        if (!splash) return;
+        setTimeout(() => {
+            splash.classList.add('done');
+            setTimeout(() => splash.remove(), 450);
+        }, 180);
+    }
+
+    function renderHomeSkeleton() {
+        return `
+            <div class="skeleton-breakdown">
+                <div class="skeleton" style="height:28px; width:46%; margin-bottom:10px;"></div>
+                <div class="skeleton" style="height:16px; width:64%;"></div>
+                <div class="skeleton-metrics-grid">
+                    <div class="skeleton" style="height:76px;"></div>
+                    <div class="skeleton" style="height:76px;"></div>
+                    <div class="skeleton" style="height:76px;"></div>
+                    <div class="skeleton" style="height:76px;"></div>
+                </div>
+            </div>
+            <div class="courses-square-grid">
+                ${Array(4).fill(0).map(() => `
+                    <div class="skeleton-card">
+                        <div class="skeleton skeleton-card-visual"></div>
+                        <div class="skeleton-card-body">
+                            <div class="skeleton" style="height:18px; width:78%;"></div>
+                            <div class="skeleton" style="height:13px; width:95%;"></div>
+                            <div class="skeleton" style="height:13px; width:60%;"></div>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    }
+
+    function renderCourseSkeleton() {
+        return `
+            <div class="skeleton-breakdown">
+                <div class="skeleton" style="height:18px; width:26%; margin-bottom:14px;"></div>
+                <div class="skeleton" style="height:30px; width:55%; margin-bottom:12px;"></div>
+                <div class="skeleton" style="height:15px; width:70%;"></div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:12px;">
+                <div class="skeleton" style="height:64px; border-radius:14px;"></div>
+                <div class="skeleton" style="height:64px; border-radius:14px;"></div>
+                <div class="skeleton" style="height:64px; border-radius:14px;"></div>
+            </div>
+        `;
+    }
 
     /* ---------- Global Utilities ---------- */
     window.copyTextValue = function (val, label) {
@@ -178,16 +257,13 @@
 
     /* ---------- Router ---------- */
     function showViewOnly(name) {
-        if (name !== 'admin') {
-            document.body.classList.remove('admin-mode');
-        }
+        if (name !== 'admin') document.body.classList.remove('admin-mode');
         ['home', 'course', 'theory', 'quiz', 'admin'].forEach(v => {
             const el = document.getElementById(`view-${v}`);
             if (el) el.classList.toggle('hidden', v !== name);
         });
-        if (name !== 'quiz' && window.QuizEngine) {
-            window.QuizEngine.cleanup();
-        }
+        if (name !== 'quiz' && window.QuizEngine) window.QuizEngine.cleanup();
+
         document.querySelectorAll('.header-nav-link').forEach(link => {
             const route = link.getAttribute('data-nav');
             const active = (route === 'home' && (name === 'home' || name === 'course') && homeFilter.price !== 'MINE')
@@ -209,52 +285,45 @@
         const mobileNav = document.getElementById('mobile-header-drawer');
         if (mobileNav) mobileNav.classList.add('hidden');
 
-        if (segments.length === 0) {
-            showViewOnly('home');
-            await renderHomeView();
-            return;
+        TopLoader.start();
+        try {
+            if (segments.length === 0) {
+                showViewOnly('home');
+                await renderHomeView();
+            } else if (segments[0] === 'course' && segments[1]) {
+                showViewOnly('course');
+                await renderCourseDetailView(decodeURIComponent(segments[1]));
+            } else if (segments[0] === 'lesson' && segments[1]) {
+                showViewOnly('theory');
+                await window.TheoryViewer.renderTheoryView(segments[1]);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else if (segments[0] === 'quiz' && segments[1]) {
+                showViewOnly('quiz');
+                const mode = params.get('mode') || 'instant';
+                await window.QuizEngine.loadAndStartLessonQuiz(segments[1], mode);
+            } else if (segments[0] === 'admin') {
+                showViewOnly('admin');
+                await window.AdminPanel.renderAdminView();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                showViewOnly('home');
+                await renderHomeView();
+            }
+        } finally {
+            TopLoader.done();
+            dismissSplash();
         }
-
-        if (segments[0] === 'course' && segments[1]) {
-            showViewOnly('course');
-            await renderCourseDetailView(decodeURIComponent(segments[1]));
-            return;
-        }
-
-        if (segments[0] === 'lesson' && segments[1]) {
-            showViewOnly('theory');
-            await window.TheoryViewer.renderTheoryView(segments[1]);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            return;
-        }
-
-        if (segments[0] === 'quiz' && segments[1]) {
-            showViewOnly('quiz');
-            const mode = params.get('mode') || 'instant';
-            await window.QuizEngine.loadAndStartLessonQuiz(segments[1], mode);
-            return;
-        }
-
-        if (segments[0] === 'admin') {
-            showViewOnly('admin');
-            await window.AdminPanel.renderAdminView();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            return;
-        }
-
-        showViewOnly('home');
-        await renderHomeView();
     }
 
     /* ========================================================
-       VIEW 1: STUDENT HOMEPAGE (No Sidebar — Clean Breakdown + Square Grid)
+       VIEW 1: HOMEPAGE
     ======================================================== */
     async function renderHomeView(forceReload = false) {
         const view = document.getElementById('view-home');
         if (!view) return;
 
         if (!catalogCache.length || forceReload) {
-            view.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Đang tải danh mục khóa học...</p></div>`;
+            view.innerHTML = renderHomeSkeleton();
         }
 
         try {
@@ -279,12 +348,11 @@
             const schools = Object.keys(schoolsMap).sort();
 
             view.innerHTML = `
-                <!-- Top Breakdown Panel -->
                 <section class="home-breakdown">
                     <div class="breakdown-top">
                         <div class="breakdown-intro">
-                            <h1>Hệ thống Khóa học &amp; Thi Trắc nghiệm Đại học</h1>
-                            <p>Ôn tập trắc nghiệm có giải thích chi tiết, bài đọc lý thuyết chuẩn công thức LaTeX và thi thử ngẫu nhiên theo chương.</p>
+                            <h1>Làm Chủ Một Đêm — Ôn tập &amp; Thi Trắc nghiệm Đại học</h1>
+                            <p>Kho đề thi trắc nghiệm có giải thích chi tiết, bài đọc lý thuyết chuẩn LaTeX và thi thử ngẫu nhiên giúp bạn bứt phá điểm số.</p>
                         </div>
                         ${window.AppAuth?.isAdmin ? `<a href="#/admin" class="btn btn-primary btn-sm">${Icons.shield(15)} Vào trang Quản trị</a>` : ''}
                     </div>
@@ -327,7 +395,6 @@
                     </div>
                 </section>
 
-                <!-- Search & Filter Bar -->
                 <section class="catalog-toolbar">
                     <div class="search-box-wrap">
                         <span class="search-icon">${Icons.search(16)}</span>
@@ -342,7 +409,6 @@
                     </div>
                 </section>
 
-                <!-- Square Courses Grid -->
                 <section id="courses-grid-container" class="courses-square-grid"></section>
             `;
 
@@ -394,6 +460,9 @@
             const titleClean = cleanLabel(c.title);
             const mono = courseMonogram(titleClean, c.slug);
             const isFree = c.price_points === 0;
+            const trialLimit = Number(c.free_trial_limit || 0);
+            const trialUsed = Number(c.trial_used_count || 0);
+            const remainingTrials = Math.max(0, trialLimit - trialUsed);
 
             let priceBadge = '';
             if (isFree) {
@@ -404,17 +473,26 @@
                 priceBadge = `<span class="course-badge badge-paid">${formatPoints(c.price_points)}</span>`;
             }
 
+            let trialPill = '';
+            if (!isFree && !c.is_enrolled && trialLimit > 0) {
+                trialPill = window.AppAuth?.user
+                    ? `<span class="course-trial-pill">Học thử: còn ${remainingTrials}/${trialLimit} lượt</span>`
+                    : `<span class="course-trial-pill">Cho phép học thử ${trialLimit} lượt</span>`;
+            }
+
             const visualHeader = c.cover_image_url
                 ? `<div class="course-card-visual has-cover">
                        <img src="${escapeHTML(c.cover_image_url)}" alt="${escapeHTML(titleClean)}" loading="lazy">
                        <span class="course-school-tag">${escapeHTML(c.school)}</span>
                        ${priceBadge}
+                       ${trialPill}
                    </div>`
                 : `<div class="course-card-visual editorial-cover" style="--card-accent: ${escapeHTML(accent)};">
                        <div class="editorial-accent-bar"></div>
                        <div class="course-monogram">${escapeHTML(mono)}</div>
                        <span class="course-school-tag">${escapeHTML(c.school)}</span>
                        ${priceBadge}
+                       ${trialPill}
                    </div>`;
 
             return `
@@ -432,7 +510,7 @@
                         </div>
                     </div>
                     <div class="course-card-footer">
-                        <span class="course-card-cta">${c.is_enrolled || isFree ? 'Vào học ngay' : 'Xem chi tiết'}</span>
+                        <span class="course-card-cta">${c.is_enrolled || isFree ? 'Vào học ngay' : (trialLimit > 0 ? 'Vào học thử / Mở khóa' : 'Xem chi tiết')}</span>
                         <span class="course-card-arrow">${Icons.arrowRight(15)}</span>
                     </div>
                 </a>
@@ -440,44 +518,24 @@
         }).join('');
     }
 
-    function setSchoolFilter(school) {
-        homeFilter.school = school;
-        renderHomeView(false);
-    }
-
-    function setPriceFilter(price) {
-        homeFilter.price = price;
-        renderHomeView(false);
-    }
-
-    function setSearchFilter(val) {
-        homeFilter.search = val;
-        renderCourseCardsGrid();
-    }
-
-    function resetHomeFilters() {
-        homeFilter = { search: '', school: 'ALL', price: 'ALL' };
-        renderHomeView(false);
-    }
-
+    function setSchoolFilter(school) { homeFilter.school = school; renderHomeView(false); }
+    function setPriceFilter(price) { homeFilter.price = price; renderHomeView(false); }
+    function setSearchFilter(val) { homeFilter.search = val; renderCourseCardsGrid(); }
+    function resetHomeFilters() { homeFilter = { search: '', school: 'ALL', price: 'ALL' }; renderHomeView(false); }
     function filterMyCourses() {
         homeFilter.price = 'MINE';
-        if (window.location.hash !== '#/' && window.location.hash !== '') {
-            window.location.hash = '#/';
-        } else {
-            showViewOnly('home');
-            renderHomeView(false);
-        }
+        if (window.location.hash !== '#/' && window.location.hash !== '') window.location.hash = '#/';
+        else { showViewOnly('home'); renderHomeView(false); }
     }
 
     /* ========================================================
-       VIEW 2: COURSE DETAIL PAGE
+       VIEW 2: COURSE DETAIL PAGE (With Free Trial Support)
     ======================================================== */
     async function renderCourseDetailView(slug) {
         const view = document.getElementById('view-course');
         if (!view) return;
 
-        view.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Đang tải nội dung khóa học...</p></div>`;
+        view.innerHTML = renderCourseSkeleton();
 
         try {
             const courses = await loadCatalog(true);
@@ -497,16 +555,24 @@
             currentCourseDetail = course;
             const titleClean = cleanLabel(course.title);
             const hasAccess = Boolean(course.is_enrolled || course.price_points === 0 || window.AppAuth?.isAdmin);
+            const isLoggedIn = Boolean(window.AppAuth?.user);
+            const trialLimit = Number(course.free_trial_limit || 0);
 
-            const [secRes, outRes, wrongBank, historyList] = await Promise.all([
+            const [secRes, outRes, trialRes, wrongBank, historyList] = await Promise.all([
                 window.sb.from('course_sections').select('*').eq('course_id', course.id).order('sort_order', { ascending: true }),
                 window.sb.rpc('get_course_outline', { p_course_id: course.id }),
+                (!hasAccess && isLoggedIn && trialLimit > 0)
+                    ? window.sb.rpc('get_course_trial_lessons', { p_course_id: course.id })
+                    : Promise.resolve({ data: [] }),
                 hasAccess ? window.QuizEngine.getCourseWrongBank(course.id) : Promise.resolve([]),
                 hasAccess ? window.QuizEngine.getCourseHistory(course.id) : Promise.resolve([])
             ]);
 
             const sections = secRes.data || [];
             const lessons = outRes.data || [];
+            const unlockedTrialIds = new Set((trialRes.data || []).map(r => r.lesson_id));
+            const trialUsed = unlockedTrialIds.size;
+            const remainingTrials = Math.max(0, trialLimit - trialUsed);
 
             const bySection = new Map();
             sections.forEach(s => bySection.set(s.id, []));
@@ -517,20 +583,26 @@
             });
 
             const userPoints = Number(window.AppAuth?.profile?.points || 0);
-            const isLoggedIn = Boolean(window.AppAuth?.user);
             const zaloPhone = window.APP_CONFIG.ZALO_PHONE;
             const zaloUrl = window.APP_CONFIG.ZALO_URL;
 
             let unlockBannerHtml = '';
             if (!hasAccess) {
+                const trialSummaryChip = trialLimit > 0
+                    ? `<span class="trial-progress-chip">${isLoggedIn ? `Học thử: đã dùng ${trialUsed}/${trialLimit} lượt (còn ${remainingTrials})` : `Học thử miễn phí: ${trialLimit} lượt (cần đăng nhập Google)`}</span>`
+                    : '';
+
                 unlockBannerHtml = `
                     <div class="course-unlock-card">
                         <div class="unlock-left">
-                            <div class="unlock-title">${Icons.lock(16)} Khóa học có phí · ${formatPoints(course.price_points)}</div>
+                            <div class="unlock-title">
+                                ${Icons.lock(16)} Khóa học có phí · ${formatPoints(course.price_points)}
+                                ${trialSummaryChip}
+                            </div>
                             <p class="unlock-desc">
                                 ${isLoggedIn
-                                    ? `Số dư hiện tại: <strong>${formatPoints(userPoints)}</strong> (Quy đổi: <strong>1.000 Point = 1.000 VNĐ</strong>). ${userPoints >= course.price_points ? 'Bạn đủ điểm để mở khóa ngay toàn bộ đề thi và bài đọc.' : `Để nạp Point, hãy chuyển khoản VietQR phía dưới rồi nhắn vào <strong>Zalo ${zaloPhone}</strong> kèm email đăng nhập để Admin nạp ngay.`}`
-                                    : `Vui lòng đăng nhập Google để mở khóa bằng Point. Quy đổi: <strong>1.000 Point = 1.000 VNĐ</strong> — nhắn <strong>Zalo ${zaloPhone}</strong> để báo Admin nạp Point.`}
+                                    ? `Số dư hiện tại: <strong>${formatPoints(userPoints)}</strong> (Quy đổi: <strong>1.000 Point = 1.000 VNĐ</strong>). ${userPoints >= course.price_points ? 'Bạn đủ điểm để mở khóa toàn bộ khóa học ngay lập tức.' : `Để nạp Point, hãy chuyển khoản VietQR phía dưới rồi nhắn vào <strong>Zalo ${zaloPhone}</strong> kèm email đăng nhập để Admin nạp ngay.`}`
+                                    : `Đăng nhập Google để nhận ${trialLimit > 0 ? `<strong>${trialLimit} lượt học thử miễn phí</strong> hoặc ` : ''}mở khóa toàn bộ khóa học bằng Point (<strong>1.000 Point = 1.000 VNĐ</strong> — nhắn <strong>Zalo ${zaloPhone}</strong>).`}
                             </p>
                         </div>
                         <div class="unlock-right">
@@ -568,15 +640,37 @@
             const renderLessonCard = (lesson) => {
                 const isTheory = lesson.type === 'theory';
                 const lessonTitle = cleanLabel(lesson.title);
-                const lockClass = !hasAccess ? 'is-locked' : '';
-                const clickHandler = !hasAccess
-                    ? `AppUI.promptLockedCourse()`
-                    : (isTheory
+                const isTrialUnlocked = unlockedTrialIds.has(lesson.id);
+                const canTryNew = !hasAccess && !isTrialUnlocked && trialLimit > 0 && (remainingTrials > 0 || !isLoggedIn);
+                const isLocked = !hasAccess && !isTrialUnlocked && !canTryNew;
+
+                let clickHandler = '';
+                let rightStatusHtml = '';
+
+                if (hasAccess || isTrialUnlocked) {
+                    clickHandler = isTheory
                         ? `window.location.hash='#/lesson/${lesson.id}'`
-                        : `AppUI.openStartQuizModal('${lesson.id}', '${escapeHTML(lessonTitle).replace(/'/g, "\\'")}')`);
+                        : `AppUI.openStartQuizModal('${lesson.id}', '${escapeHTML(lessonTitle).replace(/'/g, "\\'")}', false, 0, 0)`;
+
+                    rightStatusHtml = isTrialUnlocked && !hasAccess
+                        ? `<span class="lesson-trial-done-tag">${Icons.check(13)} Đã mở thử</span>`
+                        : `<span class="lesson-cta">${isTheory ? 'Đọc bài' : 'Làm bài'} ${Icons.arrowRight(14)}</span>`;
+                } else if (canTryNew) {
+                    if (!isLoggedIn) {
+                        clickHandler = `AppUI.promptLoginForTrial(${trialLimit})`;
+                    } else if (isTheory) {
+                        clickHandler = `AppUI.openTrialTheory('${lesson.id}', '${escapeHTML(lessonTitle).replace(/'/g, "\\'")}', ${remainingTrials}, ${trialLimit})`;
+                    } else {
+                        clickHandler = `AppUI.openStartQuizModal('${lesson.id}', '${escapeHTML(lessonTitle).replace(/'/g, "\\'")}', true, ${remainingTrials}, ${trialLimit})`;
+                    }
+                    rightStatusHtml = `<span class="lesson-trial-tag">Học thử ${Icons.arrowRight(13)}</span>`;
+                } else {
+                    clickHandler = `AppUI.promptLockedCourse()`;
+                    rightStatusHtml = `<span class="lesson-lock-tag">${Icons.lock(13)} Đã khóa</span>`;
+                }
 
                 return `
-                    <div class="lesson-item-card ${lockClass}" onclick="${clickHandler}">
+                    <div class="lesson-item-card ${isLocked ? 'is-locked' : ''}" onclick="${clickHandler}">
                         <div class="lesson-item-left">
                             <div class="lesson-item-icon ${isTheory ? 'icon-theory' : 'icon-quiz'}">
                                 ${isTheory ? Icons.bookOpen(18) : Icons.clipboardCheck(18)}
@@ -592,11 +686,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="lesson-item-right">
-                            ${hasAccess
-                                ? `<span class="lesson-cta">${isTheory ? 'Đọc bài' : 'Làm bài'} ${Icons.arrowRight(14)}</span>`
-                                : `<span class="lesson-lock-tag">${Icons.lock(13)} Đã khóa</span>`}
-                        </div>
+                        <div class="lesson-item-right">${rightStatusHtml}</div>
                     </div>
                 `;
             };
@@ -656,6 +746,7 @@
                                     : (hasAccess
                                         ? `<span class="badge badge-primary">Đã mở khóa</span>`
                                         : `<span class="badge badge-warning">${formatPoints(course.price_points)}</span>`)}
+                                ${!hasAccess && trialLimit > 0 ? `<span class="badge badge-primary">Học thử ${trialLimit} lượt</span>` : ''}
                             </div>
                             <h1 class="course-hero-title">${escapeHTML(titleClean)}</h1>
                             <p class="course-hero-desc">${escapeHTML(course.description || '')}</p>
@@ -702,6 +793,37 @@
         if (el) el.classList.toggle('open');
     }
 
+    function promptLoginForTrial(limit) {
+        window.showConfirmModal(
+            'Đăng nhập để học thử miễn phí',
+            `Khóa học này tặng bạn ${limit} lượt học thử miễn phí. Vui lòng đăng nhập bằng Google để hệ thống lưu tiến độ học thử của bạn.`,
+            'Đăng nhập Google',
+            (ok) => { if (ok) window.AppAuth.signInWithGoogle(); }
+        );
+    }
+
+    function openTrialTheory(lessonId, title, remaining, limit) {
+        window.showConfirmModal(
+            'Mở bài đọc học thử',
+            `Mở bài đọc "${title}" bằng 1 lượt học thử? (Còn ${remaining}/${limit} lượt — mở xong bạn có thể xem lại bài này bất cứ lúc nào).`,
+            'Dùng 1 lượt học thử',
+            async (ok) => {
+                if (!ok) return;
+                TopLoader.start();
+                try {
+                    const { error } = await window.sb.rpc('use_course_trial', { p_lesson_id: lessonId });
+                    if (error) throw error;
+                    catalogCache = [];
+                    window.location.hash = `#/lesson/${lessonId}`;
+                } catch (err) {
+                    window.showToast(err.message, 'error');
+                } finally {
+                    TopLoader.done();
+                }
+            }
+        );
+    }
+
     function promptLockedCourse() {
         const card = document.querySelector('.course-unlock-card');
         if (card) {
@@ -709,7 +831,7 @@
             card.classList.add('highlight-flash');
             setTimeout(() => card.classList.remove('highlight-flash'), 1200);
         }
-        window.showToast('Khóa học này cần mở khóa bằng Point để xem nội dung.', 'warning');
+        window.showToast('Bạn đã hết lượt học thử. Vui lòng mở khóa khóa học bằng Point hoặc nhắn Zalo 0338490197.', 'warning');
     }
 
     function unlockCourseWithPoints(courseId, title, pricePoints) {
@@ -719,6 +841,7 @@
             `Mở khóa (${formatPoints(pricePoints)})`,
             async (ok) => {
                 if (!ok) return;
+                TopLoader.start();
                 try {
                     const { data, error } = await window.sb.rpc('enroll_course_with_points', { p_course_id: courseId });
                     if (error) throw error;
@@ -728,6 +851,8 @@
                     if (currentCourseDetail) renderCourseDetailView(currentCourseDetail.slug);
                 } catch (err) {
                     window.showToast('Lỗi: ' + err.message, 'error');
+                } finally {
+                    TopLoader.done();
                 }
             }
         );
@@ -742,25 +867,63 @@
         });
     }
 
-    /* ---------- Quiz Start Modal ---------- */
-    function openStartQuizModal(lessonId, title) {
-        pendingQuizLesson = { id: lessonId, title };
+    /* ---------- Quiz Start Modal (Supports Free Trial Consumption) ---------- */
+    function openStartQuizModal(lessonId, title, requiresTrial = false, remainingTrials = 0, trialLimit = 0) {
+        pendingQuizLesson = { id: lessonId, title, requiresTrial, remainingTrials, trialLimit };
         selectedStartMode = 'instant';
         document.getElementById('start-modal-title').textContent = title;
+
+        const noteEl = document.getElementById('start-modal-trial-note');
+        const btnEl = document.getElementById('start-modal-confirm-btn');
+        if (requiresTrial) {
+            if (noteEl) noteEl.innerHTML = `Sử dụng <strong>1 lượt học thử</strong> (còn ${remainingTrials}/${trialLimit} lượt; mở xong có thể làm lại đề này). Chọn chế độ chấm điểm:`;
+            if (btnEl) btnEl.textContent = 'Dùng 1 lượt học thử & Bắt đầu';
+        } else {
+            if (noteEl) noteEl.textContent = 'Chọn chế độ chấm điểm trước khi bắt đầu:';
+            if (btnEl) btnEl.textContent = 'Bắt đầu ngay';
+        }
+
         selectModalQuizMode('instant');
         document.getElementById('start-quiz-modal').classList.remove('hidden');
     }
+
     function closeStartQuizModal() { document.getElementById('start-quiz-modal').classList.add('hidden'); }
+
     function selectModalQuizMode(mode) {
         selectedStartMode = mode;
         document.querySelectorAll('#start-quiz-modal .mode-card').forEach(c => c.classList.remove('active'));
         const card = document.getElementById(`modal-mode-${mode}`);
         if (card) { card.classList.add('active'); const r = card.querySelector('input'); if (r) r.checked = true; }
     }
-    function confirmStartQuiz() {
-        closeStartQuizModal();
+
+    async function confirmStartQuiz() {
         if (!pendingQuizLesson) return;
-        window.location.hash = `#/quiz/${pendingQuizLesson.id}?mode=${selectedStartMode}`;
+        const target = { ...pendingQuizLesson };
+
+        if (target.requiresTrial) {
+            const btn = document.getElementById('start-modal-confirm-btn');
+            if (btn) btn.disabled = true;
+            TopLoader.start();
+            try {
+                const { data, error } = await window.sb.rpc('use_course_trial', { p_lesson_id: target.id });
+                if (error) throw error;
+                catalogCache = [];
+                if (data && data.mode === 'trial_new') {
+                    window.showToast(`Đã mở học thử thành công (còn ${data.remaining}/${data.limit} lượt).`, 'info');
+                }
+            } catch (err) {
+                window.showToast(err.message, 'error');
+                if (btn) btn.disabled = false;
+                TopLoader.done();
+                return;
+            } finally {
+                if (btn) btn.disabled = false;
+                TopLoader.done();
+            }
+        }
+
+        closeStartQuizModal();
+        window.location.hash = `#/quiz/${target.id}?mode=${selectedStartMode}`;
     }
 
     /* ---------- Mock Exam Modal ---------- */
@@ -844,7 +1007,7 @@
         window.QuizEngine.startRetakeWrong(retakeContext.course, retakeContext.mode);
     }
 
-    /* ---------- User Point Wallet & Top-up Modal (Zalo 0338490197 · 1.000 P = 1.000 VNĐ) ---------- */
+    /* ---------- User Point Wallet & Top-up Modal ---------- */
     async function openUserPointsModal() {
         if (!window.AppAuth?.user) return;
         const modal = document.getElementById('user-points-modal');
@@ -919,6 +1082,9 @@
     }
 
     async function boot() {
+        // Safety fallback to never trap user on splash screen even on slow network
+        setTimeout(dismissSplash, 4500);
+
         if (window.AppAuth) {
             window.AppAuth.onChange(() => {
                 renderHeaderAuth();
@@ -929,7 +1095,7 @@
         }
         renderHeaderAuth();
         window.addEventListener('hashchange', handleRoute);
-        handleRoute();
+        await handleRoute();
     }
 
     if (document.readyState === 'loading') {
@@ -949,6 +1115,8 @@
         toggleUserMenu,
         closeUserMenu,
         toggleCourseSection,
+        promptLoginForTrial,
+        openTrialTheory,
         promptLockedCourse,
         unlockCourseWithPoints,
         clearWrongBank,

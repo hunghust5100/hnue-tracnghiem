@@ -66,9 +66,9 @@
                 <aside class="admin-sidebar" id="admin-sidebar">
                     <div class="admin-sb-brand">
                         <a href="#/" class="admin-sb-brand-link">
-                            <img src="hnue-logo.png" alt="HNUE" class="admin-sb-logo">
+                            <img src="assets/logo.svg" alt="Làm Chủ Một Đêm" class="admin-sb-logo">
                             <div>
-                                <div class="admin-sb-title">Trắc Nghiệm HNUE</div>
+                                <div class="admin-sb-title">Làm Chủ Một Đêm</div>
                                 <div class="admin-sb-sub">Admin Console</div>
                             </div>
                         </a>
@@ -342,7 +342,10 @@
                                 <td><span class="badge badge-neutral">${escapeHTML(c.school)}</span></td>
                                 <td>
                                     ${c.price_points > 0
-                                        ? `<span class="badge badge-warning">${formatPoints(c.price_points)}</span>`
+                                        ? `<div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+                                               <span class="badge badge-warning">${formatPoints(c.price_points)}</span>
+                                               ${Number(c.free_trial_limit || 0) > 0 ? `<span class="badge badge-primary">Học thử: ${c.free_trial_limit} lượt</span>` : '<span class="admin-cell-sub">Không học thử</span>'}
+                                           </div>`
                                         : `<span class="badge badge-success">Miễn phí</span>`}
                                 </td>
                                 <td class="admin-cell-sub">
@@ -402,12 +405,16 @@
                                 <input type="number" class="form-input" id="cf-price" min="0" step="1000" required value="${course ? course.price_points : 0}">
                             </div>
                             <div class="form-group">
-                                <label class="form-label">Thứ tự hiển thị</label>
-                                <input type="number" class="form-input" id="cf-sort" value="${course ? course.sort_order : coursesList.length + 1}">
+                                <label class="form-label">Số lượt học thử (0 = không, vd: 3, 5)</label>
+                                <input type="number" class="form-input" id="cf-trial" min="0" max="100" required value="${course ? (course.free_trial_limit || 0) : 3}">
                             </div>
                         </div>
 
-                        <div class="form-grid-2">
+                        <div class="form-grid-3">
+                            <div class="form-group">
+                                <label class="form-label">Thứ tự hiển thị</label>
+                                <input type="number" class="form-input" id="cf-sort" value="${course ? course.sort_order : coursesList.length + 1}">
+                            </div>
                             <div class="form-group">
                                 <label class="form-label">Màu nhận diện thẻ khóa học</label>
                                 <input type="color" class="form-input form-color" id="cf-color" value="${escapeHTML(course?.accent_color || '#1d4ed8')}">
@@ -416,7 +423,7 @@
                                 <label class="form-label">Trạng thái hiển thị</label>
                                 <label class="checkbox-inline" style="margin-top:10px;">
                                     <input type="checkbox" id="cf-published" ${!course || course.is_published ? 'checked' : ''}>
-                                    <span>Công khai trên trang chủ học viên</span>
+                                    <span>Công khai trên trang chủ</span>
                                 </label>
                             </div>
                         </div>
@@ -474,6 +481,7 @@
             slug: slugifyVN(document.getElementById('cf-slug').value.trim()),
             school: document.getElementById('cf-school').value.trim().toUpperCase() || 'HNUE',
             price_points: Math.max(0, parseInt(document.getElementById('cf-price').value, 10) || 0),
+            free_trial_limit: Math.max(0, parseInt(document.getElementById('cf-trial').value, 10) || 0),
             sort_order: parseInt(document.getElementById('cf-sort').value, 10) || 0,
             icon: '',
             accent_color: document.getElementById('cf-color').value || '#1d4ed8',

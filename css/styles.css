@@ -1546,3 +1546,216 @@ button, input, select, textarea { font-family: inherit; }
     .donation-card { padding: 20px; justify-content: center; }
     .tf-assertion-row { flex-direction: column; align-items: flex-start; }
 }
+
+/* ========================================================
+   LOADING EFFECTS: TOP BAR, BRANDED SPLASH & SHIMMER SKELETONS
+======================================================== */
+.top-loading-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 2.5px;
+    width: 0%;
+    background: linear-gradient(90deg, #0f172a 0%, #f59e0b 60%, #1d4ed8 100%);
+    z-index: 2100;
+    opacity: 0;
+    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease;
+    pointer-events: none;
+}
+
+.top-loading-bar.active {
+    opacity: 1;
+    width: 78%;
+}
+
+.top-loading-bar.finishing {
+    opacity: 1;
+    width: 100%;
+}
+
+.app-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+
+.app-splash.done {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.splash-card {
+    text-align: center;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.splash-logo-wrap {
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(245, 158, 11, 0.2);
+    animation: splashFloat 2s ease-in-out infinite;
+}
+
+.splash-logo {
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+}
+
+.splash-title {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #f8fafc;
+    letter-spacing: -0.025em;
+    margin-bottom: 4px;
+}
+
+.splash-sub {
+    font-size: 0.84rem;
+    color: #94a3b8;
+    margin-bottom: 22px;
+}
+
+.splash-bar-track {
+    width: 180px;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.splash-bar-fill {
+    height: 100%;
+    width: 45%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f59e0b, #60a5fa);
+    animation: splashSweep 1.15s ease-in-out infinite;
+}
+
+@keyframes splashFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+}
+
+@keyframes splashSweep {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(310%); }
+}
+
+/* Shimmer Skeleton Loaders */
+.skeleton {
+    background: linear-gradient(90deg, #eef0f4 25%, #f8f9fb 50%, #eef0f4 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.3s ease-in-out infinite;
+    border-radius: 8px;
+}
+
+@keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+.skeleton-breakdown {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 28px;
+    margin-bottom: 22px;
+}
+
+.skeleton-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.skeleton-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+}
+
+.skeleton-card-visual {
+    aspect-ratio: 16 / 10;
+    border-radius: 0;
+}
+
+.skeleton-card-body {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Trial Badges */
+.course-trial-pill {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 0.71rem;
+    font-weight: 700;
+    background: rgba(15, 23, 42, 0.88);
+    color: #fef3c7;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.lesson-trial-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--primary);
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    padding: 4px 10px;
+    border-radius: 7px;
+    white-space: nowrap;
+}
+
+.lesson-trial-done-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--success-text);
+    background: var(--success-soft);
+    border: 1px solid var(--success-border);
+    padding: 4px 10px;
+    border-radius: 7px;
+    white-space: nowrap;
+}
+
+.trial-progress-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: #fff;
+    color: var(--warning-text);
+    border: 1px solid var(--warning-border);
+}
+
+@media (max-width: 760px) {
+    .skeleton-metrics-grid { grid-template-columns: 1fr 1fr; }
+}
+
