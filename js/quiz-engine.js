@@ -463,19 +463,23 @@
 
                 <div class="mobile-floating-bar hidden" id="mobile-floating-bar">
                     <button class="mobile-floating-btn" onclick="QuizEngine.setMobileNavVisibility(true)">
-                        Danh sách (<span id="floating-progress">0/0</span>)
+                        ${Icons.grid(14)} Câu hỏi · <span id="floating-progress">0/0</span>
                     </button>
                     <button class="mobile-floating-btn mobile-submit-btn" id="mobile-floating-submit" onclick="QuizEngine.submitQuiz()">
-                        Nộp bài
+                        ${Icons.check(15)} Nộp bài
                     </button>
                 </div>
+
+                <div class="mobile-sheet-backdrop hidden" id="mobile-sheet-backdrop" onclick="QuizEngine.toggleMobileExpand()"></div>
 
                 <aside class="quiz-sidebar" id="quiz-sidebar">
                     <div class="sidebar-card" id="sidebar-card">
                         <div class="mobile-nav-handle">
+                            <div class="mobile-sheet-grabber" onclick="QuizEngine.toggleMobileExpand()"></div>
                             <div class="mobile-handle-top">
                                 <span class="mobile-nav-summary">Tiến độ: <strong id="mobile-progress-text">0/0</strong></span>
                                 <div class="mobile-btn-group">
+                                    <button class="mobile-pill-btn mobile-pill-submit" id="mobile-handle-submit" onclick="QuizEngine.submitQuiz()">Nộp bài</button>
                                     <button class="mobile-pill-btn" id="mobile-toggle-expand-btn" onclick="QuizEngine.toggleMobileExpand()">Mở rộng</button>
                                     <button class="mobile-pill-btn" onclick="QuizEngine.setMobileNavVisibility(false)">Ẩn</button>
                                 </div>
@@ -1036,25 +1040,30 @@
 
         const pct = total > 0 ? Math.round((answeredCount / total) * 100) : 0;
         const txt = `${answeredCount}/${total} (${pct}%)`;
+        const shortTxt = `${answeredCount}/${total}`;
         const pBadge = document.getElementById('progress-badge');
         const mpText = document.getElementById('mobile-progress-text');
         const fProg = document.getElementById('floating-progress');
         const pBar = document.getElementById('progress-bar');
 
         if (pBadge) pBadge.textContent = txt;
-        if (mpText) mpText.textContent = txt;
-        if (fProg) fProg.textContent = txt;
+        if (mpText) mpText.textContent = shortTxt;
+        if (fProg) fProg.textContent = shortTxt;
         if (pBar) pBar.style.width = `${pct}%`;
 
         const submitBtn = document.getElementById('btn-submit-quiz');
         if (submitBtn) submitBtn.classList.toggle('hidden', isQuizSubmitted);
         const mobileSubmit = document.getElementById('mobile-floating-submit');
         if (mobileSubmit) mobileSubmit.classList.toggle('hidden', isQuizSubmitted);
+        const handleSubmit = document.getElementById('mobile-handle-submit');
+        if (handleSubmit) handleSubmit.classList.toggle('hidden', isQuizSubmitted);
     }
 
     function setMobileNavVisibility(visible) {
         const sidebar = document.getElementById('quiz-sidebar');
         const floatingBar = document.getElementById('mobile-floating-bar');
+        const backdrop = document.getElementById('mobile-sheet-backdrop');
+        const expandBtn = document.getElementById('mobile-toggle-expand-btn');
         const quizView = document.getElementById('view-quiz');
         const isQuizActive = quizView && !quizView.classList.contains('hidden');
 
@@ -1067,24 +1076,33 @@
                 sidebar.classList.add('nav-hidden');
                 sidebar.classList.remove('drawer-expanded');
             }
+            if (backdrop) backdrop.classList.add('hidden');
+            if (expandBtn) expandBtn.textContent = 'Mở rộng';
             if (floatingBar && isQuizActive) floatingBar.classList.remove('hidden');
             document.body.classList.remove('has-mobile-nav');
         }
     }
 
-    function toggleMobileExpand() {
+    function toggleMobileExpand(forceState) {
         const sidebar = document.getElementById('quiz-sidebar');
         const btn = document.getElementById('mobile-toggle-expand-btn');
-        if (sidebar) sidebar.classList.toggle('drawer-expanded');
-        if (btn && sidebar) {
-            btn.textContent = sidebar.classList.contains('drawer-expanded') ? 'Thu gọn' : 'Mở rộng';
-        }
+        const backdrop = document.getElementById('mobile-sheet-backdrop');
+        if (!sidebar) return;
+        const expanded = typeof forceState === 'boolean'
+            ? (sidebar.classList.toggle('drawer-expanded', forceState), forceState)
+            : sidebar.classList.toggle('drawer-expanded');
+        if (btn) btn.textContent = expanded ? 'Thu gọn' : 'Mở rộng';
+        if (backdrop) backdrop.classList.toggle('hidden', !expanded);
     }
 
     function scrollToQuestion(qId) {
+        const sidebar = document.getElementById('quiz-sidebar');
+        if (sidebar && sidebar.classList.contains('drawer-expanded')) {
+            toggleMobileExpand(false);
+        }
         const card = document.getElementById(`card-${qId}`);
         if (!card) return;
-        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
         card.classList.remove('highlight-flash');
         void card.offsetWidth;
         card.classList.add('highlight-flash');

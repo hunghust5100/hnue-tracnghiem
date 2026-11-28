@@ -391,7 +391,7 @@
                 <section class="catalog-toolbar">
                     <div class="search-box-wrap">
                         <span class="search-icon">${Icons.search(16)}</span>
-                        <input type="search" id="home-search-input" class="search-input" placeholder="Tìm kiếm khóa học, môn học, trường..." value="${escapeHTML(homeFilter.search)}" oninput="AppUI.setSearchFilter(this.value)">
+                        <input type="search" id="home-search-input" class="search-input" placeholder="Tìm khóa học, môn học, trường..." value="${escapeHTML(homeFilter.search)}" oninput="AppUI.setSearchFilter(this.value)">
                     </div>
 
                     <div class="filter-pills-group">
@@ -654,7 +654,7 @@
 
                     rightStatusHtml = isTrialUnlocked && !hasAccess
                         ? `<span class="lesson-trial-done-tag">${Icons.check(13)} Đã mở thử</span>`
-                        : `<span class="lesson-cta">${isTheory ? 'Đọc bài' : 'Làm bài'} ${Icons.arrowRight(14)}</span>`;
+                        : `<span class="lesson-cta"><span class="lesson-cta-text">${isTheory ? 'Đọc bài' : 'Làm bài'}</span> ${Icons.arrowRight(14)}</span>`;
                 } else if (canTryNew) {
                     if (!isLoggedIn) clickHandler = `AppUI.promptLoginForTrial(${trialLimit})`;
                     else if (isTheory) clickHandler = `AppUI.openTrialTheory('${lesson.id}', '${escapeHTML(lessonTitle).replace(/'/g, "\\'")}', ${remainingTrials}, ${trialLimit})`;
@@ -702,8 +702,8 @@
                                 <span class="cs-acc-count">${items.length}</span>
                             </div>
                             ${hasAccess && quizCountInSec > 0 ? `
-                                <button class="btn btn-secondary btn-xs" onclick="event.stopPropagation(); AppUI.openMockExamModal('${sec.id}', '${escapeHTML(secTitle).replace(/'/g, "\\'")}')">
-                                    ${Icons.shuffle(12)} Thi thử phần này
+                                <button class="btn btn-secondary btn-xs cs-acc-mock-btn" onclick="event.stopPropagation(); AppUI.openMockExamModal('${sec.id}', '${escapeHTML(secTitle).replace(/'/g, "\\'")}')">
+                                    ${Icons.shuffle(12)} <span>Thi thử<span class="hide-xs"> phần này</span></span>
                                 </button>
                             ` : ''}
                         </div>
@@ -753,14 +753,16 @@
                             </div>
                         </div>
 
-                        <div class="curriculum-bar">
-                            <div class="curriculum-heading">Nội dung khóa học</div>
-                            <span class="admin-cell-sub">${lessons.length} bài học</span>
-                        </div>
+                        <div class="course-curriculum-wrap">
+                            <div class="curriculum-bar">
+                                <div class="curriculum-heading">Nội dung khóa học</div>
+                                <span class="admin-cell-sub">${lessons.length} bài học</span>
+                            </div>
 
-                        ${sectionsHtml}
-                        ${ungroupedHtml}
-                        ${sections.length === 0 && ungrouped.length === 0 ? `<div class="empty-card"><div class="empty-icon-box">${Icons.book(22)}</div><h3>Chưa có nội dung</h3></div>` : ''}
+                            ${sectionsHtml}
+                            ${ungroupedHtml}
+                            ${sections.length === 0 && ungrouped.length === 0 ? `<div class="empty-card"><div class="empty-icon-box">${Icons.book(22)}</div><h3>Chưa có nội dung</h3></div>` : ''}
+                        </div>
                     </div>
 
                     <!-- Right: Sticky Course Sidebar Card -->
@@ -850,8 +852,8 @@
                                 <div style="font-size:1.05rem; font-weight:800;">1.000 Point = 1.000 VNĐ</div>
                             </div>
                             ${isLoggedIn
-                                ? `<div style="text-align:right;"><div class="pb-label">Số dư hiện tại</div><div style="font-size:1.15rem; font-weight:800;">${formatPoints(userPoints)}</div></div>`
-                                : `<button class="btn btn-primary btn-sm" onclick="AppAuth.signInWithGoogle()">Đăng nhập Google</button>`}
+                                ? `<div class="support-balance-col"><div class="pb-label">Số dư hiện tại</div><div style="font-size:1.15rem; font-weight:800;">${formatPoints(userPoints)}</div></div>`
+                                : `<button class="btn btn-primary btn-sm support-login-btn" onclick="AppAuth.signInWithGoogle()">Đăng nhập Google</button>`}
                         </div>
 
                         <h2>Hướng dẫn nạp Point</h2>
@@ -885,7 +887,7 @@
                             </div>
                         </div>
 
-                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <div class="support-actions">
                             <a href="${zaloUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">${Icons.message(14)} Nhắn Zalo ${zalo}</a>
                             <button type="button" class="btn btn-secondary btn-sm" onclick="copySTK()">${Icons.copy(14)} Sao chép STK</button>
                         </div>

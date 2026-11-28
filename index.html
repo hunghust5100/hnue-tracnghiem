@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Làm Chủ Một Đêm</title>
     <meta name="description" content="Làm Chủ Một Đêm — Khóa học và thi trắc nghiệm trực tuyến cho sinh viên.">
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
@@ -26,8 +26,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="css/styles.css?v=6">
-    <link rel="stylesheet" href="css/admin.css?v=6">
+    <link rel="stylesheet" href="css/styles.css?v=7">
+    <link rel="stylesheet" href="css/admin.css?v=7">
 </head>
 <body>
 
@@ -71,10 +71,10 @@
         </div>
 
         <div class="mobile-header-drawer hidden" id="mobile-header-drawer">
-            <a href="#/" class="header-nav-link" onclick="AppUI.toggleMobileHeaderDrawer(); AppUI.resetHomeFilters()">Khóa học</a>
-            <a href="javascript:void(0)" class="header-nav-link hidden" id="mobile-nav-my-link" onclick="AppUI.toggleMobileHeaderDrawer(); AppUI.filterMyCourses()">Của tôi</a>
-            <a href="#/nap-point" class="header-nav-link" onclick="AppUI.toggleMobileHeaderDrawer()">Ủng hộ &amp; Nạp Point</a>
-            <a href="#/admin" class="header-nav-link hidden" id="mobile-nav-admin-link" onclick="AppUI.toggleMobileHeaderDrawer()">Quản trị</a>
+            <a href="#/" class="header-nav-link" data-nav="home" onclick="AppUI.toggleMobileHeaderDrawer(); AppUI.resetHomeFilters()">Khóa học</a>
+            <a href="javascript:void(0)" class="header-nav-link hidden" id="mobile-nav-my-link" data-nav="mine" onclick="AppUI.toggleMobileHeaderDrawer(); AppUI.filterMyCourses()">Của tôi</a>
+            <a href="#/nap-point" class="header-nav-link" data-nav="support" onclick="AppUI.toggleMobileHeaderDrawer()">Ủng hộ &amp; Nạp Point</a>
+            <a href="#/admin" class="header-nav-link hidden" id="mobile-nav-admin-link" data-nav="admin" onclick="AppUI.toggleMobileHeaderDrawer()">Quản trị</a>
         </div>
     </header>
 
@@ -249,14 +249,14 @@
     <div class="toast-container" id="toast-container"></div>
 
     <!-- Application Scripts -->
-    <script src="js/config.js?v=6"></script>
-    <script src="js/icons.js?v=6"></script>
-    <script src="js/supabase-client.js?v=6"></script>
-    <script src="js/image-compressor.js?v=6"></script>
-    <script src="js/parser.js?v=6"></script>
-    <script src="js/theory-viewer.js?v=6"></script>
-    <script src="js/quiz-engine.js?v=6"></script>
-    <script src="js/admin.js?v=6"></script>
-    <script src="js/app.js?v=6"></script>
+    <script src="js/config.js?v=7"></script>
+    <script src="js/icons.js?v=7"></script>
+    <script src="js/supabase-client.js?v=7"></script>
+    <script src="js/image-compressor.js?v=7"></script>
+    <script src="js/parser.js?v=7"></script>
+    <script src="js/theory-viewer.js?v=7"></script>
+    <script src="js/quiz-engine.js?v=7"></script>
+    <script src="js/admin.js?v=7"></script>
+    <script src="js/app.js?v=7"></script>
 </body>
 </html>
