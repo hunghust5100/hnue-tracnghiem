@@ -2291,3 +2291,262 @@ button, .btn, .option-item, .lesson-item-card, .sbr-chip, .filter-pill, .pill-op
     .skeleton-metrics-grid { grid-template-columns: 1fr 1fr; }
 }
 
+/* ========================================================
+   THEME TOGGLE BUTTON & REFINED DARK MODE PALETTE
+======================================================== */
+.theme-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text-secondary);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.theme-toggle-btn:hover {
+    background: var(--bg-subtle);
+    border-color: var(--border-strong);
+    color: var(--text-main);
+}
+
+.theme-toggle-btn .theme-ico-sun { display: none; }
+.theme-toggle-btn .theme-ico-moon { display: inline-block; }
+
+:root[data-theme="dark"] .theme-toggle-btn .theme-ico-sun { display: inline-block; }
+:root[data-theme="dark"] .theme-toggle-btn .theme-ico-moon { display: none; }
+
+@media (max-width: 380px) {
+    .theme-toggle-btn { width: 32px; height: 32px; border-radius: 8px; }
+    .header-inner { gap: 6px; }
+    .header-right { gap: 5px; }
+    .brand-title { font-size: 0.78rem; }
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg-body: #09090b;
+    --bg-card: #121215;
+    --bg-subtle: #18181c;
+    --bg-muted: #222228;
+
+    --text-main: #f4f4f5;
+    --text-secondary: #d4d4d8;
+    --text-muted: #a1a1aa;
+
+    --primary: #60a5fa;
+    --primary-hover: #93c5fd;
+    --primary-soft: rgba(59, 130, 246, 0.16);
+    --primary-border: rgba(59, 130, 246, 0.34);
+
+    --success: #34d399;
+    --success-soft: rgba(16, 185, 129, 0.15);
+    --success-border: rgba(16, 185, 129, 0.34);
+    --success-text: #6ee7b7;
+
+    --warning: #fbbf24;
+    --warning-soft: rgba(245, 158, 11, 0.15);
+    --warning-border: rgba(245, 158, 11, 0.34);
+    --warning-text: #fcd34d;
+
+    --danger: #f87171;
+    --danger-soft: rgba(239, 68, 68, 0.15);
+    --danger-border: rgba(239, 68, 68, 0.36);
+    --danger-text: #fca5a5;
+
+    --info: #38bdf8;
+    --info-soft: rgba(14, 165, 233, 0.14);
+    --info-border: rgba(14, 165, 233, 0.32);
+
+    --border: #27272a;
+    --border-strong: #3f3f46;
+
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.52);
+    --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.65);
+}
+
+:root[data-theme="dark"] .site-header {
+    background: rgba(9, 9, 11, 0.88);
+}
+
+:root[data-theme="dark"] .site-footer,
+:root[data-theme="dark"] .mobile-header-drawer,
+:root[data-theme="dark"] .user-dropdown,
+:root[data-theme="dark"] .modal-card,
+:root[data-theme="dark"] .course-side-card,
+:root[data-theme="dark"] .course-section-accordion,
+:root[data-theme="dark"] .lesson-item-card,
+:root[data-theme="dark"] .support-card,
+:root[data-theme="dark"] .support-qr-card,
+:root[data-theme="dark"] .theory-article,
+:root[data-theme="dark"] .theory-nav-card,
+:root[data-theme="dark"] .quiz-top-bar,
+:root[data-theme="dark"] .question-card,
+:root[data-theme="dark"] .option-item,
+:root[data-theme="dark"] .quiz-bottom-submit-zone,
+:root[data-theme="dark"] .sidebar-card,
+:root[data-theme="dark"] .empty-card,
+:root[data-theme="dark"] .skeleton-breakdown,
+:root[data-theme="dark"] .skeleton-card,
+:root[data-theme="dark"] .exp-structured-item {
+    background: var(--bg-card);
+}
+
+:root[data-theme="dark"] .btn-google-login,
+:root[data-theme="dark"] .user-menu-trigger,
+:root[data-theme="dark"] .mobile-menu-btn,
+:root[data-theme="dark"] .theme-toggle-btn,
+:root[data-theme="dark"] .btn-secondary,
+:root[data-theme="dark"] .btn-danger-outline,
+:root[data-theme="dark"] .sbr-chip,
+:root[data-theme="dark"] .search-input,
+:root[data-theme="dark"] .filter-pill,
+:root[data-theme="dark"] .form-input,
+:root[data-theme="dark"] .form-textarea,
+:root[data-theme="dark"] .fill-input,
+:root[data-theme="dark"] .pill-opt,
+:root[data-theme="dark"] .modal-close-btn,
+:root[data-theme="dark"] .btn-copy-acc,
+:root[data-theme="dark"] .q-report-btn,
+:root[data-theme="dark"] .cs-acc-count,
+:root[data-theme="dark"] .tf-toggle-label,
+:root[data-theme="dark"] .trial-progress-chip,
+:root[data-theme="dark"] .header-logo {
+    background: var(--bg-subtle);
+    color: var(--text-main);
+}
+
+:root[data-theme="dark"] .btn-danger-outline { color: var(--danger); }
+:root[data-theme="dark"] .btn-danger-outline:hover:not(:disabled) { background: var(--danger-soft); }
+:root[data-theme="dark"] .q-report-btn { color: var(--text-muted); }
+:root[data-theme="dark"] .q-report-btn:hover { background: var(--danger-soft); color: var(--danger-text); border-color: var(--danger-border); }
+:root[data-theme="dark"] .modal-close-btn { color: var(--text-muted); }
+:root[data-theme="dark"] .tf-toggle-label { color: var(--text-secondary); }
+:root[data-theme="dark"] .trial-progress-chip { color: var(--warning-text); }
+
+:root[data-theme="dark"] .course-card-visual,
+:root[data-theme="dark"] .editorial-cover,
+:root[data-theme="dark"] .course-side-visual {
+    background: linear-gradient(160deg, #18181c 0%, #111114 100%);
+}
+
+:root[data-theme="dark"] .course-card-footer,
+:root[data-theme="dark"] .cs-acc-header,
+:root[data-theme="dark"] .bank-details-box,
+:root[data-theme="dark"] .tf-assertion-row,
+:root[data-theme="dark"] .lesson-item-card.is-locked,
+:root[data-theme="dark"] .lesson-item-card:hover,
+:root[data-theme="dark"] .option-item:hover:not(.disabled-click) {
+    background: var(--bg-subtle);
+}
+
+:root[data-theme="dark"] .option-item.correct-opt,
+:root[data-theme="dark"] .tf-assertion-row.tf-correct {
+    background: var(--success-soft);
+    border-color: var(--success-border);
+}
+
+:root[data-theme="dark"] .option-item.incorrect-opt,
+:root[data-theme="dark"] .tf-assertion-row.tf-incorrect {
+    background: var(--danger-soft);
+    border-color: var(--danger-border);
+}
+
+:root[data-theme="dark"] .course-school-tag {
+    background: rgba(244, 244, 245, 0.14);
+    color: #f4f4f5;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+:root[data-theme="dark"] .btn-primary,
+:root[data-theme="dark"] .sbr-chip.active,
+:root[data-theme="dark"] .filter-pill.active,
+:root[data-theme="dark"] .pill-opt.active,
+:root[data-theme="dark"] .q-nav-btn.answered,
+:root[data-theme="dark"] .tf-toggle-btn input:checked + .tf-toggle-label,
+:root[data-theme="dark"] .mobile-pill-submit,
+:root[data-theme="dark"] .mobile-floating-btn:not(.mobile-submit-btn),
+:root[data-theme="dark"] .header-avatar-fallback {
+    background: #f4f4f5;
+    border-color: #f4f4f5;
+    color: #09090b;
+}
+
+:root[data-theme="dark"] .btn-primary:hover:not(:disabled) { background: #e4e4e7; }
+
+:root[data-theme="dark"] .btn-secondary:hover:not(:disabled),
+:root[data-theme="dark"] .btn-google-login:hover,
+:root[data-theme="dark"] .theme-toggle-btn:hover {
+    background: var(--bg-muted);
+    border-color: #52525b;
+}
+
+:root[data-theme="dark"] .btn-copy-acc:hover {
+    background: #f4f4f5;
+    color: #09090b;
+    border-color: #f4f4f5;
+}
+
+:root[data-theme="dark"] .mobile-floating-btn.mobile-submit-btn {
+    background: #2563eb;
+    color: #ffffff;
+}
+
+:root[data-theme="dark"] .course-side-notice { color: var(--warning-text); }
+
+:root[data-theme="dark"] .summary-card {
+    background: #18181c;
+    border: 1px solid var(--border-strong);
+    color: #f4f4f5;
+}
+
+:root[data-theme="dark"] .opt-badge-correct,
+:root[data-theme="dark"] .tf-result-pill.user-correct {
+    background: #059669;
+    color: #ffffff;
+}
+
+:root[data-theme="dark"] .opt-badge-correct-key {
+    background: var(--success-soft);
+    color: var(--success-text);
+    border: 1px solid var(--success-border);
+}
+
+:root[data-theme="dark"] .opt-badge-wrong,
+:root[data-theme="dark"] .tf-result-pill.user-wrong {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+:root[data-theme="dark"] .support-qr-card img {
+    background: #ffffff;
+    border-color: var(--border-strong);
+}
+
+:root[data-theme="dark"] .app-splash { background: #09090b; }
+:root[data-theme="dark"] .splash-bar-fill { background: #f4f4f5; }
+
+:root[data-theme="dark"] .skeleton {
+    background: linear-gradient(90deg, #18181c 25%, #222228 50%, #18181c 75%);
+    background-size: 200% 100%;
+}
+
+:root[data-theme="dark"] .search-input:focus,
+:root[data-theme="dark"] .form-input:focus,
+:root[data-theme="dark"] .form-textarea:focus {
+    border-color: #a1a1aa;
+    box-shadow: 0 0 0 3px rgba(244, 244, 245, 0.12);
+}
+
+:root[data-theme="dark"] .modal-overlay {
+    background: rgba(0, 0, 0, 0.72);
+}
+
+

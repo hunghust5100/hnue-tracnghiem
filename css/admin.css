@@ -785,3 +785,63 @@
     .admin-canvas { padding: 18px 16px 36px; }
     .form-grid-2, .form-grid-3, .theory-split-editor, .admin-opts-grid { grid-template-columns: 1fr; }
 }
+
+/* ========================================================
+   ADMIN PORTAL DARK MODE
+======================================================== */
+:root[data-theme="dark"] .admin-sidebar {
+    background: #121215;
+    border-right-color: var(--border);
+}
+
+:root[data-theme="dark"] .admin-topbar {
+    background: rgba(18, 18, 21, 0.92);
+    border-bottom-color: var(--border);
+}
+
+:root[data-theme="dark"] .admin-menu-toggle,
+:root[data-theme="dark"] .admin-school-tab,
+:root[data-theme="dark"] .school-quick-pill {
+    background: var(--bg-subtle);
+    color: var(--text-secondary);
+}
+
+:root[data-theme="dark"] .admin-kpi-card,
+:root[data-theme="dark"] .admin-panel-card,
+:root[data-theme="dark"] .admin-school-stat-card,
+:root[data-theme="dark"] .admin-school-group,
+:root[data-theme="dark"] .admin-table-wrap,
+:root[data-theme="dark"] .admin-sub-header,
+:root[data-theme="dark"] .admin-section-box,
+:root[data-theme="dark"] .admin-lesson-row,
+:root[data-theme="dark"] .admin-editor-card,
+:root[data-theme="dark"] .admin-fb-card {
+    background: var(--bg-card);
+}
+
+:root[data-theme="dark"] .admin-school-group-head,
+:root[data-theme="dark"] .admin-table th,
+:root[data-theme="dark"] .admin-section-box-head,
+:root[data-theme="dark"] .theory-preview-pane,
+:root[data-theme="dark"] .admin-import-box,
+:root[data-theme="dark"] .admin-q-card,
+:root[data-theme="dark"] .admin-table tbody tr:hover,
+:root[data-theme="dark"] .admin-compact-row:hover {
+    background: var(--bg-subtle);
+}
+
+:root[data-theme="dark"] .admin-school-tab.active,
+:root[data-theme="dark"] .school-quick-pill.active,
+:root[data-theme="dark"] .school-quick-pill.active:hover,
+:root[data-theme="dark"] .admin-school-badge,
+:root[data-theme="dark"] .admin-sb-avatar-fb {
+    background: #f4f4f5;
+    border-color: #f4f4f5;
+    color: #09090b;
+}
+
+:root[data-theme="dark"] .admin-school-tab.active .tab-cnt {
+    background: rgba(9, 9, 11, 0.16);
+    color: #09090b;
+}
+

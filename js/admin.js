@@ -182,6 +182,10 @@
                         </div>
                         <div class="admin-topbar-right">
                             <span class="badge badge-neutral">1.000 Point = 1.000 VNĐ</span>
+                            <button type="button" class="theme-toggle-btn" aria-label="Chuyển chế độ sáng/tối" title="Chuyển chế độ sáng / tối" onclick="AppUI.toggleTheme()">
+                                ${Icons.moon(15, 'theme-ico-moon')}
+                                ${Icons.sun(15, 'theme-ico-sun')}
+                            </button>
                             <button class="btn btn-secondary btn-xs" onclick="AdminPanel.reloadAll()">${Icons.rotateCcw(13)} Làm mới</button>
                         </div>
                     </header>

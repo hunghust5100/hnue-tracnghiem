@@ -1297,7 +1297,32 @@
         }
     }
 
+    /* ---------- Light / Dark Theme Switcher ---------- */
+    const THEME_STORAGE_KEY = 'lcmd_theme';
+
+    function applyTheme(theme) {
+        const isDark = theme === 'dark';
+        if (isDark) document.documentElement.setAttribute('data-theme', 'dark');
+        else document.documentElement.removeAttribute('data-theme');
+
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute('content', isDark ? '#09090b' : '#ffffff');
+
+        document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
+            btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+            btn.setAttribute('title', isDark ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối');
+        });
+    }
+
+    function toggleTheme() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const next = isDark ? 'light' : 'dark';
+        try { localStorage.setItem(THEME_STORAGE_KEY, next); } catch {}
+        applyTheme(next);
+    }
+
     async function boot() {
+        applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
         setTimeout(dismissSplash, 4000);
         if (window.AppAuth) {
             window.AppAuth.onChange(() => {
@@ -1352,6 +1377,7 @@
         closeFeedbackModal,
         selectFeedbackCategory,
         clearFeedbackContext,
-        submitFeedbackForm
+        submitFeedbackForm,
+        toggleTheme
     };
 })();

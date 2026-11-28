@@ -55,8 +55,19 @@
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="css/styles.css?v=10">
-    <link rel="stylesheet" href="css/admin.css?v=10">
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('lcmd_theme') === 'dark') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    var m = document.querySelector('meta[name="theme-color"]');
+                    if (m) m.setAttribute('content', '#09090b');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="css/styles.css?v=11">
+    <link rel="stylesheet" href="css/admin.css?v=11">
 
     <!-- Structured Data (WebSite + Organization + Course Catalog) -->
     <script type="application/ld+json">
@@ -125,6 +136,10 @@
             </nav>
 
             <div class="header-right">
+                <button type="button" class="theme-toggle-btn" id="header-theme-toggle" aria-label="Chuyển chế độ sáng/tối" title="Chuyển chế độ sáng / tối" onclick="AppUI.toggleTheme()">
+                    <svg class="ico theme-ico-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    <svg class="ico theme-ico-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                </button>
                 <div class="header-auth-slot" id="header-auth-slot"></div>
                 <button type="button" class="mobile-menu-btn" aria-label="Mở menu" onclick="AppUI.toggleMobileHeaderDrawer()">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
@@ -372,15 +387,15 @@
     <div class="toast-container" id="toast-container"></div>
 
     <!-- Application Scripts -->
-    <script defer src="js/config.js?v=10"></script>
-    <script defer src="js/icons.js?v=10"></script>
-    <script defer src="js/seo.js?v=10"></script>
-    <script defer src="js/supabase-client.js?v=10"></script>
-    <script defer src="js/image-compressor.js?v=10"></script>
-    <script defer src="js/parser.js?v=10"></script>
-    <script defer src="js/theory-viewer.js?v=10"></script>
-    <script defer src="js/quiz-engine.js?v=10"></script>
-    <script defer src="js/admin.js?v=10"></script>
-    <script defer src="js/app.js?v=10"></script>
+    <script defer src="js/config.js?v=11"></script>
+    <script defer src="js/icons.js?v=11"></script>
+    <script defer src="js/seo.js?v=11"></script>
+    <script defer src="js/supabase-client.js?v=11"></script>
+    <script defer src="js/image-compressor.js?v=11"></script>
+    <script defer src="js/parser.js?v=11"></script>
+    <script defer src="js/theory-viewer.js?v=11"></script>
+    <script defer src="js/quiz-engine.js?v=11"></script>
+    <script defer src="js/admin.js?v=11"></script>
+    <script defer src="js/app.js?v=11"></script>
 </body>
 </html>
