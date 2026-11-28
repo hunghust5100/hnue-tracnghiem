@@ -17,7 +17,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="if (typeof renderMathInElementSafe === 'function') renderMathInElementSafe();"></script>
 
-    <!-- Markdown + XSS Sanitizer (for Theory Articles) -->
+    <!-- Markdown + XSS Sanitizer -->
     <script defer src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" crossorigin="anonymous"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js" crossorigin="anonymous"></script>
 
@@ -25,15 +25,15 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="css/styles.css?v=3">
-    <link rel="stylesheet" href="css/admin.css?v=3">
+    <link rel="stylesheet" href="css/styles.css?v=4">
+    <link rel="stylesheet" href="css/admin.css?v=4">
 </head>
 <body>
 
-    <!-- Sticky Professional Header -->
+    <!-- Clean Student Header (No Sidebar, Zero Emojis) -->
     <header class="site-header">
         <div class="container header-inner">
-            <a href="#/" class="header-brand">
+            <a href="#/" class="header-brand" onclick="AppUI.resetHomeFilters()">
                 <img src="hnue-logo.png" alt="Logo HNUE" class="header-logo">
                 <div class="brand-text">
                     <span class="brand-title">Trắc Nghiệm HNUE</span>
@@ -42,21 +42,23 @@
             </a>
 
             <nav class="header-nav" aria-label="Điều hướng chính">
-                <a href="#/" class="header-nav-link active" data-nav="home">📚 Khóa học</a>
-                <a href="javascript:void(0)" class="header-nav-link" onclick="AppUI.openCustomTxtModal()">📄 Luyện đề .txt</a>
-                <a href="#/admin" class="header-nav-link hidden" id="nav-admin-link" data-nav="admin">⚙️ Quản trị</a>
+                <a href="#/" class="header-nav-link active" data-nav="home" onclick="AppUI.resetHomeFilters()">Khóa học</a>
+                <a href="javascript:void(0)" class="header-nav-link hidden" id="nav-my-courses-link" data-nav="mine" onclick="AppUI.filterMyCourses()">Khóa học của tôi</a>
+                <a href="#/admin" class="header-nav-link hidden" id="nav-admin-link" data-nav="admin">Quản trị</a>
             </nav>
 
             <div class="header-right">
                 <div class="header-auth-slot" id="header-auth-slot"></div>
-                <button class="mobile-menu-btn" aria-label="Mở menu" onclick="AppUI.toggleMobileHeaderDrawer()">☰</button>
+                <button class="mobile-menu-btn" aria-label="Mở menu" onclick="AppUI.toggleMobileHeaderDrawer()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
             </div>
         </div>
 
         <div class="mobile-header-drawer hidden" id="mobile-header-drawer">
-            <a href="#/" class="header-nav-link" onclick="AppUI.toggleMobileHeaderDrawer()">📚 Danh mục khóa học</a>
-            <a href="javascript:void(0)" class="header-nav-link" onclick="AppUI.toggleMobileHeaderDrawer(); AppUI.openCustomTxtModal()">📄 Tự luyện từ file .txt</a>
-            <a href="#/admin" class="header-nav-link hidden" id="mobile-nav-admin-link" onclick="AppUI.toggleMobileHeaderDrawer()">⚙️ Trang Quản trị Admin</a>
+            <a href="#/" class="header-nav-link" onclick="AppUI.toggleMobileHeaderDrawer(); AppUI.resetHomeFilters()">Khóa học</a>
+            <a href="javascript:void(0)" class="header-nav-link hidden" id="mobile-nav-my-link" onclick="AppUI.toggleMobileHeaderDrawer(); AppUI.filterMyCourses()">Khóa học của tôi</a>
+            <a href="#/admin" class="header-nav-link hidden" id="mobile-nav-admin-link" onclick="AppUI.toggleMobileHeaderDrawer()">Trang Quản trị Admin</a>
         </div>
     </header>
 
@@ -71,42 +73,50 @@
         </div>
     </main>
 
-    <!-- Preserved Site Footer with Author Donation & VietQR -->
+    <!-- Preserved Site Footer with VietQR TPBank + Zalo Top-up Info -->
     <footer class="site-footer">
         <div class="container">
             <div class="donation-card">
                 <div class="donation-info">
-                    <div class="donation-title">💖 Ủng hộ tác giả tiền học lại</div>
+                    <div class="donation-title">Ủng hộ tác giả tiền học lại &amp; Nạp Point khóa học</div>
                     <div class="donation-desc">
-                        Mọi sự ủng hộ của bạn là nguồn động lực rất lớn giúp tác giả hoàn thiện và duy trì hệ thống ôn tập trắc nghiệm thông minh ngày một tốt hơn! (Khi nạp Point khóa học có phí, vui lòng ghi <strong>email đăng nhập</strong> ở nội dung chuyển khoản).
+                        Mọi sự ủng hộ của bạn là nguồn động lực rất lớn giúp tác giả duy trì và phát triển hệ thống.
+                        Với khóa học có phí (quy đổi <strong>1.000 Point = 1.000 VNĐ</strong>), sau khi chuyển khoản vui lòng nhắn qua <strong>Zalo 0338490197</strong> kèm email đăng nhập để Admin nạp Point ngay.
                     </div>
 
                     <div class="bank-details-box">
                         <div class="bank-detail-row">
-                            <span class="bank-detail-label">Chủ tài khoản:</span>
+                            <span class="bank-detail-label">Chủ tài khoản</span>
                             <span class="bank-detail-value">NGUYỄN KHÁNH HƯNG</span>
                         </div>
                         <div class="bank-detail-row">
-                            <span class="bank-detail-label">Số tài khoản:</span>
+                            <span class="bank-detail-label">Số tài khoản</span>
                             <span class="bank-detail-value">
-                                <span id="stk-val" style="font-family: var(--font-mono); letter-spacing: 0.5px;">52403022005</span>
-                                <button class="btn-copy-acc" onclick="copySTK()">📋 Sao chép</button>
+                                <span id="stk-val" style="font-family: var(--font-mono); letter-spacing: 0.4px;">52403022005</span>
+                                <button class="btn-copy-acc" onclick="copySTK()">Sao chép</button>
                             </span>
                         </div>
                         <div class="bank-detail-row">
-                            <span class="bank-detail-label">Ngân hàng:</span>
-                            <span class="bank-detail-value" style="color: #7e22ce;">TPBank (Tiên Phong Bank)</span>
+                            <span class="bank-detail-label">Ngân hàng</span>
+                            <span class="bank-detail-value">TPBank (Tiên Phong Bank)</span>
+                        </div>
+                        <div class="bank-detail-row">
+                            <span class="bank-detail-label">Zalo báo nạp Point</span>
+                            <span class="bank-detail-value">
+                                <a href="https://zalo.me/0338490197" target="_blank" rel="noopener" style="font-family: var(--font-mono); color: var(--primary);">0338490197</a>
+                                <button class="btn-copy-acc" onclick="copyZalo()">Sao chép</button>
+                            </span>
                         </div>
                     </div>
                 </div>
 
                 <div class="donation-qr-container">
                     <img src="vietqr-tpbank.png" alt="VietQR TPBank Nguyễn Khánh Hưng" class="donation-qr-img" loading="lazy">
-                    <span class="donation-qr-caption">⚡ Quét VietQR để ủng hộ / nạp Point</span>
+                    <span class="donation-qr-caption">Quét VietQR · 1.000 Point = 1.000 VNĐ</span>
                 </div>
             </div>
             <div class="footer-bottom-meta">
-                © 2026 Trắc Nghiệm HNUE · <a href="policy" style="color: var(--primary); font-weight: 600;">Chính sách bảo mật</a> · <a href="terms" style="color: var(--primary); font-weight: 600;">Điều khoản sử dụng</a>
+                © 2026 Trắc Nghiệm HNUE · <a href="policy">Chính sách bảo mật</a> · <a href="terms">Điều khoản sử dụng</a>
             </div>
         </div>
     </footer>
@@ -117,33 +127,29 @@
     <div class="modal-overlay hidden" id="start-quiz-modal">
         <div class="modal-card">
             <div class="modal-header-row">
-                <h3 class="modal-title" id="start-modal-title">📖 Bắt đầu làm bài</h3>
-                <button class="modal-close-btn" onclick="AppUI.closeStartQuizModal()">✕</button>
+                <h3 class="modal-title" id="start-modal-title">Bắt đầu làm bài</h3>
+                <button class="modal-close-btn" onclick="AppUI.closeStartQuizModal()" aria-label="Đóng">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
             </div>
-            <p class="admin-cell-sub" style="margin-bottom: 16px;">Chọn chế độ chấm điểm phù hợp trước khi bắt đầu:</p>
+            <p class="admin-cell-sub" style="margin-bottom: 14px;">Chọn chế độ chấm điểm trước khi bắt đầu:</p>
 
             <div class="mode-grid">
                 <label class="mode-card active" id="modal-mode-instant" onclick="AppUI.selectModalQuizMode('instant')">
                     <input type="radio" name="modal_quiz_mode" value="instant" checked>
-                    <div class="mode-icon">⚡</div>
-                    <div>
-                        <div class="mode-title">Phản hồi tức thì</div>
-                        <div class="mode-desc">Chấm điểm &amp; xem giải thích ngay sau từng câu</div>
-                    </div>
+                    <div class="mode-title">Phản hồi tức thì</div>
+                    <div class="mode-desc">Chấm điểm &amp; xem giải thích ngay sau từng câu</div>
                 </label>
                 <label class="mode-card" id="modal-mode-submit" onclick="AppUI.selectModalQuizMode('submit')">
                     <input type="radio" name="modal_quiz_mode" value="submit">
-                    <div class="mode-icon">📋</div>
-                    <div>
-                        <div class="mode-title">Nộp bài mới xem</div>
-                        <div class="mode-desc">Làm hết toàn bộ đề rồi bấm Nộp bài &amp; xem kết quả</div>
-                    </div>
+                    <div class="mode-title">Nộp bài mới xem</div>
+                    <div class="mode-desc">Làm hết toàn bộ đề rồi bấm Nộp bài &amp; xem điểm</div>
                 </label>
             </div>
 
             <div class="modal-footer-row">
                 <button class="btn btn-secondary" onclick="AppUI.closeStartQuizModal()">Hủy</button>
-                <button class="btn btn-primary" onclick="AppUI.confirmStartQuiz()">🚀 Bắt đầu ngay</button>
+                <button class="btn btn-primary" onclick="AppUI.confirmStartQuiz()">Bắt đầu ngay</button>
             </div>
         </div>
     </div>
@@ -152,12 +158,14 @@
     <div class="modal-overlay hidden" id="mock-exam-modal">
         <div class="modal-card">
             <div class="modal-header-row">
-                <h3 class="modal-title" id="mock-modal-title">🎲 Cấu hình Thi thử Ngẫu nhiên</h3>
-                <button class="modal-close-btn" onclick="AppUI.closeMockExamModal()">✕</button>
+                <h3 class="modal-title" id="mock-modal-title">Cấu hình Thi thử ngẫu nhiên</h3>
+                <button class="modal-close-btn" onclick="AppUI.closeMockExamModal()" aria-label="Đóng">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
             </div>
 
             <div class="form-group">
-                <label class="form-label">🔢 Số lượng câu hỏi:</label>
+                <label class="form-label">Số lượng câu hỏi</label>
                 <div class="option-pills" id="count-pills">
                     <button type="button" class="pill-opt" data-count="10" onclick="AppUI.setMockCount(10)">10 câu</button>
                     <button type="button" class="pill-opt active" data-count="20" onclick="AppUI.setMockCount(20)">20 câu</button>
@@ -170,7 +178,7 @@
             </div>
 
             <div class="form-group">
-                <label class="form-label">⏱️ Thời gian làm bài (Phút):</label>
+                <label class="form-label">Thời gian làm bài (Phút)</label>
                 <div class="option-pills" id="timer-pills">
                     <button type="button" class="pill-opt" data-time="10" onclick="AppUI.setMockTime(10)">10 phút</button>
                     <button type="button" class="pill-opt active" data-time="15" onclick="AppUI.setMockTime(15)">15 phút</button>
@@ -183,30 +191,24 @@
             </div>
 
             <div class="form-group">
-                <label class="form-label">⚙️ Chế độ làm bài:</label>
+                <label class="form-label">Chế độ làm bài</label>
                 <div class="mode-grid">
                     <label class="mode-card active" id="mock-mode-instant" onclick="AppUI.selectMockMode('instant')">
                         <input type="radio" name="mock_quiz_mode" value="instant" checked>
-                        <div class="mode-icon">⚡</div>
-                        <div>
-                            <div class="mode-title">Phản hồi tức thì</div>
-                            <div class="mode-desc">Chấm ngay từng câu</div>
-                        </div>
+                        <div class="mode-title">Phản hồi tức thì</div>
+                        <div class="mode-desc">Chấm ngay từng câu</div>
                     </label>
                     <label class="mode-card" id="mock-mode-submit" onclick="AppUI.selectMockMode('submit')">
                         <input type="radio" name="mock_quiz_mode" value="submit">
-                        <div class="mode-icon">📋</div>
-                        <div>
-                            <div class="mode-title">Nộp bài mới xem</div>
-                            <div class="mode-desc">Như thi thật, xem điểm khi nộp</div>
-                        </div>
+                        <div class="mode-title">Nộp bài mới xem</div>
+                        <div class="mode-desc">Như thi thật, xem điểm khi nộp</div>
                     </label>
                 </div>
             </div>
 
             <div class="modal-footer-row">
                 <button class="btn btn-secondary" onclick="AppUI.closeMockExamModal()">Hủy</button>
-                <button class="btn btn-primary" onclick="AppUI.confirmStartMockExam()">🚀 Bắt đầu Thi thử</button>
+                <button class="btn btn-primary" onclick="AppUI.confirmStartMockExam()">Bắt đầu thi thử</button>
             </div>
         </div>
     </div>
@@ -215,104 +217,78 @@
     <div class="modal-overlay hidden" id="retake-modal">
         <div class="modal-card">
             <div class="modal-header-row">
-                <h3 class="modal-title">🔥 Ôn lại câu làm sai</h3>
-                <button class="modal-close-btn" onclick="AppUI.closeRetakeModal()">✕</button>
+                <h3 class="modal-title">Ôn lại câu làm sai</h3>
+                <button class="modal-close-btn" onclick="AppUI.closeRetakeModal()" aria-label="Đóng">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
             </div>
             <div class="mode-grid">
                 <label class="mode-card active" id="retake-mode-submit" onclick="AppUI.selectRetakeMode('submit')">
                     <input type="radio" name="retake_quiz_mode" value="submit" checked>
-                    <div class="mode-icon">📋</div>
-                    <div>
-                        <div class="mode-title">Nộp bài mới xem</div>
-                        <div class="mode-desc">Làm hết toàn bộ rồi chấm</div>
-                    </div>
+                    <div class="mode-title">Nộp bài mới xem</div>
+                    <div class="mode-desc">Làm hết toàn bộ rồi chấm</div>
                 </label>
                 <label class="mode-card" id="retake-mode-instant" onclick="AppUI.selectRetakeMode('instant')">
                     <input type="radio" name="retake_quiz_mode" value="instant">
-                    <div class="mode-icon">⚡</div>
-                    <div>
-                        <div class="mode-title">Phản hồi tức thì</div>
-                        <div class="mode-desc">Chấm ngay từng câu</div>
-                    </div>
+                    <div class="mode-title">Phản hồi tức thì</div>
+                    <div class="mode-desc">Chấm ngay từng câu</div>
                 </label>
             </div>
             <div class="modal-footer-row">
                 <button class="btn btn-secondary" onclick="AppUI.closeRetakeModal()">Hủy</button>
-                <button class="btn btn-primary" onclick="AppUI.confirmRetakeWrong()">🚀 Bắt đầu Ôn tập</button>
+                <button class="btn btn-primary" onclick="AppUI.confirmRetakeWrong()">Bắt đầu ôn tập</button>
             </div>
         </div>
     </div>
 
-    <!-- 4. Custom .txt Quick Practice Modal -->
-    <div class="modal-overlay hidden" id="custom-txt-modal">
-        <div class="modal-card modal-lg">
-            <div class="modal-header-row">
-                <h3 class="modal-title">📄 Tự luyện đề từ file .txt / văn bản</h3>
-                <button class="modal-close-btn" onclick="AppUI.closeCustomTxtModal()">✕</button>
-            </div>
-            <div class="form-group">
-                <label class="form-label">Tên đề (tùy chọn)</label>
-                <input type="text" class="form-input" id="custom-txt-title" placeholder="Ví dụ: Đề ôn tập tự nhập">
-            </div>
-            <div class="form-group">
-                <label class="btn btn-secondary btn-sm upload-btn-label" style="margin-bottom:8px;">
-                    📁 Chọn file .txt từ máy
-                    <input type="file" accept=".txt" hidden onchange="AppUI.handleCustomTxtFile(this)">
-                </label>
-                <textarea class="form-textarea" id="custom-txt-area" rows="8" placeholder="Dán văn bản theo cấu trúc:&#10;Câu 1: Nội dung câu hỏi (hỗ trợ LaTeX $x^2$)&#10;A. Đáp án A&#10;*B. Đáp án đúng&#10;Giải thích: ..."></textarea>
-            </div>
-            <div class="form-group" style="display:flex; gap:16px;">
-                <label class="checkbox-inline"><input type="radio" name="custom_txt_mode" value="instant" checked> ⚡ Phản hồi tức thì</label>
-                <label class="checkbox-inline"><input type="radio" name="custom_txt_mode" value="submit"> 📋 Nộp bài mới xem</label>
-            </div>
-            <div class="modal-footer-row">
-                <button class="btn btn-secondary" onclick="AppUI.closeCustomTxtModal()">Đóng</button>
-                <button class="btn btn-primary" onclick="AppUI.startCustomTxtPractice()">🚀 Bắt đầu làm bài</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 5. User Point History Modal -->
+    <!-- 4. User Point Wallet & Top-up Modal -->
     <div class="modal-overlay hidden" id="user-points-modal">
         <div class="modal-card">
             <div class="modal-header-row">
-                <h3 class="modal-title">🪙 Ví Point &amp; Lịch sử giao dịch</h3>
-                <button class="modal-close-btn" onclick="AppUI.closeUserPointsModal()">✕</button>
+                <h3 class="modal-title">Ví Point &amp; Nạp Point</h3>
+                <button class="modal-close-btn" onclick="AppUI.closeUserPointsModal()" aria-label="Đóng">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
             </div>
             <div id="user-points-body"></div>
         </div>
     </div>
 
-    <!-- 6. Custom Confirmation Modal -->
+    <!-- 5. Custom Confirmation Modal -->
     <div class="modal-overlay hidden" id="custom-confirm-modal">
-        <div class="modal-card" style="max-width:420px; text-align:center;">
-            <div style="font-size:2.2rem; margin-bottom:6px;">⚠️</div>
-            <h3 class="modal-title" id="confirm-modal-title" style="margin-bottom:8px;">Xác nhận thao tác</h3>
+        <div class="modal-card" style="max-width:420px;">
+            <div class="modal-header-row">
+                <h3 class="modal-title" id="confirm-modal-title">Xác nhận thao tác</h3>
+                <button class="modal-close-btn" onclick="closeConfirmModal(false)" aria-label="Đóng">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
             <p id="confirm-modal-msg" class="admin-cell-sub" style="font-size:0.9rem; margin-bottom:20px;"></p>
-            <div class="modal-footer-row" style="justify-content:center;">
+            <div class="modal-footer-row">
                 <button class="btn btn-secondary" onclick="closeConfirmModal(false)">Hủy bỏ</button>
                 <button class="btn btn-primary" id="confirm-modal-action-btn" onclick="closeConfirmModal(true)">Đồng ý</button>
             </div>
         </div>
     </div>
 
-    <!-- 7. Image Lightbox -->
+    <!-- 6. Image Lightbox -->
     <div class="lightbox-overlay hidden" id="image-lightbox" onclick="closeImageLightbox()">
         <img id="lightbox-img" src="" alt="">
         <div class="lightbox-caption" id="lightbox-caption"></div>
     </div>
 
-    <!-- 8. Toast Container -->
+    <!-- 7. Toast Container -->
     <div class="toast-container" id="toast-container"></div>
 
     <!-- Application Scripts -->
-    <script src="js/config.js?v=3"></script>
-    <script src="js/supabase-client.js?v=3"></script>
-    <script src="js/image-compressor.js?v=3"></script>
-    <script src="js/parser.js?v=3"></script>
-    <script src="js/theory-viewer.js?v=3"></script>
-    <script src="js/quiz-engine.js?v=3"></script>
-    <script src="js/admin.js?v=3"></script>
-    <script src="js/app.js?v=3"></script>
+    <script src="js/config.js?v=4"></script>
+    <script src="js/icons.js?v=4"></script>
+    <script src="js/supabase-client.js?v=4"></script>
+    <script src="js/image-compressor.js?v=4"></script>
+    <script src="js/parser.js?v=4"></script>
+    <script src="js/theory-viewer.js?v=4"></script>
+    <script src="js/quiz-engine.js?v=4"></script>
+    <script src="js/admin.js?v=4"></script>
+    <script src="js/app.js?v=4"></script>
 </body>
 </html>

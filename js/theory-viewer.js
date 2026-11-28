@@ -1,5 +1,6 @@
 /* ========================================================
    THEORY / READING LESSON VIEWER (Markdown + KaTeX + Images)
+   Zero emojis — clean editorial reading layout
 ======================================================== */
 (function () {
     async function renderTheoryView(lessonId) {
@@ -25,10 +26,10 @@
             if (!lesson) {
                 container.innerHTML = `
                     <div class="empty-card">
-                        <div class="empty-icon">🔒</div>
+                        <div class="empty-icon-box">${Icons.lock(24)}</div>
                         <h3>Không thể mở bài đọc này</h3>
                         <p>Bài học không tồn tại hoặc thuộc khóa học có phí mà bạn chưa mở khóa.</p>
-                        <button class="btn btn-primary" onclick="window.location.hash = '#/'">← Về trang chủ</button>
+                        <a href="#/" class="btn btn-primary">${Icons.arrowLeft(15)} Về trang chủ</a>
                     </div>
                 `;
                 return;
@@ -48,12 +49,12 @@
             const navBtn = (item, direction) => {
                 if (!item) return '<div></div>';
                 const targetHash = item.type === 'theory' ? `#/lesson/${item.id}` : `#/quiz/${item.id}`;
-                const label = direction === 'prev' ? '← Bài trước' : 'Bài tiếp theo →';
-                const typeTag = item.type === 'theory' ? '📖 Lý thuyết' : '📝 Trắc nghiệm';
+                const label = direction === 'prev' ? 'Bài trước' : 'Bài tiếp theo';
+                const typeTag = item.type === 'theory' ? 'Lý thuyết' : 'Trắc nghiệm';
                 return `
                     <a href="${targetHash}" class="theory-nav-card ${direction}">
                         <span class="theory-nav-dir">${label} · ${typeTag}</span>
-                        <span class="theory-nav-title">${escapeHTML(item.title)}</span>
+                        <span class="theory-nav-title">${escapeHTML(cleanLabel(item.title))}</span>
                     </a>
                 `;
             };
@@ -61,20 +62,20 @@
             container.innerHTML = `
                 <div class="theory-shell">
                     <div class="breadcrumb">
-                        <a href="#/">Trang chủ</a>
-                        <span>/</span>
-                        ${course ? `<a href="#/course/${escapeHTML(course.slug)}">${escapeHTML(course.title)}</a><span>/</span>` : ''}
-                        <span class="crumb-current">${escapeHTML(lesson.title)}</span>
+                        <a href="#/">Khóa học</a>
+                        <span class="crumb-sep">/</span>
+                        ${course ? `<a href="#/course/${escapeHTML(course.slug)}">${escapeHTML(cleanLabel(course.title))}</a><span class="crumb-sep">/</span>` : ''}
+                        <span class="crumb-current">${escapeHTML(cleanLabel(lesson.title))}</span>
                     </div>
 
                     <article class="theory-article">
                         <header class="theory-header">
                             <div class="theory-meta-row">
-                                <span class="pill-badge pill-theory">📖 Bài đọc lý thuyết</span>
-                                ${course ? `<span class="pill-badge pill-school">${escapeHTML(course.school)}</span>` : ''}
-                                <span class="theory-read-time">⏱️ ~${readMins} phút đọc</span>
+                                <span class="badge badge-info">Bài đọc lý thuyết</span>
+                                ${course ? `<span class="badge badge-neutral">${escapeHTML(course.school)}</span>` : ''}
+                                <span class="meta-inline">${Icons.clock(14)} ~${readMins} phút đọc</span>
                             </div>
-                            <h1 class="theory-title">${escapeHTML(lesson.title)}</h1>
+                            <h1 class="theory-title">${escapeHTML(cleanLabel(lesson.title))}</h1>
                             ${lesson.description ? `<p class="theory-lead">${escapeHTML(lesson.description)}</p>` : ''}
                         </header>
 
@@ -85,7 +86,7 @@
 
                     <div class="theory-bottom-actions">
                         <a href="${course ? `#/course/${escapeHTML(course.slug)}` : '#/'}" class="btn btn-secondary">
-                            ← Quay lại mục lục khóa học
+                            ${Icons.arrowLeft(15)} Quay lại mục lục khóa học
                         </a>
                     </div>
 
@@ -102,17 +103,17 @@
                 proseEl.querySelectorAll('img').forEach(img => {
                     img.loading = 'lazy';
                     img.classList.add('zoomable-img');
-                    img.onclick = () => window.openImageLightbox && window.openImageLightbox(img.src, img.alt || lesson.title);
+                    img.onclick = () => window.openImageLightbox && window.openImageLightbox(img.src, img.alt || cleanLabel(lesson.title));
                 });
             }
         } catch (err) {
             console.error(err);
             container.innerHTML = `
                 <div class="empty-card">
-                    <div class="empty-icon">⚠️</div>
+                    <div class="empty-icon-box">${Icons.x(22)}</div>
                     <h3>Lỗi tải bài đọc</h3>
                     <p>${escapeHTML(err.message)}</p>
-                    <button class="btn btn-primary" onclick="window.location.hash = '#/'">← Về trang chủ</button>
+                    <a href="#/" class="btn btn-primary">${Icons.arrowLeft(15)} Về trang chủ</a>
                 </div>
             `;
         }

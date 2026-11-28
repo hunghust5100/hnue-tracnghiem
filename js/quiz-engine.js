@@ -1,15 +1,16 @@
 /* ========================================================
    QUIZ ENGINE — LaTeX (KaTeX), Compressed Images, 4 Question Types,
    Instant/Submit Modes, Mock Exams, Cloud & Local Wrong Bank
+   Zero emojis — clean crisp monochrome icons
 ======================================================== */
 (function () {
     const LOCAL_HISTORY_KEY = 'hnue_v3_history';
     const LOCAL_WRONG_KEY = 'hnue_v3_wrong_bank';
 
     let currentQuestions = [];
-    let currentQuizMode = 'instant'; // 'instant' | 'submit'
+    let currentQuizMode = 'instant';
     let isQuizSubmitted = false;
-    let currentCourse = null; // { id, slug, title, school }
+    let currentCourse = null;
     let currentLessonId = null;
     let currentQuizTitle = 'Bài trắc nghiệm';
     let currentTimeLimitMins = 0;
@@ -17,7 +18,6 @@
     let timerInterval = null;
     let totalSecondsLeft = 0;
 
-    /* ---------- Storage Helpers (Cloud + LocalStorage fallback) ---------- */
     function getLocalHistory() {
         try { return JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY) || '[]'); } catch { return []; }
     }
@@ -57,7 +57,6 @@
                             }
                         }
                     }
-                    // Also keep local items not yet synced
                     for (const q of localItems) {
                         const key = normalizeString(q.question);
                         if (key && !seen.has(key)) {
@@ -135,7 +134,6 @@
             currentQuestions.filter(q => q.isCorrect).map(q => normalizeString(q.question))
         );
 
-        // Update local wrong bank
         const localMap = getLocalWrongBank();
         let bank = Array.isArray(localMap[courseId]) ? localMap[courseId] : [];
         bank = bank.filter(item => !correctKeys.has(normalizeString(item.question)));
@@ -148,7 +146,6 @@
         localMap[courseId] = bank.slice(0, 120);
         setLocalWrongBank(localMap);
 
-        // Save local history
         const hist = getLocalHistory();
         hist.unshift({
             courseId,
@@ -160,7 +157,6 @@
         });
         setLocalHistory(hist);
 
-        // Save to Supabase cloud when logged in & belonging to a real course
         if (window.AppAuth && window.AppAuth.user && window.sb && currentCourse && currentCourse.id) {
             try {
                 await window.sb.from('quiz_attempts').insert({
@@ -179,7 +175,6 @@
         }
     }
 
-    /* ---------- Timer ---------- */
     function stopTimer() {
         if (timerInterval) {
             clearInterval(timerInterval);
@@ -204,18 +199,14 @@
             return;
         }
         totalSecondsLeft = minutes * 60;
-        if (badge) {
-            badge.classList.remove('hidden', 'warning-timer');
-        }
+        if (badge) badge.classList.remove('hidden', 'warning-timer');
         updateTimerDisplay();
         timerInterval = setInterval(() => {
             totalSecondsLeft--;
-            if (totalSecondsLeft <= 120 && badge) {
-                badge.classList.add('warning-timer');
-            }
+            if (totalSecondsLeft <= 120 && badge) badge.classList.add('warning-timer');
             if (totalSecondsLeft <= 0) {
                 stopTimer();
-                window.showToast && window.showToast('⏰ Đã hết thời gian làm bài! Hệ thống tự động nộp bài.', 'warning');
+                window.showToast && window.showToast('Đã hết thời gian làm bài. Hệ thống tự động nộp bài.', 'warning');
                 executeSubmitQuiz();
             }
             updateTimerDisplay();
@@ -229,7 +220,6 @@
         if (floatingBar) floatingBar.classList.add('hidden');
     }
 
-    /* ---------- Entry Points ---------- */
     async function loadAndStartLessonQuiz(lessonId, mode = 'instant') {
         const view = document.getElementById('view-quiz');
         if (!view) return;
@@ -253,10 +243,10 @@
             if (!lesson) {
                 view.innerHTML = `
                     <div class="empty-card">
-                        <div class="empty-icon">🔒</div>
+                        <div class="empty-icon-box">${Icons.lock(24)}</div>
                         <h3>Không thể truy cập đề thi này</h3>
                         <p>Đề thi không tồn tại hoặc thuộc khóa học có phí chưa được mở khóa.</p>
-                        <button class="btn btn-primary" onclick="window.location.hash = '#/'">← Về trang chủ</button>
+                        <a href="#/" class="btn btn-primary">${Icons.arrowLeft(15)} Về trang chủ</a>
                     </div>
                 `;
                 return;
@@ -273,10 +263,10 @@
             if (!qRows || qRows.length === 0) {
                 view.innerHTML = `
                     <div class="empty-card">
-                        <div class="empty-icon">📭</div>
+                        <div class="empty-icon-box">${Icons.fileText(24)}</div>
                         <h3>Đề thi chưa có câu hỏi</h3>
-                        <p>Admin chưa thêm câu hỏi cho bộ đề này.</p>
-                        <a class="btn btn-primary" href="${lesson.courses ? `#/course/${escapeHTML(lesson.courses.slug)}` : '#/'}">← Quay lại khóa học</a>
+                        <p>Quản trị viên chưa cập nhật câu hỏi cho bộ đề này.</p>
+                        <a class="btn btn-primary" href="${lesson.courses ? `#/course/${escapeHTML(lesson.courses.slug)}` : '#/'}">${Icons.arrowLeft(15)} Quay lại khóa học</a>
                     </div>
                 `;
                 return;
@@ -284,7 +274,7 @@
 
             currentCourse = lesson.courses || null;
             currentLessonId = lesson.id;
-            currentQuizTitle = lesson.title;
+            currentQuizTitle = cleanLabel(lesson.title);
             currentQuizMode = mode;
             currentTimeLimitMins = 0;
             isQuizSubmitted = false;
@@ -295,10 +285,10 @@
             console.error(err);
             view.innerHTML = `
                 <div class="empty-card">
-                    <div class="empty-icon">⚠️</div>
+                    <div class="empty-icon-box">${Icons.x(22)}</div>
                     <h3>Lỗi tải đề thi</h3>
                     <p>${escapeHTML(err.message)}</p>
-                    <button class="btn btn-primary" onclick="window.location.hash = '#/'">← Về trang chủ</button>
+                    <a href="#/" class="btn btn-primary">${Icons.arrowLeft(15)} Về trang chủ</a>
                 </div>
             `;
         }
@@ -313,7 +303,7 @@
         view.innerHTML = `
             <div class="loading-state">
                 <div class="spinner"></div>
-                <p>Đang tổng hợp & trộn câu hỏi thi thử...</p>
+                <p>Đang tổng hợp và trộn câu hỏi thi thử...</p>
             </div>
         `;
 
@@ -336,7 +326,6 @@
                 return;
             }
 
-            // Fetch questions in paginated chunks (Supabase PostgREST default max 1000 rows per call)
             let allRows = [];
             const CHUNK = 12;
             for (let i = 0; i < lessonIds.length; i += CHUNK) {
@@ -350,7 +339,6 @@
                 if (qBatch) allRows = allRows.concat(qBatch);
             }
 
-            // Deduplicate
             const mcPool = [];
             const tfPool = [];
             const seen = new Set();
@@ -394,7 +382,7 @@
 
             currentCourse = course;
             currentLessonId = null;
-            const scopeLabel = sectionTitle ? ` (${sectionTitle})` : '';
+            const scopeLabel = sectionTitle ? ` (${cleanLabel(sectionTitle)})` : '';
             currentQuizTitle = `Thi thử ngẫu nhiên${scopeLabel} · ${selected.length} câu`;
             currentQuizMode = mode;
             currentTimeLimitMins = Number(timeMins) || 0;
@@ -414,7 +402,7 @@
         if (!course) return;
         const bank = await getCourseWrongBank(course.id);
         if (!bank || bank.length === 0) {
-            window.showToast('Kho câu hỏi sai của khóa học này đang trống!', 'info');
+            window.showToast('Kho câu hỏi sai của khóa học này đang trống.', 'info');
             return;
         }
         cleanup();
@@ -422,7 +410,7 @@
 
         currentCourse = course;
         currentLessonId = null;
-        currentQuizTitle = `Ôn lại câu sai (${bank.length} câu)`;
+        currentQuizTitle = `Ôn lại câu làm sai (${bank.length} câu)`;
         currentQuizMode = mode;
         currentTimeLimitMins = 0;
         isQuizSubmitted = false;
@@ -438,45 +426,24 @@
         renderQuizShell();
     }
 
-    function startCustomTextQuiz(rawText, title = 'Đề luyện tập tự nhập', mode = 'instant') {
-        const parsed = parseQuizText(rawText);
-        if (!parsed.length) {
-            window.showToast('Không tìm thấy câu hỏi hợp lệ! Hãy đảm bảo bắt đầu bằng "Câu 1:".', 'error');
-            return false;
-        }
-        cleanup();
-        window.AppRouter && window.AppRouter.showViewOnly('quiz');
-
-        currentCourse = null;
-        currentLessonId = null;
-        currentQuizTitle = title;
-        currentQuizMode = mode;
-        currentTimeLimitMins = 0;
-        isQuizSubmitted = false;
-        currentQuestions = parsed;
-
-        renderQuizShell();
-        return true;
-    }
-
-    /* ---------- Quiz UI Rendering ---------- */
     function renderQuizShell() {
         const view = document.getElementById('view-quiz');
         if (!view) return;
 
         const backHref = currentCourse ? `#/course/${escapeHTML(currentCourse.slug)}` : '#/';
-        const backLabel = currentCourse ? `← Về khóa ${escapeHTML(currentCourse.title)}` : '← Về trang chủ';
+        const backLabel = currentCourse ? cleanLabel(currentCourse.title) : 'Trang chủ';
 
         view.innerHTML = `
             <div class="quiz-top-bar">
                 <div class="quiz-top-left">
-                    <a href="${backHref}" class="btn btn-ghost btn-sm" onclick="QuizEngine.cleanup()">${backLabel}</a>
+                    <a href="${backHref}" class="btn btn-ghost btn-sm" onclick="QuizEngine.cleanup()">${Icons.arrowLeft(15)} ${escapeHTML(backLabel)}</a>
+                    <span class="top-bar-divider"></span>
                     <div class="quiz-top-title" id="current-quiz-name">${escapeHTML(currentQuizTitle)}</div>
                 </div>
                 <div class="quiz-top-right">
-                    <span class="quiz-mode-pill">${currentQuizMode === 'instant' ? '⚡ Phản hồi tức thì' : '📋 Nộp bài mới xem'}</span>
+                    <span class="badge badge-neutral">${currentQuizMode === 'instant' ? 'Phản hồi tức thì' : 'Nộp bài mới xem'}</span>
                     <div class="timer-badge ${currentTimeLimitMins > 0 ? '' : 'hidden'}" id="quiz-timer-badge">
-                        ⏱️ <span id="quiz-timer-display">00:00</span>
+                        ${Icons.clock(14)} <span id="quiz-timer-display">00:00</span>
                     </div>
                 </div>
             </div>
@@ -484,11 +451,11 @@
             <div class="quiz-layout">
                 <div class="quiz-main">
                     <div class="summary-card hidden" id="score-summary">
-                        <div class="summary-header">🎉 Kết Quả Bài Làm</div>
+                        <div class="summary-header">Kết quả bài làm</div>
                         <div class="summary-score-badge" id="summary-score-text">0 / 10 Điểm</div>
                         <div class="summary-details">
-                            <span class="summary-item correct" id="summary-correct-count">✓ 0 đúng</span>
-                            <span class="summary-item incorrect" id="summary-incorrect-count">✕ 0 sai</span>
+                            <span class="summary-item" id="summary-correct-count">0 câu đúng</span>
+                            <span class="summary-item" id="summary-incorrect-count">0 câu sai</span>
                         </div>
                     </div>
                     <div id="questions-container"></div>
@@ -496,10 +463,10 @@
 
                 <div class="mobile-floating-bar hidden" id="mobile-floating-bar">
                     <button class="mobile-floating-btn" onclick="QuizEngine.setMobileNavVisibility(true)">
-                        📋 Danh sách (<span id="floating-progress">0/0</span>)
+                        Danh sách (<span id="floating-progress">0/0</span>)
                     </button>
                     <button class="mobile-floating-btn mobile-submit-btn" id="mobile-floating-submit" onclick="QuizEngine.submitQuiz()">
-                        ✓ Nộp bài
+                        Nộp bài
                     </button>
                 </div>
 
@@ -507,10 +474,10 @@
                     <div class="sidebar-card" id="sidebar-card">
                         <div class="mobile-nav-handle">
                             <div class="mobile-handle-top">
-                                <span class="mobile-nav-summary">📋 Tiến độ: <strong id="mobile-progress-text">0/0</strong></span>
+                                <span class="mobile-nav-summary">Tiến độ: <strong id="mobile-progress-text">0/0</strong></span>
                                 <div class="mobile-btn-group">
-                                    <button class="mobile-pill-btn" id="mobile-toggle-expand-btn" onclick="QuizEngine.toggleMobileExpand()">▲ Tất cả câu</button>
-                                    <button class="mobile-pill-btn hide-btn" onclick="QuizEngine.setMobileNavVisibility(false)">👁️ Ẩn</button>
+                                    <button class="mobile-pill-btn" id="mobile-toggle-expand-btn" onclick="QuizEngine.toggleMobileExpand()">Mở rộng</button>
+                                    <button class="mobile-pill-btn" onclick="QuizEngine.setMobileNavVisibility(false)">Ẩn</button>
                                 </div>
                             </div>
                         </div>
@@ -519,7 +486,7 @@
 
                         <div class="sidebar-header-desktop">
                             <div class="sidebar-title">
-                                <span>📋 Danh sách câu hỏi</span>
+                                <span>Danh sách câu hỏi</span>
                                 <span id="progress-badge" class="sidebar-progress-text">0/0</span>
                             </div>
                             <div class="progress-bar-bg">
@@ -538,9 +505,9 @@
                             </div>
 
                             <div class="sidebar-actions">
-                                <button class="btn btn-success" id="btn-submit-quiz" onclick="QuizEngine.submitQuiz()">✓ Nộp bài & Chấm điểm</button>
-                                <button class="btn btn-secondary" onclick="QuizEngine.resetQuiz()">🔄 Làm lại bài này</button>
-                                <a href="${backHref}" class="btn btn-ghost" onclick="QuizEngine.cleanup()">🏠 Quay lại khóa học</a>
+                                <button class="btn btn-primary" id="btn-submit-quiz" onclick="QuizEngine.submitQuiz()">${Icons.check(15)} Nộp bài &amp; Chấm điểm</button>
+                                <button class="btn btn-secondary" onclick="QuizEngine.resetQuiz()">${Icons.rotateCcw(14)} Làm lại bài này</button>
+                                <a href="${backHref}" class="btn btn-ghost" onclick="QuizEngine.cleanup()">Quay lại khóa học</a>
                             </div>
                         </div>
                     </div>
@@ -564,11 +531,11 @@
             card.id = `card-${q.id}`;
             card.className = `question-card ${q.isGraded ? (q.isCorrect ? 'correct' : 'incorrect') : ''}`;
 
-            let badgeText = '1 Đáp án';
-            let badgeClass = 'badge-single';
-            if (q.type === 'multiple') { badgeText = 'Nhiều đáp án'; badgeClass = 'badge-multiple'; }
-            else if (q.type === 'truefalse') { badgeText = 'Đúng / Sai'; badgeClass = 'badge-truefalse'; }
-            else if (q.type === 'fill') { badgeText = 'Điền từ'; badgeClass = 'badge-fill'; }
+            let badgeText = 'Một đáp án';
+            let badgeClass = 'badge-neutral';
+            if (q.type === 'multiple') { badgeText = 'Nhiều đáp án'; badgeClass = 'badge-info'; }
+            else if (q.type === 'truefalse') { badgeText = 'Đúng / Sai'; badgeClass = 'badge-warning'; }
+            else if (q.type === 'fill') { badgeText = 'Điền đáp án'; badgeClass = 'badge-info'; }
 
             const qImgHtml = q.image_url
                 ? `<div class="q-media-box"><img src="${escapeHTML(q.image_url)}" alt="Hình minh họa câu ${q.id}" class="q-media-img zoomable-img" loading="lazy" onclick="openImageLightbox('${escapeHTML(q.image_url)}', 'Hình minh họa Câu ${q.id}')"></div>`
@@ -577,7 +544,7 @@
             let html = `
                 <div class="question-header">
                     <span class="question-title">Câu ${q.id}</span>
-                    <span class="q-type-badge ${badgeClass}">${badgeText}</span>
+                    <span class="badge ${badgeClass}">${badgeText}</span>
                 </div>
                 <div class="question-text">${escapeHTML(q.question)}</div>
                 ${qImgHtml}
@@ -585,8 +552,8 @@
 
             if (q.isGraded) {
                 html += q.isCorrect
-                    ? `<div class="feedback-badge feedback-correct">✓ Chính xác!</div>`
-                    : `<div class="feedback-badge feedback-incorrect">✕ Chưa chính xác!</div>`;
+                    ? `<div class="feedback-badge feedback-correct">${Icons.check(14)} Chính xác</div>`
+                    : `<div class="feedback-badge feedback-incorrect">${Icons.x(14)} Chưa chính xác</div>`;
             }
 
             if (q.type === 'truefalse') {
@@ -621,8 +588,8 @@
                         const userPill = userChoice === undefined
                             ? `<span class="tf-result-pill user-wrong">Chưa chọn</span>`
                             : (isThisRowCorrect
-                                ? `<span class="tf-result-pill user-correct">✓ Chọn: ${userChoice ? 'Đúng' : 'Sai'}</span>`
-                                : `<span class="tf-result-pill user-wrong">✕ Chọn: ${userChoice ? 'Đúng' : 'Sai'}</span>`);
+                                ? `<span class="tf-result-pill user-correct">Chọn: ${userChoice ? 'Đúng' : 'Sai'}</span>`
+                                : `<span class="tf-result-pill user-wrong">Chọn: ${userChoice ? 'Đúng' : 'Sai'}</span>`);
                         html += `
                             <div class="tf-result-badge-group">
                                 ${userPill}
@@ -641,7 +608,7 @@
                     </div>
                 `;
                 if (q.isGraded && !q.isCorrect) {
-                    html += `<div class="correct-ans-display">💡 Đáp án chuẩn: <strong>${escapeHTML(q.fillAnswer)}</strong></div>`;
+                    html += `<div class="correct-ans-display">Đáp án chuẩn: <strong>${escapeHTML(q.fillAnswer)}</strong></div>`;
                 }
             } else {
                 q.options.forEach(opt => {
@@ -652,11 +619,11 @@
                         if (q.correctAnswers.includes(opt.letter)) {
                             optClass = 'correct-opt';
                             choiceBadge = isChecked
-                                ? `<span class="opt-badge opt-badge-correct">✓ Bạn chọn đúng</span>`
-                                : `<span class="opt-badge opt-badge-correct-key">✓ Đáp án chuẩn</span>`;
+                                ? `<span class="opt-badge opt-badge-correct">Bạn chọn đúng</span>`
+                                : `<span class="opt-badge opt-badge-correct-key">Đáp án chuẩn</span>`;
                         } else if (isChecked) {
                             optClass = 'incorrect-opt';
-                            choiceBadge = `<span class="opt-badge opt-badge-wrong">✕ Bạn chọn sai</span>`;
+                            choiceBadge = `<span class="opt-badge opt-badge-wrong">Bạn chọn sai</span>`;
                         }
                     }
 
@@ -687,9 +654,9 @@
 
                 html += `
                     <div class="btn-action-zone" id="action-zone-${q.id}" style="display: ${hasSelected ? 'flex' : 'none'};">
-                        <span class="action-zone-hint">💡 Đã chọn đáp án. Bấm để kiểm tra:</span>
+                        <span class="action-zone-hint">Đã chọn đáp án. Nhấn để chấm điểm câu này:</span>
                         <button class="btn btn-primary btn-sm" onclick="QuizEngine.gradeIndividualQuestion('${q.id}')">
-                            ✨ Kiểm tra & Xem giải thích
+                            Kiểm tra &amp; Xem giải thích
                         </button>
                     </div>
                 `;
@@ -701,7 +668,7 @@
 
             html += `
                 <div class="explanation-box" id="exp-${q.id}" style="display: ${q.isGraded ? 'block' : 'none'};">
-                    <div class="explanation-title">💡 Giải thích chi tiết</div>
+                    <div class="explanation-title">Giải thích chi tiết</div>
                     <div>${formatExplanationHTML(q.explanation)}</div>
                     ${expImgHtml}
                 </div>
@@ -715,8 +682,8 @@
             const submitCard = document.createElement('div');
             submitCard.className = 'quiz-bottom-submit-zone';
             submitCard.innerHTML = `
-                <div class="submit-zone-title">🎉 Bạn đã sẵn sàng hoàn thành bài làm?</div>
-                <button class="btn btn-success btn-lg" onclick="QuizEngine.submitQuiz()">✓ Nộp bài & Chấm điểm</button>
+                <div class="submit-zone-title">Hoàn thành bài làm và xem tổng điểm?</div>
+                <button class="btn btn-primary btn-lg" onclick="QuizEngine.submitQuiz()">${Icons.check(16)} Nộp bài &amp; Chấm điểm</button>
             `;
             container.appendChild(submitCard);
         }
@@ -890,18 +857,18 @@
                 if (q.type === 'truefalse') {
                     if (q.tfCorrectCount === 4) {
                         badge.className = 'feedback-badge feedback-correct';
-                        badge.textContent = '✓ Đúng cả 4/4 ý (+1.0 điểm)';
+                        badge.innerHTML = `${Icons.check(14)} Đúng cả 4/4 ý (+1.0 điểm)`;
                     } else if (q.tfCorrectCount > 0) {
                         badge.className = 'feedback-badge feedback-partial';
-                        badge.textContent = `✓ Đúng ${q.tfCorrectCount}/4 ý (+${q.pointsEarned} điểm)`;
+                        badge.innerHTML = `${Icons.check(14)} Đúng ${q.tfCorrectCount}/4 ý (+${q.pointsEarned} điểm)`;
                     } else {
                         badge.className = 'feedback-badge feedback-incorrect';
-                        badge.textContent = '✕ Chưa chính xác ý nào (0 điểm)';
+                        badge.innerHTML = `${Icons.x(14)} Chưa chính xác ý nào (0 điểm)`;
                     }
                 } else {
                     const ptsDisp = Math.round(mcPts * 100) / 100;
                     badge.className = `feedback-badge ${q.isCorrect ? 'feedback-correct' : 'feedback-incorrect'}`;
-                    badge.textContent = q.isCorrect ? `✓ Chính xác! (+${ptsDisp} điểm)` : '✕ Chưa chính xác! (0 điểm)';
+                    badge.innerHTML = q.isCorrect ? `${Icons.check(14)} Chính xác (+${ptsDisp} điểm)` : `${Icons.x(14)} Chưa chính xác (0 điểm)`;
                 }
                 header.insertAdjacentElement('afterend', badge);
             }
@@ -927,8 +894,8 @@
                     const userPill = userChoice === undefined
                         ? `<span class="tf-result-pill user-wrong">Chưa chọn</span>`
                         : (isRight
-                            ? `<span class="tf-result-pill user-correct">✓ Chọn: ${userChoice ? 'Đúng' : 'Sai'}</span>`
-                            : `<span class="tf-result-pill user-wrong">✕ Chọn: ${userChoice ? 'Đúng' : 'Sai'}</span>`);
+                            ? `<span class="tf-result-pill user-correct">Chọn: ${userChoice ? 'Đúng' : 'Sai'}</span>`
+                            : `<span class="tf-result-pill user-wrong">Chọn: ${userChoice ? 'Đúng' : 'Sai'}</span>`);
                     badgeGroup.innerHTML = `${userPill} <span class="tf-result-pill correct-key">Đáp án: ${opt.isDung ? 'Đúng' : 'Sai'}</span>`;
                 });
             } else if (q.type === 'fill') {
@@ -939,7 +906,7 @@
                     if (container && !card.querySelector('.correct-ans-display')) {
                         const ansDisp = document.createElement('div');
                         ansDisp.className = 'correct-ans-display';
-                        ansDisp.innerHTML = `💡 Đáp án chuẩn: <strong>${escapeHTML(q.fillAnswer)}</strong>`;
+                        ansDisp.innerHTML = `Đáp án chuẩn: <strong>${escapeHTML(q.fillAnswer)}</strong>`;
                         container.appendChild(ansDisp);
                         renderMathInElementSafe(ansDisp);
                     }
@@ -961,13 +928,13 @@
                         optLabel.classList.add('correct-opt');
                         const b = document.createElement('span');
                         b.className = isSelected ? 'opt-badge opt-badge-correct' : 'opt-badge opt-badge-correct-key';
-                        b.textContent = isSelected ? '✓ Bạn chọn đúng' : '✓ Đáp án chuẩn';
+                        b.textContent = isSelected ? 'Bạn chọn đúng' : 'Đáp án chuẩn';
                         optLabel.appendChild(b);
                     } else if (isSelected) {
                         optLabel.classList.add('incorrect-opt');
                         const b = document.createElement('span');
                         b.className = 'opt-badge opt-badge-wrong';
-                        b.textContent = '✕ Bạn chọn sai';
+                        b.textContent = 'Bạn chọn sai';
                         optLabel.appendChild(b);
                     }
                 });
@@ -1016,8 +983,8 @@
             if (cEl) cEl.textContent = `Trắc nghiệm: ${res.mcCorrectCount}/${res.numMC} câu (${res.mcEarnedPoints} đ)`;
             if (wEl) wEl.textContent = `Đúng/Sai: ${res.tfEarnedPoints} / ${(res.numTF * 1.0).toFixed(1)} đ`;
         } else {
-            if (cEl) cEl.textContent = `✓ ${res.mcCorrectCount} câu đúng`;
-            if (wEl) wEl.textContent = `✕ ${res.numMC - res.mcCorrectCount} câu sai`;
+            if (cEl) cEl.textContent = `${res.mcCorrectCount} câu đúng`;
+            if (wEl) wEl.textContent = `${res.numMC - res.mcCorrectCount} câu sai`;
         }
         if (summary) {
             summary.classList.remove('hidden');
@@ -1110,7 +1077,7 @@
         const btn = document.getElementById('mobile-toggle-expand-btn');
         if (sidebar) sidebar.classList.toggle('drawer-expanded');
         if (btn && sidebar) {
-            btn.textContent = sidebar.classList.contains('drawer-expanded') ? '▼ Thu gọn' : '▲ Tất cả câu';
+            btn.textContent = sidebar.classList.contains('drawer-expanded') ? 'Thu gọn' : 'Mở rộng';
         }
     }
 
@@ -1143,7 +1110,6 @@
         loadAndStartLessonQuiz,
         startMockExam,
         startRetakeWrong,
-        startCustomTextQuiz,
         cleanup,
         handleUserSelection,
         handleMultipleSelection,

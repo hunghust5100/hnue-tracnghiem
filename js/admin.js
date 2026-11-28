@@ -1,22 +1,19 @@
 /* ========================================================
-   ADMIN DASHBOARD (nguyenhung99787@gmail.com)
-   - CRUD Courses (Price in Points, School, Compressed Cover)
-   - CRUD Sections, Theory Articles (Markdown + LaTeX + Images),
-     Quizzes (.txt Bulk Import + Visual Editor + Compressed Images)
-   - Manage Users: Add/Deduct Points, Grant/Revoke Courses
-   - View Point Transactions History
+   DEDICATED SIDEBAR ADMIN PORTAL (nguyenhung99787@gmail.com)
+   - Persistent Left Sidebar + Clean SaaS Workspace
+   - Zero emojis — minimal monochrome SVG icons
+   - Point scale: 1.000 Point = 1.000 VND
 ======================================================== */
 (function () {
-    let activeTab = 'courses'; // 'courses' | 'users' | 'transactions'
+    let activeTab = 'overview'; // 'overview' | 'courses' | 'users' | 'transactions'
     let coursesList = [];
     let selectedCourse = null;
     let courseSections = [];
     let courseLessons = [];
     let usersList = [];
-    let enrollmentsMap = {}; // userId -> Set(courseId)
+    let enrollmentsMap = {};
     let transactionsList = [];
 
-    // Editor state
     let editingQuizLesson = null;
     let editingQuestions = [];
     let editingTheoryLesson = null;
@@ -26,56 +23,123 @@
         if (!container) return;
 
         if (!window.AppAuth || !window.AppAuth.user) {
+            document.body.classList.remove('admin-mode');
             container.innerHTML = `
-                <div class="empty-card">
-                    <div class="empty-icon">🔐</div>
-                    <h3>Đăng nhập quyền Quản trị</h3>
-                    <p>Vui lòng đăng nhập bằng tài khoản Google Admin (${escapeHTML(window.APP_CONFIG.ADMIN_EMAIL)}).</p>
-                    <button class="btn btn-primary" onclick="AppAuth.signInWithGoogle()">Đăng nhập với Google</button>
+                <div class="container" style="padding: 48px 20px;">
+                    <div class="empty-card">
+                        <div class="empty-icon-box">${Icons.shield(24)}</div>
+                        <h3>Đăng nhập quyền Quản trị</h3>
+                        <p>Vui lòng đăng nhập bằng tài khoản Google Admin (${escapeHTML(window.APP_CONFIG.ADMIN_EMAIL)}).</p>
+                        <button class="btn btn-primary" onclick="AppAuth.signInWithGoogle()">Đăng nhập với Google</button>
+                    </div>
                 </div>
             `;
             return;
         }
 
         if (!window.AppAuth.isAdmin) {
+            document.body.classList.remove('admin-mode');
             container.innerHTML = `
-                <div class="empty-card">
-                    <div class="empty-icon">⛔</div>
-                    <h3>Không có quyền truy cập</h3>
-                    <p>Tài khoản <strong>${escapeHTML(window.AppAuth.user.email)}</strong> không phải Admin.</p>
-                    <a href="#/" class="btn btn-primary">← Về trang chủ</a>
+                <div class="container" style="padding: 48px 20px;">
+                    <div class="empty-card">
+                        <div class="empty-icon-box">${Icons.lock(24)}</div>
+                        <h3>Không có quyền truy cập</h3>
+                        <p>Tài khoản <strong>${escapeHTML(window.AppAuth.user.email)}</strong> không có quyền quản trị.</p>
+                        <a href="#/" class="btn btn-primary">${Icons.arrowLeft(15)} Về trang chủ</a>
+                    </div>
                 </div>
             `;
             return;
         }
 
+        document.body.classList.add('admin-mode');
+        const profile = window.AppAuth.profile || {};
+        const adminName = profile.full_name || 'Administrator';
+        const adminEmail = window.AppAuth.user.email;
+
         container.innerHTML = `
-            <div class="admin-shell">
-                <div class="admin-header-bar">
-                    <div>
-                        <h1 class="admin-page-title">⚙️ Quản trị hệ thống</h1>
-                        <p class="admin-page-sub">Quản lý khóa học, đề thi LaTeX/Ảnh, bài đọc lý thuyết, học viên và điểm thưởng.</p>
+            <div class="admin-layout">
+                <!-- Mobile backdrop -->
+                <div class="admin-sidebar-backdrop hidden" id="admin-sidebar-backdrop" onclick="AdminPanel.toggleSidebar(false)"></div>
+
+                <!-- Persistent Admin Left Sidebar -->
+                <aside class="admin-sidebar" id="admin-sidebar">
+                    <div class="admin-sb-brand">
+                        <a href="#/" class="admin-sb-brand-link">
+                            <img src="hnue-logo.png" alt="HNUE" class="admin-sb-logo">
+                            <div>
+                                <div class="admin-sb-title">Trắc Nghiệm HNUE</div>
+                                <div class="admin-sb-sub">Admin Console</div>
+                            </div>
+                        </a>
+                        <button class="admin-sb-close" onclick="AdminPanel.toggleSidebar(false)" aria-label="Đóng menu">${Icons.x(16)}</button>
                     </div>
-                    <a href="#/" class="btn btn-secondary btn-sm">← Xem trang người dùng</a>
-                </div>
 
-                <div class="admin-kpi-grid" id="admin-kpi-grid"></div>
+                    <div class="admin-sb-section-label">Quản lý</div>
+                    <nav class="admin-sb-nav">
+                        <button class="admin-sb-item ${activeTab === 'overview' ? 'active' : ''}" data-tab="overview" onclick="AdminPanel.switchTab('overview')">
+                            ${Icons.grid(16)} <span>Tổng quan</span>
+                        </button>
+                        <button class="admin-sb-item ${activeTab === 'courses' ? 'active' : ''}" data-tab="courses" onclick="AdminPanel.switchTab('courses')">
+                            ${Icons.book(16)} <span>Khóa học &amp; Nội dung</span>
+                        </button>
+                        <button class="admin-sb-item ${activeTab === 'users' ? 'active' : ''}" data-tab="users" onclick="AdminPanel.switchTab('users')">
+                            ${Icons.users(16)} <span>Học viên &amp; Point</span>
+                        </button>
+                        <button class="admin-sb-item ${activeTab === 'transactions' ? 'active' : ''}" data-tab="transactions" onclick="AdminPanel.switchTab('transactions')">
+                            ${Icons.history(16)} <span>Lịch sử giao dịch</span>
+                        </button>
+                    </nav>
 
-                <div class="admin-tabs">
-                    <button class="admin-tab ${activeTab === 'courses' ? 'active' : ''}" onclick="AdminPanel.switchTab('courses')">📚 Khóa học & Nội dung</button>
-                    <button class="admin-tab ${activeTab === 'users' ? 'active' : ''}" onclick="AdminPanel.switchTab('users')">👥 Học viên & Point</button>
-                    <button class="admin-tab ${activeTab === 'transactions' ? 'active' : ''}" onclick="AdminPanel.switchTab('transactions')">💳 Lịch sử Point</button>
-                </div>
+                    <div class="admin-sb-spacer"></div>
 
-                <div id="admin-tab-body">
-                    <div class="loading-state"><div class="spinner"></div><p>Đang tải dữ liệu quản trị...</p></div>
+                    <div class="admin-sb-footer">
+                        <a href="#/" class="admin-sb-item admin-sb-back">
+                            ${Icons.external(15)} <span>Xem trang học viên</span>
+                        </a>
+                        <div class="admin-sb-user">
+                            ${profile.avatar_url
+                                ? `<img src="${escapeHTML(profile.avatar_url)}" class="admin-sb-avatar" alt="">`
+                                : `<div class="admin-sb-avatar-fb">${escapeHTML(adminName[0].toUpperCase())}</div>`}
+                            <div class="admin-sb-user-info">
+                                <div class="admin-sb-user-name">${escapeHTML(adminName)}</div>
+                                <div class="admin-sb-user-email">${escapeHTML(adminEmail)}</div>
+                            </div>
+                            <button class="admin-sb-logout" title="Đăng xuất" onclick="AppAuth.signOut()">${Icons.logOut(15)}</button>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Admin Main Workspace -->
+                <div class="admin-workspace">
+                    <header class="admin-topbar">
+                        <div class="admin-topbar-left">
+                            <button class="admin-menu-toggle" onclick="AdminPanel.toggleSidebar(true)" aria-label="Mở menu">${Icons.menu(18)}</button>
+                            <div class="admin-topbar-crumb" id="admin-topbar-title">Tổng quan hệ thống</div>
+                        </div>
+                        <div class="admin-topbar-right">
+                            <span class="badge badge-neutral">1.000 Point = 1.000 VNĐ</span>
+                            <button class="btn btn-secondary btn-xs" onclick="AdminPanel.reloadAll()">${Icons.rotateCcw(13)} Làm mới</button>
+                        </div>
+                    </header>
+
+                    <div class="admin-canvas" id="admin-tab-body">
+                        <div class="loading-state"><div class="spinner"></div><p>Đang tải dữ liệu quản trị...</p></div>
+                    </div>
                 </div>
             </div>
         `;
 
         await loadOverviewData();
-        renderKPIs();
         renderActiveTab();
+    }
+
+    function toggleSidebar(open) {
+        const sb = document.getElementById('admin-sidebar');
+        const bd = document.getElementById('admin-sidebar-backdrop');
+        if (!sb) return;
+        sb.classList.toggle('open', open);
+        if (bd) bd.classList.toggle('hidden', !open);
     }
 
     async function loadOverviewData() {
@@ -97,60 +161,140 @@
         });
     }
 
-    function renderKPIs() {
-        const grid = document.getElementById('admin-kpi-grid');
-        if (!grid) return;
-        const totalLessons = coursesList.reduce((acc, c) => acc + Number(c.quiz_count || 0) + Number(c.theory_count || 0), 0);
-        const totalQuestions = coursesList.reduce((acc, c) => acc + Number(c.total_questions || 0), 0);
-        const totalPointsInSystem = usersList.reduce((acc, u) => acc + Number(u.points || 0), 0);
-
-        grid.innerHTML = `
-            <div class="admin-kpi-card">
-                <span class="kpi-label">Khóa học</span>
-                <strong class="kpi-value">${coursesList.length}</strong>
-                <span class="kpi-sub">${coursesList.filter(c => c.price_points > 0).length} có phí · ${coursesList.filter(c => c.price_points === 0).length} miễn phí</span>
-            </div>
-            <div class="admin-kpi-card">
-                <span class="kpi-label">Học liệu & Câu hỏi</span>
-                <strong class="kpi-value">${totalLessons}</strong>
-                <span class="kpi-sub">${totalQuestions.toLocaleString('vi-VN')} câu hỏi trắc nghiệm</span>
-            </div>
-            <div class="admin-kpi-card">
-                <span class="kpi-label">Tài khoản học viên</span>
-                <strong class="kpi-value">${usersList.length}</strong>
-                <span class="kpi-sub">Đăng nhập Google OAuth</span>
-            </div>
-            <div class="admin-kpi-card">
-                <span class="kpi-label">Tổng Point lưu hành</span>
-                <strong class="kpi-value">🪙 ${totalPointsInSystem.toLocaleString('vi-VN')}</strong>
-                <span class="kpi-sub">${transactionsList.length} giao dịch gần nhất</span>
-            </div>
-        `;
-    }
-
     function switchTab(tab) {
         activeTab = tab;
         selectedCourse = null;
         editingQuizLesson = null;
         editingTheoryLesson = null;
-        document.querySelectorAll('.admin-tab').forEach(btn => btn.classList.remove('active'));
-        const idx = tab === 'courses' ? 0 : tab === 'users' ? 1 : 2;
-        const btns = document.querySelectorAll('.admin-tab');
-        if (btns[idx]) btns[idx].classList.add('active');
+        toggleSidebar(false);
+        document.querySelectorAll('.admin-sb-item[data-tab]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
         renderActiveTab();
     }
 
+    function setTopbarTitle(text) {
+        const el = document.getElementById('admin-topbar-title');
+        if (el) el.textContent = text;
+    }
+
     function renderActiveTab() {
-        if (activeTab === 'courses') {
-            if (editingQuizLesson) renderQuizEditor();
-            else if (editingTheoryLesson) renderTheoryEditor();
-            else if (selectedCourse) renderCourseContentManager();
-            else renderCoursesTab();
+        if (activeTab === 'overview') {
+            setTopbarTitle('Tổng quan hệ thống');
+            renderOverviewTab();
+        } else if (activeTab === 'courses') {
+            if (editingQuizLesson) {
+                setTopbarTitle(`Khóa học / ${cleanLabel(selectedCourse?.title)} / Soạn Quiz`);
+                renderQuizEditor();
+            } else if (editingTheoryLesson) {
+                setTopbarTitle(`Khóa học / ${cleanLabel(selectedCourse?.title)} / Soạn Bài đọc`);
+                renderTheoryEditor();
+            } else if (selectedCourse) {
+                setTopbarTitle(`Khóa học / ${cleanLabel(selectedCourse.title)}`);
+                renderCourseContentManager();
+            } else {
+                setTopbarTitle('Quản lý Khóa học & Nội dung');
+                renderCoursesTab();
+            }
         } else if (activeTab === 'users') {
+            setTopbarTitle('Quản lý Học viên & Point');
             renderUsersTab();
         } else {
+            setTopbarTitle('Lịch sử giao dịch Point');
             renderTransactionsTab();
         }
+    }
+
+    /* ========================================================
+       TAB 0: OVERVIEW
+    ======================================================== */
+    function renderOverviewTab() {
+        const body = document.getElementById('admin-tab-body');
+        if (!body) return;
+
+        const totalLessons = coursesList.reduce((acc, c) => acc + Number(c.quiz_count || 0) + Number(c.theory_count || 0), 0);
+        const totalQuestions = coursesList.reduce((acc, c) => acc + Number(c.total_questions || 0), 0);
+        const totalPoints = usersList.reduce((acc, u) => acc + Number(u.points || 0), 0);
+
+        body.innerHTML = `
+            <div class="admin-kpi-grid">
+                <div class="admin-kpi-card">
+                    <span class="kpi-label">Tổng khóa học</span>
+                    <strong class="kpi-value">${coursesList.length}</strong>
+                    <span class="kpi-sub">${coursesList.filter(c => c.price_points === 0).length} miễn phí · ${coursesList.filter(c => c.price_points > 0).length} có phí</span>
+                </div>
+                <div class="admin-kpi-card">
+                    <span class="kpi-label">Học liệu &amp; Câu hỏi</span>
+                    <strong class="kpi-value">${totalQuestions.toLocaleString('vi-VN')}</strong>
+                    <span class="kpi-sub">${totalLessons} bộ đề và bài đọc lý thuyết</span>
+                </div>
+                <div class="admin-kpi-card">
+                    <span class="kpi-label">Học viên đã đăng ký</span>
+                    <strong class="kpi-value">${usersList.length}</strong>
+                    <span class="kpi-sub">Xác thực qua Google OAuth</span>
+                </div>
+                <div class="admin-kpi-card">
+                    <span class="kpi-label">Tổng Point lưu hành</span>
+                    <strong class="kpi-value">${totalPoints.toLocaleString('vi-VN')}</strong>
+                    <span class="kpi-sub">Tương đương ${totalPoints.toLocaleString('vi-VN')} VNĐ</span>
+                </div>
+            </div>
+
+            <div class="admin-overview-grid">
+                <div class="admin-panel-card">
+                    <div class="admin-panel-head">
+                        <h3>Khóa học hiện có</h3>
+                        <button class="btn btn-primary btn-xs" onclick="AdminPanel.switchTab('courses'); AdminPanel.openCourseModal();">${Icons.plus(13)} Tạo khóa học</button>
+                    </div>
+                    <div class="admin-compact-list">
+                        ${coursesList.slice(0, 6).map(c => `
+                            <div class="admin-compact-row" onclick="AdminPanel.activeTabCoursesAndOpen('${c.id}')">
+                                <div class="acr-left">
+                                    <span class="acr-mono" style="background:${escapeHTML(c.accent_color || '#1d4ed8')}14; color:${escapeHTML(c.accent_color || '#1d4ed8')}">${escapeHTML(courseMonogram(c.title, c.slug))}</span>
+                                    <div>
+                                        <div class="admin-cell-title">${escapeHTML(cleanLabel(c.title))}</div>
+                                        <div class="admin-cell-sub">${escapeHTML(c.school)} · ${c.quiz_count} đề (${c.total_questions} câu) · ${c.theory_count} bài đọc</div>
+                                    </div>
+                                </div>
+                                <span class="badge ${c.price_points > 0 ? 'badge-warning' : 'badge-success'}">
+                                    ${c.price_points > 0 ? formatPoints(c.price_points) : 'Miễn phí'}
+                                </span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="admin-panel-card">
+                    <div class="admin-panel-head">
+                        <h3>Giao dịch Point gần nhất</h3>
+                        <button class="btn btn-ghost btn-xs" onclick="AdminPanel.switchTab('transactions')">Xem tất cả</button>
+                    </div>
+                    <div class="admin-compact-list">
+                        ${transactionsList.length === 0
+                            ? '<div class="admin-empty-inline">Chưa có giao dịch Point nào.</div>'
+                            : transactionsList.slice(0, 6).map(tx => `
+                                <div class="admin-compact-row">
+                                    <div>
+                                        <div class="admin-cell-title">${escapeHTML(tx.profiles?.email || 'Người dùng')}</div>
+                                        <div class="admin-cell-sub">${escapeHTML(tx.note || tx.courses?.title || '')}</div>
+                                    </div>
+                                    <strong style="color:${tx.amount > 0 ? 'var(--success)' : 'var(--danger)'}; font-variant-numeric: tabular-nums;">
+                                        ${tx.amount > 0 ? '+' : ''}${Number(tx.amount).toLocaleString('vi-VN')} P
+                                    </strong>
+                                </div>
+                            `).join('')}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function activeTabCoursesAndOpen(courseId) {
+        activeTab = 'courses';
+        document.querySelectorAll('.admin-sb-item[data-tab]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tab === 'courses');
+        });
+        openCourseContent(courseId);
     }
 
     /* ========================================================
@@ -162,8 +306,11 @@
 
         body.innerHTML = `
             <div class="admin-toolbar">
-                <h2 class="admin-section-heading">Danh sách khóa học (${coursesList.length})</h2>
-                <button class="btn btn-primary" onclick="AdminPanel.openCourseModal()">+ Tạo khóa học mới</button>
+                <div>
+                    <h2 class="admin-section-heading">Danh sách khóa học (${coursesList.length})</h2>
+                    <p class="admin-cell-sub">Tạo khóa học, thiết lập giá Point (0 = Miễn phí) và quản lý nội dung bài học.</p>
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="AdminPanel.openCourseModal()">${Icons.plus(15)} Tạo khóa học mới</button>
             </div>
 
             <div class="admin-table-wrap">
@@ -183,31 +330,33 @@
                             <tr>
                                 <td>
                                     <div class="admin-course-cell">
-                                        <span class="admin-course-icon" style="background:${escapeHTML(c.accent_color || '#1d4ed8')}18; color:${escapeHTML(c.accent_color || '#1d4ed8')}">${c.cover_image_url ? `<img src="${escapeHTML(c.cover_image_url)}" alt="">` : escapeHTML(c.icon || '📚')}</span>
+                                        ${c.cover_image_url
+                                            ? `<img src="${escapeHTML(c.cover_image_url)}" class="admin-course-thumb" alt="">`
+                                            : `<span class="acr-mono" style="background:${escapeHTML(c.accent_color || '#1d4ed8')}14; color:${escapeHTML(c.accent_color || '#1d4ed8')}">${escapeHTML(courseMonogram(c.title, c.slug))}</span>`}
                                         <div>
-                                            <div class="admin-cell-title">${escapeHTML(c.title)}</div>
+                                            <div class="admin-cell-title">${escapeHTML(cleanLabel(c.title))}</div>
                                             <div class="admin-cell-sub">/${escapeHTML(c.slug)}</div>
                                         </div>
                                     </div>
                                 </td>
-                                <td><span class="pill-badge pill-school">${escapeHTML(c.school)}</span></td>
+                                <td><span class="badge badge-neutral">${escapeHTML(c.school)}</span></td>
                                 <td>
                                     ${c.price_points > 0
-                                        ? `<span class="pill-badge pill-paid">🪙 ${c.price_points} P</span>`
-                                        : `<span class="pill-badge pill-free">Miễn phí</span>`}
+                                        ? `<span class="badge badge-warning">${formatPoints(c.price_points)}</span>`
+                                        : `<span class="badge badge-success">Miễn phí</span>`}
                                 </td>
                                 <td class="admin-cell-sub">
-                                    ${c.section_count} phần · ${c.quiz_count} đề (${c.total_questions} câu) · ${c.theory_count} bài đọc
+                                    ${c.section_count} phần · ${c.quiz_count} đề (${Number(c.total_questions).toLocaleString('vi-VN')} câu) · ${c.theory_count} bài đọc
                                 </td>
                                 <td>
                                     <span class="status-dot ${c.is_published ? 'published' : 'draft'}">
-                                        ${c.is_published ? 'Đang mở' : 'Đang ẩn'}
+                                        ${c.is_published ? 'Công khai' : 'Đang ẩn'}
                                     </span>
                                 </td>
                                 <td style="text-align:right; white-space:nowrap;">
-                                    <button class="btn btn-primary btn-xs" onclick="AdminPanel.openCourseContent('${c.id}')">📂 Nội dung</button>
-                                    <button class="btn btn-secondary btn-xs" onclick="AdminPanel.openCourseModal('${c.id}')">✏️ Sửa</button>
-                                    <button class="btn btn-danger-outline btn-xs" onclick="AdminPanel.deleteCourse('${c.id}', '${escapeHTML(c.title).replace(/'/g, "\\'")}')">🗑️</button>
+                                    <button class="btn btn-primary btn-xs" onclick="AdminPanel.openCourseContent('${c.id}')">${Icons.folder(13)} Nội dung</button>
+                                    <button class="btn btn-secondary btn-xs" onclick="AdminPanel.openCourseModal('${c.id}')">${Icons.edit(13)} Sửa</button>
+                                    <button class="btn btn-danger-outline btn-xs" title="Xóa khóa học" onclick="AdminPanel.deleteCourse('${c.id}', '${escapeHTML(cleanLabel(c.title)).replace(/'/g, "\\'")}')">${Icons.trash(13)}</button>
                                 </td>
                             </tr>
                         `).join('')}
@@ -225,14 +374,14 @@
             <div class="modal-overlay" id="admin-dynamic-modal">
                 <div class="modal-card modal-lg">
                     <div class="modal-header-row">
-                        <h3 class="modal-title">${isEdit ? '✏️ Chỉnh sửa khóa học' : '➕ Tạo khóa học mới'}</h3>
-                        <button class="modal-close-btn" onclick="AdminPanel.closeDynamicModal()">✕</button>
+                        <h3 class="modal-title">${isEdit ? 'Chỉnh sửa khóa học' : 'Tạo khóa học mới'}</h3>
+                        <button class="modal-close-btn" onclick="AdminPanel.closeDynamicModal()">${Icons.x(15)}</button>
                     </div>
                     <form id="admin-course-form" onsubmit="AdminPanel.saveCourseForm(event, '${courseId || ''}')">
                         <div class="form-grid-2">
                             <div class="form-group">
                                 <label class="form-label">Tên khóa học *</label>
-                                <input type="text" class="form-input" id="cf-title" required value="${escapeHTML(course?.title || '')}" placeholder="Ví dụ: Thống kê Xã hội học" oninput="${isEdit ? '' : "document.getElementById('cf-slug').value = slugifyVN(this.value)"}">
+                                <input type="text" class="form-input" id="cf-title" required value="${escapeHTML(cleanLabel(course?.title || ''))}" placeholder="Ví dụ: Thống kê Xã hội học" oninput="${isEdit ? '' : "document.getElementById('cf-slug').value = slugifyVN(this.value)"}">
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Đường dẫn (slug) *</label>
@@ -249,8 +398,8 @@
                                 </datalist>
                             </div>
                             <div class="form-group">
-                                <label class="form-label">Giá Point (0 = Miễn phí) *</label>
-                                <input type="number" class="form-input" id="cf-price" min="0" required value="${course ? course.price_points : 0}">
+                                <label class="form-label">Giá Point (0 = Miễn phí · 1.000 P = 1.000đ)</label>
+                                <input type="number" class="form-input" id="cf-price" min="0" step="1000" required value="${course ? course.price_points : 0}">
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Thứ tự hiển thị</label>
@@ -258,20 +407,16 @@
                             </div>
                         </div>
 
-                        <div class="form-grid-3">
+                        <div class="form-grid-2">
                             <div class="form-group">
-                                <label class="form-label">Biểu tượng (Emoji)</label>
-                                <input type="text" class="form-input" id="cf-icon" value="${escapeHTML(course?.icon || '📘')}" maxlength="8">
+                                <label class="form-label">Màu nhận diện thẻ khóa học</label>
+                                <input type="color" class="form-input form-color" id="cf-color" value="${escapeHTML(course?.accent_color || '#1d4ed8')}">
                             </div>
                             <div class="form-group">
-                                <label class="form-label">Màu chủ đạo</label>
-                                <input type="color" class="form-input form-color" id="cf-color" value="${escapeHTML(course?.accent_color || '#2563eb')}">
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label">Trạng thái</label>
-                                <label class="checkbox-inline" style="margin-top:8px;">
+                                <label class="form-label">Trạng thái hiển thị</label>
+                                <label class="checkbox-inline" style="margin-top:10px;">
                                     <input type="checkbox" id="cf-published" ${!course || course.is_published ? 'checked' : ''}>
-                                    <span>Hiển thị công khai</span>
+                                    <span>Công khai trên trang chủ học viên</span>
                                 </label>
                             </div>
                         </div>
@@ -282,11 +427,11 @@
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label">Ảnh bìa khóa học (tùy chọn — tự động nén WebP/JPEG)</label>
+                            <label class="form-label">Ảnh bìa khóa học (tự động nén WebP/JPEG)</label>
                             <div class="upload-inline-row">
-                                <input type="text" class="form-input" id="cf-cover" value="${escapeHTML(course?.cover_image_url || '')}" placeholder="https://... hoặc chọn ảnh để upload & nén">
+                                <input type="text" class="form-input" id="cf-cover" value="${escapeHTML(course?.cover_image_url || '')}" placeholder="https://... hoặc chọn ảnh từ máy để nén & tải lên">
                                 <label class="btn btn-secondary btn-sm upload-btn-label">
-                                    📷 Chọn & nén ảnh
+                                    ${Icons.upload(14)} Tải ảnh
                                     <input type="file" accept="image/*" hidden onchange="AdminPanel.handleCoverUpload(this)">
                                 </label>
                             </div>
@@ -308,13 +453,13 @@
         const file = input.files && input.files[0];
         if (!file) return;
         const statusEl = document.getElementById('cf-cover-status');
-        if (statusEl) statusEl.textContent = '⏳ Đang nén và tải ảnh lên...';
+        if (statusEl) statusEl.textContent = 'Đang nén và tải ảnh lên...';
         try {
             const res = await window.ImageCompressor.uploadCompressedImage(file, 'covers', { maxWidth: 960, maxHeight: 720, quality: 0.8 });
             document.getElementById('cf-cover').value = res.url;
-            if (statusEl) statusEl.textContent = `✅ Đã nén & tải lên: ${res.summary}`;
+            if (statusEl) statusEl.textContent = `Đã nén & tải lên thành công: ${res.summary}`;
         } catch (err) {
-            if (statusEl) statusEl.textContent = '❌ ' + err.message;
+            if (statusEl) statusEl.textContent = 'Lỗi: ' + err.message;
         }
         input.value = '';
     }
@@ -330,8 +475,8 @@
             school: document.getElementById('cf-school').value.trim().toUpperCase() || 'HNUE',
             price_points: Math.max(0, parseInt(document.getElementById('cf-price').value, 10) || 0),
             sort_order: parseInt(document.getElementById('cf-sort').value, 10) || 0,
-            icon: document.getElementById('cf-icon').value.trim() || '📘',
-            accent_color: document.getElementById('cf-color').value || '#2563eb',
+            icon: '',
+            accent_color: document.getElementById('cf-color').value || '#1d4ed8',
             is_published: document.getElementById('cf-published').checked,
             description: document.getElementById('cf-desc').value.trim(),
             cover_image_url: document.getElementById('cf-cover').value.trim() || null
@@ -341,16 +486,15 @@
             if (courseId) {
                 const { error } = await window.sb.from('courses').update(payload).eq('id', courseId);
                 if (error) throw error;
-                window.showToast('Đã cập nhật khóa học thành công!', 'success');
+                window.showToast('Đã cập nhật khóa học thành công.', 'success');
             } else {
                 const { error } = await window.sb.from('courses').insert(payload);
                 if (error) throw error;
-                window.showToast('Đã tạo khóa học mới thành công!', 'success');
+                window.showToast('Đã tạo khóa học mới thành công.', 'success');
             }
             closeDynamicModal();
             await loadOverviewData();
-            renderKPIs();
-            renderCoursesTab();
+            renderActiveTab();
         } catch (err) {
             window.showToast('Lỗi lưu khóa học: ' + err.message, 'error');
             if (btn) btn.disabled = false;
@@ -360,25 +504,21 @@
     function deleteCourse(courseId, title) {
         window.showConfirmModal(
             'Xóa khóa học',
-            `Bạn có chắc muốn xóa khóa học "${title}" cùng toàn bộ phần, bài đọc và đề thi bên trong? Hành động này không thể hoàn tác.`,
+            `Xóa khóa học "${title}" cùng toàn bộ phần, bài đọc và đề thi bên trong? Hành động này không thể hoàn tác.`,
             'Xóa vĩnh viễn',
             async (ok) => {
                 if (!ok) return;
                 const { error } = await window.sb.from('courses').delete().eq('id', courseId);
-                if (error) {
-                    window.showToast('Lỗi xóa khóa học: ' + error.message, 'error');
-                    return;
-                }
+                if (error) { window.showToast('Lỗi: ' + error.message, 'error'); return; }
                 window.showToast('Đã xóa khóa học.', 'success');
                 await loadOverviewData();
-                renderKPIs();
-                renderCoursesTab();
+                renderActiveTab();
             }
         );
     }
 
     /* ========================================================
-       COURSE CONTENT MANAGER (Sections, Quizzes, Theory)
+       COURSE CONTENT MANAGER
     ======================================================== */
     async function openCourseContent(courseId) {
         selectedCourse = coursesList.find(c => c.id === courseId);
@@ -386,7 +526,7 @@
         editingQuizLesson = null;
         editingTheoryLesson = null;
         await loadCourseContentData(courseId);
-        renderCourseContentManager();
+        renderActiveTab();
     }
 
     async function loadCourseContentData(courseId) {
@@ -413,43 +553,47 @@
         const renderLessonRow = (l) => `
             <div class="admin-lesson-row">
                 <div class="admin-lesson-left">
-                    <span class="admin-lesson-type ${l.type === 'theory' ? 'is-theory' : 'is-quiz'}">
-                        ${l.type === 'theory' ? '📖 Lý thuyết' : `📝 Quiz (${l.question_count} câu)`}
+                    <span class="badge ${l.type === 'theory' ? 'badge-info' : 'badge-neutral'}">
+                        ${l.type === 'theory' ? 'Lý thuyết' : `Quiz · ${l.question_count} câu`}
                     </span>
                     <div>
-                        <div class="admin-lesson-title">${escapeHTML(l.icon || '')} ${escapeHTML(l.title)}</div>
+                        <div class="admin-lesson-title">${escapeHTML(cleanLabel(l.title))}</div>
                         ${l.description ? `<div class="admin-cell-sub">${escapeHTML(l.description)}</div>` : ''}
                     </div>
                 </div>
                 <div class="admin-lesson-actions">
                     ${l.type === 'theory'
-                        ? `<button class="btn btn-primary btn-xs" onclick="AdminPanel.openTheoryEditor('${l.id}')">✏️ Soạn bài</button>`
-                        : `<button class="btn btn-primary btn-xs" onclick="AdminPanel.openQuizEditor('${l.id}')">✏️ Câu hỏi & Ảnh</button>`}
-                    <button class="btn btn-danger-outline btn-xs" onclick="AdminPanel.deleteLesson('${l.id}', '${escapeHTML(l.title).replace(/'/g, "\\'")}')">🗑️</button>
+                        ? `<button class="btn btn-secondary btn-xs" onclick="AdminPanel.openTheoryEditor('${l.id}')">${Icons.edit(13)} Soạn bài</button>`
+                        : `<button class="btn btn-secondary btn-xs" onclick="AdminPanel.openQuizEditor('${l.id}')">${Icons.edit(13)} Câu hỏi &amp; Ảnh</button>`}
+                    <button class="btn btn-danger-outline btn-xs" title="Xóa" onclick="AdminPanel.deleteLesson('${l.id}', '${escapeHTML(cleanLabel(l.title)).replace(/'/g, "\\'")}')">${Icons.trash(13)}</button>
                 </div>
             </div>
         `;
 
         body.innerHTML = `
             <div class="admin-sub-header">
-                <button class="btn btn-secondary btn-sm" onclick="AdminPanel.backToCoursesList()">← Danh sách khóa học</button>
-                <div class="admin-sub-title">
-                    <h2>${escapeHTML(selectedCourse.icon)} ${escapeHTML(selectedCourse.title)}</h2>
-                    <span class="pill-badge pill-school">${escapeHTML(selectedCourse.school)}</span>
-                    ${selectedCourse.price_points > 0 ? `<span class="pill-badge pill-paid">🪙 ${selectedCourse.price_points} P</span>` : `<span class="pill-badge pill-free">Miễn phí</span>`}
+                <div class="admin-sub-left">
+                    <button class="btn btn-ghost btn-sm" onclick="AdminPanel.backToCoursesList()">${Icons.arrowLeft(14)} Danh sách khóa học</button>
+                    <div class="admin-sub-title">
+                        <h2>${escapeHTML(cleanLabel(selectedCourse.title))}</h2>
+                        <span class="badge badge-neutral">${escapeHTML(selectedCourse.school)}</span>
+                        <span class="badge ${selectedCourse.price_points > 0 ? 'badge-warning' : 'badge-success'}">
+                            ${selectedCourse.price_points > 0 ? formatPoints(selectedCourse.price_points) : 'Miễn phí'}
+                        </span>
+                    </div>
                 </div>
                 <div class="admin-sub-actions">
-                    <button class="btn btn-secondary btn-sm" onclick="AdminPanel.openSectionModal()">+ Thêm Phần</button>
-                    <button class="btn btn-primary btn-sm" onclick="AdminPanel.openTheoryEditor(null)">+ Bài đọc lý thuyết</button>
-                    <button class="btn btn-success btn-sm" onclick="AdminPanel.openQuizEditor(null)">+ Đề thi Quiz</button>
+                    <button class="btn btn-secondary btn-sm" onclick="AdminPanel.openSectionModal()">${Icons.plus(14)} Thêm Phần</button>
+                    <button class="btn btn-secondary btn-sm" onclick="AdminPanel.openTheoryEditor(null)">${Icons.bookOpen(14)} Thêm Lý thuyết</button>
+                    <button class="btn btn-primary btn-sm" onclick="AdminPanel.openQuizEditor(null)">${Icons.plus(14)} Thêm Đề thi Quiz</button>
                 </div>
             </div>
 
             ${courseSections.length === 0 && ungrouped.length === 0 ? `
                 <div class="empty-card">
-                    <div class="empty-icon">📂</div>
+                    <div class="empty-icon-box">${Icons.folder(22)}</div>
                     <h3>Khóa học chưa có nội dung</h3>
-                    <p>Bắt đầu bằng cách tạo một <strong>Phần / Chương</strong>, sau đó thêm <strong>Bài đọc lý thuyết</strong> hoặc <strong>Đề thi Quiz</strong>.</p>
+                    <p>Bắt đầu bằng cách tạo một Phần / Chương, sau đó thêm Bài đọc lý thuyết hoặc Đề thi Quiz.</p>
                 </div>
             ` : ''}
 
@@ -459,12 +603,12 @@
                     <div class="admin-section-box">
                         <div class="admin-section-box-head">
                             <div>
-                                <strong>${escapeHTML(sec.title)}</strong>
+                                <strong>${escapeHTML(cleanLabel(sec.title))}</strong>
                                 <span class="admin-cell-sub" style="margin-left:8px;">(${items.length} mục)</span>
                             </div>
                             <div style="display:flex; gap:6px;">
-                                <button class="btn btn-ghost btn-xs" onclick="AdminPanel.openSectionModal('${sec.id}')">✏️ Đổi tên</button>
-                                <button class="btn btn-danger-outline btn-xs" onclick="AdminPanel.deleteSection('${sec.id}', '${escapeHTML(sec.title).replace(/'/g, "\\'")}')">🗑️ Xóa phần</button>
+                                <button class="btn btn-ghost btn-xs" onclick="AdminPanel.openSectionModal('${sec.id}')">${Icons.edit(13)} Đổi tên</button>
+                                <button class="btn btn-danger-outline btn-xs" onclick="AdminPanel.deleteSection('${sec.id}', '${escapeHTML(cleanLabel(sec.title)).replace(/'/g, "\\'")}')">${Icons.trash(13)} Xóa</button>
                             </div>
                         </div>
                         <div class="admin-section-box-body">
@@ -476,7 +620,7 @@
 
             ${ungrouped.length ? `
                 <div class="admin-section-box">
-                    <div class="admin-section-box-head"><strong>📌 Chưa phân nhóm</strong></div>
+                    <div class="admin-section-box-head"><strong>Chưa phân nhóm</strong></div>
                     <div class="admin-section-box-body">${ungrouped.map(renderLessonRow).join('')}</div>
                 </div>
             ` : ''}
@@ -487,7 +631,7 @@
         selectedCourse = null;
         editingQuizLesson = null;
         editingTheoryLesson = null;
-        loadOverviewData().then(() => { renderKPIs(); renderCoursesTab(); });
+        loadOverviewData().then(() => renderActiveTab());
     }
 
     function openSectionModal(sectionId = null) {
@@ -496,13 +640,13 @@
             <div class="modal-overlay" id="admin-dynamic-modal">
                 <div class="modal-card">
                     <div class="modal-header-row">
-                        <h3 class="modal-title">${sec ? '✏️ Đổi tên phần' : '➕ Thêm Phần / Chương mới'}</h3>
-                        <button class="modal-close-btn" onclick="AdminPanel.closeDynamicModal()">✕</button>
+                        <h3 class="modal-title">${sec ? 'Đổi tên phần' : 'Thêm Phần / Chương mới'}</h3>
+                        <button class="modal-close-btn" onclick="AdminPanel.closeDynamicModal()">${Icons.x(15)}</button>
                     </div>
                     <form onsubmit="AdminPanel.saveSectionForm(event, '${sectionId || ''}')">
                         <div class="form-group">
                             <label class="form-label">Tên phần / chương *</label>
-                            <input type="text" class="form-input" id="sf-title" required value="${escapeHTML(sec?.title || '')}" placeholder="Ví dụ: 📘 Xác suất cổ điển">
+                            <input type="text" class="form-input" id="sf-title" required value="${escapeHTML(cleanLabel(sec?.title || ''))}" placeholder="Ví dụ: Xác suất cổ điển">
                         </div>
                         <div class="form-group">
                             <label class="form-label">Thứ tự sắp xếp</label>
@@ -529,25 +673,21 @@
         const res = sectionId
             ? await window.sb.from('course_sections').update(payload).eq('id', sectionId)
             : await window.sb.from('course_sections').insert(payload);
-
-        if (res.error) {
-            window.showToast('Lỗi lưu phần: ' + res.error.message, 'error');
-            return;
-        }
+        if (res.error) { window.showToast('Lỗi: ' + res.error.message, 'error'); return; }
         closeDynamicModal();
-        window.showToast('Đã lưu phần thành công!', 'success');
+        window.showToast('Đã lưu phần thành công.', 'success');
         await loadCourseContentData(selectedCourse.id);
-        renderCourseContentManager();
+        renderActiveTab();
     }
 
     function deleteSection(sectionId, title) {
-        window.showConfirmModal('Xóa phần', `Xóa phần "${title}"? Các bài học bên trong sẽ chuyển sang mục "Chưa phân nhóm".`, 'Xóa phần', async (ok) => {
+        window.showConfirmModal('Xóa phần', `Xóa phần "${title}"? Các mục bên trong sẽ chuyển sang "Chưa phân nhóm".`, 'Xóa phần', async (ok) => {
             if (!ok) return;
             const { error } = await window.sb.from('course_sections').delete().eq('id', sectionId);
             if (error) { window.showToast('Lỗi: ' + error.message, 'error'); return; }
             window.showToast('Đã xóa phần.', 'success');
             await loadCourseContentData(selectedCourse.id);
-            renderCourseContentManager();
+            renderActiveTab();
         });
     }
 
@@ -558,12 +698,12 @@
             if (error) { window.showToast('Lỗi: ' + error.message, 'error'); return; }
             window.showToast('Đã xóa thành công.', 'success');
             await loadCourseContentData(selectedCourse.id);
-            renderCourseContentManager();
+            renderActiveTab();
         });
     }
 
     /* ========================================================
-       THEORY ARTICLE EDITOR (Markdown + LaTeX + Compressed Images)
+       THEORY ARTICLE EDITOR
     ======================================================== */
     function openTheoryEditor(lessonId) {
         const existing = lessonId ? courseLessons.find(l => l.id === lessonId) : null;
@@ -574,12 +714,12 @@
             type: 'theory',
             title: '',
             description: '',
-            icon: '📖',
+            icon: '',
             theory_content: '',
             sort_order: courseLessons.length + 1,
             is_published: true
         };
-        renderTheoryEditor();
+        renderActiveTab();
     }
 
     function renderTheoryEditor() {
@@ -588,32 +728,29 @@
 
         const sectionOpts = [
             `<option value="">-- Không thuộc phần nào --</option>`,
-            ...courseSections.map(s => `<option value="${s.id}" ${editingTheoryLesson.section_id === s.id ? 'selected' : ''}>${escapeHTML(s.title)}</option>`)
+            ...courseSections.map(s => `<option value="${s.id}" ${editingTheoryLesson.section_id === s.id ? 'selected' : ''}>${escapeHTML(cleanLabel(s.title))}</option>`)
         ].join('');
 
         body.innerHTML = `
             <div class="admin-sub-header">
-                <button class="btn btn-secondary btn-sm" onclick="AdminPanel.closeLessonEditor()">← Quay lại khóa học</button>
-                <h2 style="margin:0; font-size:1.15rem;">${editingTheoryLesson.id ? '✏️ Sửa bài đọc lý thuyết' : '📖 Tạo bài đọc lý thuyết mới'}</h2>
-                <button class="btn btn-primary btn-sm" onclick="AdminPanel.saveTheoryLesson()">💾 Lưu bài đọc</button>
+                <button class="btn btn-ghost btn-sm" onclick="AdminPanel.closeLessonEditor()">${Icons.arrowLeft(14)} Quay lại khóa học</button>
+                <h2 style="margin:0; font-size:1.05rem;">${editingTheoryLesson.id ? 'Chỉnh sửa bài đọc lý thuyết' : 'Tạo bài đọc lý thuyết mới'}</h2>
+                <button class="btn btn-primary btn-sm" onclick="AdminPanel.saveTheoryLesson()">${Icons.check(14)} Lưu bài đọc</button>
             </div>
 
             <div class="admin-editor-card">
                 <div class="form-grid-3">
                     <div class="form-group">
                         <label class="form-label">Tiêu đề bài đọc *</label>
-                        <input type="text" class="form-input" id="th-title" value="${escapeHTML(editingTheoryLesson.title)}" placeholder="Ví dụ: Tổng hợp công thức Xác suất cổ điển">
+                        <input type="text" class="form-input" id="th-title" value="${escapeHTML(cleanLabel(editingTheoryLesson.title))}" placeholder="Ví dụ: Tổng hợp công thức Xác suất cổ điển">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Thuộc Phần / Chương</label>
                         <select class="form-input" id="th-section">${sectionOpts}</select>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Thứ tự & Icon</label>
-                        <div style="display:flex; gap:8px;">
-                            <input type="text" class="form-input" id="th-icon" value="${escapeHTML(editingTheoryLesson.icon || '📖')}" style="width:72px;">
-                            <input type="number" class="form-input" id="th-sort" value="${editingTheoryLesson.sort_order || 1}">
-                        </div>
+                        <label class="form-label">Thứ tự</label>
+                        <input type="number" class="form-input" id="th-sort" value="${editingTheoryLesson.sort_order || 1}">
                     </div>
                 </div>
 
@@ -623,15 +760,13 @@
                 </div>
 
                 <div class="editor-toolbar">
-                    <div class="editor-toolbar-left">
-                        <strong>Nội dung (Hỗ trợ Markdown + LaTeX <code>$...$</code> / <code>$$...$$</code>)</strong>
-                    </div>
-                    <div class="editor-toolbar-right">
+                    <strong style="font-size:0.86rem;">Nội dung (Markdown + LaTeX <code>$...$</code> / <code>$$...$$</code>)</strong>
+                    <div style="display:flex; gap:8px;">
                         <label class="btn btn-secondary btn-xs upload-btn-label">
-                            📷 Chèn ảnh (tự nén)
+                            ${Icons.image(14)} Chèn ảnh (tự nén)
                             <input type="file" accept="image/*" hidden onchange="AdminPanel.insertTheoryImage(this)">
                         </label>
-                        <button type="button" class="btn btn-ghost btn-xs" onclick="AdminPanel.refreshTheoryPreview()">👁️ Cập nhật xem trước</button>
+                        <button type="button" class="btn btn-ghost btn-xs" onclick="AdminPanel.refreshTheoryPreview()">${Icons.eye(14)} Cập nhật xem trước</button>
                     </div>
                 </div>
 
@@ -658,7 +793,7 @@
     async function insertTheoryImage(input) {
         const file = input.files && input.files[0];
         if (!file) return;
-        window.showToast('⏳ Đang nén và tải ảnh lên...', 'info');
+        window.showToast('Đang nén và tải ảnh lên...', 'info');
         try {
             const res = await window.ImageCompressor.uploadCompressedImage(file, 'theory', { maxWidth: 1280, quality: 0.78 });
             const ta = document.getElementById('th-content');
@@ -666,9 +801,9 @@
             const start = ta.selectionStart || ta.value.length;
             ta.value = ta.value.slice(0, start) + mdImg + ta.value.slice(start);
             refreshTheoryPreview();
-            window.showToast(`✅ Đã chèn ảnh đã nén (${res.summary})`, 'success');
+            window.showToast(`Đã chèn ảnh nén (${res.summary})`, 'success');
         } catch (err) {
-            window.showToast('❌ ' + err.message, 'error');
+            window.showToast('Lỗi: ' + err.message, 'error');
         }
         input.value = '';
     }
@@ -683,7 +818,7 @@
             type: 'theory',
             title,
             description: document.getElementById('th-desc').value.trim(),
-            icon: document.getElementById('th-icon').value.trim() || '📖',
+            icon: '',
             sort_order: parseInt(document.getElementById('th-sort').value, 10) || 1,
             theory_content: document.getElementById('th-content').value,
             is_published: true
@@ -694,7 +829,7 @@
                 ? await window.sb.from('lessons').update(payload).eq('id', editingTheoryLesson.id)
                 : await window.sb.from('lessons').insert(payload);
             if (res.error) throw res.error;
-            window.showToast('Đã lưu bài đọc lý thuyết thành công!', 'success');
+            window.showToast('Đã lưu bài đọc lý thuyết.', 'success');
             closeLessonEditor();
         } catch (err) {
             window.showToast('Lỗi lưu bài đọc: ' + err.message, 'error');
@@ -702,7 +837,7 @@
     }
 
     /* ========================================================
-       QUIZ EDITOR (.txt Bulk Import + Visual Question + Image Editor)
+       QUIZ EDITOR (.txt Bulk Import + Visual Editor + Images)
     ======================================================== */
     async function openQuizEditor(lessonId) {
         if (lessonId) {
@@ -731,13 +866,13 @@
                 type: 'quiz',
                 title: '',
                 description: '',
-                icon: '📝',
+                icon: '',
                 sort_order: courseLessons.length + 1,
                 is_published: true
             };
             editingQuestions = [];
         }
-        renderQuizEditor();
+        renderActiveTab();
     }
 
     function renderQuizEditor() {
@@ -746,63 +881,59 @@
 
         const sectionOpts = [
             `<option value="">-- Không thuộc phần nào --</option>`,
-            ...courseSections.map(s => `<option value="${s.id}" ${editingQuizLesson.section_id === s.id ? 'selected' : ''}>${escapeHTML(s.title)}</option>`)
+            ...courseSections.map(s => `<option value="${s.id}" ${editingQuizLesson.section_id === s.id ? 'selected' : ''}>${escapeHTML(cleanLabel(s.title))}</option>`)
         ].join('');
 
         body.innerHTML = `
             <div class="admin-sub-header">
-                <button class="btn btn-secondary btn-sm" onclick="AdminPanel.closeLessonEditor()">← Quay lại khóa học</button>
-                <h2 style="margin:0; font-size:1.15rem;">${editingQuizLesson.id ? '✏️ Sửa Đề thi Quiz' : '📝 Tạo Đề thi Quiz mới'}</h2>
-                <button class="btn btn-success btn-sm" id="btn-save-quiz" onclick="AdminPanel.saveQuizLesson()">💾 Lưu đề thi (${editingQuestions.length} câu)</button>
+                <button class="btn btn-ghost btn-sm" onclick="AdminPanel.closeLessonEditor()">${Icons.arrowLeft(14)} Quay lại khóa học</button>
+                <h2 style="margin:0; font-size:1.05rem;">${editingQuizLesson.id ? 'Chỉnh sửa Đề thi Quiz' : 'Tạo Đề thi Quiz mới'}</h2>
+                <button class="btn btn-primary btn-sm" id="btn-save-quiz" onclick="AdminPanel.saveQuizLesson()">${Icons.check(14)} Lưu đề thi (${editingQuestions.length} câu)</button>
             </div>
 
             <div class="admin-editor-card">
                 <div class="form-grid-3">
                     <div class="form-group">
                         <label class="form-label">Tên đề thi *</label>
-                        <input type="text" class="form-input" id="qz-title" value="${escapeHTML(editingQuizLesson.title)}" placeholder="Ví dụ: Chương 1: Xác suất cổ điển">
+                        <input type="text" class="form-input" id="qz-title" value="${escapeHTML(cleanLabel(editingQuizLesson.title))}" placeholder="Ví dụ: Chương 1: Xác suất cổ điển">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Thuộc Phần / Chương</label>
                         <select class="form-input" id="qz-section">${sectionOpts}</select>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Icon & Thứ tự</label>
-                        <div style="display:flex; gap:8px;">
-                            <input type="text" class="form-input" id="qz-icon" value="${escapeHTML(editingQuizLesson.icon || '📝')}" style="width:72px;">
-                            <input type="number" class="form-input" id="qz-sort" value="${editingQuizLesson.sort_order || 1}">
-                        </div>
+                        <label class="form-label">Thứ tự</label>
+                        <input type="number" class="form-input" id="qz-sort" value="${editingQuizLesson.sort_order || 1}">
                     </div>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Mô tả ngắn</label>
-                    <input type="text" class="form-input" id="qz-desc" value="${escapeHTML(editingQuizLesson.description || '')}" placeholder="Mô tả ngắn số câu hỏi, nội dung trọng tâm...">
+                    <input type="text" class="form-input" id="qz-desc" value="${escapeHTML(editingQuizLesson.description || '')}" placeholder="Mô tả số câu hỏi, nội dung trọng tâm...">
                 </div>
 
-                <!-- Quick .txt Importer -->
                 <details class="admin-import-box" ${editingQuestions.length === 0 ? 'open' : ''}>
-                    <summary>⚡ Nhập nhanh hàng loạt từ file .txt / văn bản (hỗ trợ LaTeX & Đúng/Sai)</summary>
+                    <summary>Nhập nhanh hàng loạt từ file .txt hoặc văn bản (hỗ trợ LaTeX &amp; Đúng/Sai)</summary>
                     <div class="admin-import-inner">
                         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
-                            <label class="btn btn-secondary btn-sm upload-btn-label">
-                                📄 Chọn file .txt
+                            <label class="btn btn-secondary btn-xs upload-btn-label">
+                                ${Icons.upload(13)} Chọn file .txt
                                 <input type="file" accept=".txt" hidden onchange="AdminPanel.loadTxtFileToImporter(this)">
                             </label>
-                            <span class="admin-cell-sub">Định dạng: <code>Câu 1: ...</code> · <code>A. ...</code> · <code>*B. Đáp án đúng</code> · <code>Giải thích: ...</code></span>
+                            <span class="admin-cell-sub">Cấu trúc: <code>Câu 1: ...</code> · <code>A. ...</code> · <code>*B. Đáp án đúng</code> · <code>Giải thích: ...</code></span>
                         </div>
                         <textarea id="qz-raw-import" class="form-textarea" rows="6" placeholder="Dán văn bản đề thi vào đây..."></textarea>
                         <div style="display:flex; gap:8px; margin-top:10px;">
-                            <button type="button" class="btn btn-primary btn-sm" onclick="AdminPanel.importFromRawText('append')">+ Thêm vào cuối danh sách</button>
-                            <button type="button" class="btn btn-secondary btn-sm" onclick="AdminPanel.importFromRawText('replace')">🔄 Thay thế toàn bộ danh sách</button>
+                            <button type="button" class="btn btn-primary btn-xs" onclick="AdminPanel.importFromRawText('append')">${Icons.plus(13)} Thêm vào cuối danh sách</button>
+                            <button type="button" class="btn btn-secondary btn-xs" onclick="AdminPanel.importFromRawText('replace')">Thay thế toàn bộ</button>
                         </div>
                     </div>
                 </details>
 
                 <div class="admin-toolbar" style="margin-top:20px;">
-                    <h3 style="margin:0;">Danh sách câu hỏi (<span id="qz-count-label">${editingQuestions.length}</span> câu)</h3>
+                    <h3 style="margin:0; font-size:1rem;">Danh sách câu hỏi (<span id="qz-count-label">${editingQuestions.length}</span> câu)</h3>
                     <div style="display:flex; gap:8px;">
-                        <button type="button" class="btn btn-secondary btn-sm" onclick="AdminPanel.previewAllQuestionsLatex()">👁️ Xem trước LaTeX</button>
-                        <button type="button" class="btn btn-primary btn-sm" onclick="AdminPanel.addBlankQuestion()">+ Thêm câu hỏi mới</button>
+                        <button type="button" class="btn btn-secondary btn-xs" onclick="AdminPanel.previewAllQuestionsLatex()">${Icons.eye(14)} Xem trước LaTeX</button>
+                        <button type="button" class="btn btn-primary btn-xs" onclick="AdminPanel.addBlankQuestion()">${Icons.plus(14)} Thêm câu hỏi</button>
                     </div>
                 </div>
 
@@ -819,7 +950,7 @@
         reader.onload = (e) => {
             const ta = document.getElementById('qz-raw-import');
             if (ta) ta.value = e.target.result || '';
-            window.showToast(`Đã nạp file ${file.name}. Bấm nút "Thêm" hoặc "Thay thế" để phân tích.`, 'info');
+            window.showToast(`Đã nạp file ${file.name}. Nhấn "Thêm vào cuối" hoặc "Thay thế" để phân tích.`, 'info');
         };
         reader.readAsText(file, 'UTF-8');
         input.value = '';
@@ -829,7 +960,7 @@
         const raw = document.getElementById('qz-raw-import')?.value || '';
         const parsed = parseQuizText(raw);
         if (!parsed.length) {
-            window.showToast('Không tìm thấy câu hỏi nào hợp lệ (cần bắt đầu bằng "Câu 1:").', 'error');
+            window.showToast('Không tìm thấy câu hỏi hợp lệ (cần bắt đầu bằng "Câu 1:").', 'error');
             return;
         }
         const mapped = parsed.map(q => ({
@@ -844,11 +975,9 @@
             explanation_image_url: q.explanation_image_url || ''
         }));
 
-        if (mode === 'replace') editingQuestions = mapped;
-        else editingQuestions = editingQuestions.concat(mapped);
-
+        editingQuestions = mode === 'replace' ? mapped : editingQuestions.concat(mapped);
         renderQuestionsEditorList();
-        window.showToast(`Đã phân tích ${mapped.length} câu hỏi thành công!`, 'success');
+        window.showToast(`Đã phân tích ${mapped.length} câu hỏi.`, 'success');
     }
 
     function addBlankQuestion() {
@@ -876,11 +1005,11 @@
         const countLabel = document.getElementById('qz-count-label');
         const saveBtn = document.getElementById('btn-save-quiz');
         if (countLabel) countLabel.textContent = String(editingQuestions.length);
-        if (saveBtn) saveBtn.textContent = `💾 Lưu đề thi (${editingQuestions.length} câu)`;
+        if (saveBtn) saveBtn.innerHTML = `${Icons.check(14)} Lưu đề thi (${editingQuestions.length} câu)`;
         if (!list) return;
 
         if (!editingQuestions.length) {
-            list.innerHTML = `<div class="admin-empty-inline">Chưa có câu hỏi nào. Hãy nhập từ file <code>.txt</code> ở trên hoặc bấm <strong>+ Thêm câu hỏi mới</strong>.</div>`;
+            list.innerHTML = `<div class="admin-empty-inline">Chưa có câu hỏi nào. Hãy nhập từ file <code>.txt</code> hoặc bấm <strong>Thêm câu hỏi</strong>.</div>`;
             return;
         }
 
@@ -909,7 +1038,7 @@
                                     <input type="${type === 'single' ? 'radio' : 'checkbox'}" name="aq_correct_${idx}" ${(type === 'truefalse' ? opt.isDung : opt.isCorrect) ? 'checked' : ''} onchange="AdminPanel.toggleQOptionCorrect(${idx}, ${oIdx}, this.checked)">
                                     <strong>${escapeHTML(opt.letter)}</strong>
                                 </label>
-                                <input type="text" class="form-input" value="${escapeHTML(opt.text || '')}" placeholder="Nội dung đáp án ${escapeHTML(opt.letter)} (hỗ trợ LaTeX $...$)" oninput="AdminPanel.updateQOptionText(${idx}, ${oIdx}, this.value)">
+                                <input type="text" class="form-input" value="${escapeHTML(opt.text || '')}" placeholder="Đáp án ${escapeHTML(opt.letter)} (hỗ trợ LaTeX $...$)" oninput="AdminPanel.updateQOptionText(${idx}, ${oIdx}, this.value)">
                             </div>
                         `).join('')}
                     </div>
@@ -927,9 +1056,9 @@
                                 <option value="truefalse" ${type === 'truefalse' ? 'selected' : ''}>Đúng / Sai (4 ý)</option>
                                 <option value="fill" ${type === 'fill' ? 'selected' : ''}>Điền từ</option>
                             </select>
-                            <button type="button" class="btn btn-ghost btn-xs" onclick="AdminPanel.moveQuestion(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>↑</button>
-                            <button type="button" class="btn btn-ghost btn-xs" onclick="AdminPanel.moveQuestion(${idx}, 1)" ${idx === editingQuestions.length - 1 ? 'disabled' : ''}>↓</button>
-                            <button type="button" class="btn btn-danger-outline btn-xs" onclick="AdminPanel.removeQuestion(${idx})">🗑️</button>
+                            <button type="button" class="btn btn-ghost btn-xs" onclick="AdminPanel.moveQuestion(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>${Icons.arrowUp(13)}</button>
+                            <button type="button" class="btn btn-ghost btn-xs" onclick="AdminPanel.moveQuestion(${idx}, 1)" ${idx === editingQuestions.length - 1 ? 'disabled' : ''}>${Icons.arrowDown(13)}</button>
+                            <button type="button" class="btn btn-danger-outline btn-xs" onclick="AdminPanel.removeQuestion(${idx})">${Icons.trash(13)}</button>
                         </div>
                     </div>
 
@@ -939,13 +1068,13 @@
 
                     <div class="admin-img-bar">
                         <label class="btn btn-secondary btn-xs upload-btn-label">
-                            📷 ${q.image_url ? 'Đổi ảnh câu hỏi' : 'Thêm ảnh câu hỏi (tự nén)'}
+                            ${Icons.image(13)} ${q.image_url ? 'Đổi ảnh câu hỏi' : 'Thêm ảnh câu hỏi (tự nén)'}
                             <input type="file" accept="image/*" hidden onchange="AdminPanel.uploadQuestionImage(this, ${idx}, 'image_url')">
                         </label>
                         ${q.image_url ? `
                             <img src="${escapeHTML(q.image_url)}" class="admin-thumb zoomable-img" onclick="openImageLightbox('${escapeHTML(q.image_url)}', 'Ảnh câu ${idx + 1}')">
-                            <button type="button" class="btn btn-ghost btn-xs" onclick="AdminPanel.clearQImage(${idx}, 'image_url')">✕ Gỡ ảnh</button>
-                        ` : '<span class="admin-cell-sub">Chưa có ảnh minh họa</span>'}
+                            <button type="button" class="btn btn-ghost btn-xs" onclick="AdminPanel.clearQImage(${idx}, 'image_url')">Gỡ ảnh</button>
+                        ` : '<span class="admin-cell-sub">Không có ảnh minh họa</span>'}
                     </div>
 
                     ${optionsEditorHtml}
@@ -957,12 +1086,12 @@
 
                     <div class="admin-img-bar">
                         <label class="btn btn-secondary btn-xs upload-btn-label">
-                            📷 ${q.explanation_image_url ? 'Đổi ảnh giải thích' : 'Thêm ảnh giải thích (tự nén)'}
+                            ${Icons.image(13)} ${q.explanation_image_url ? 'Đổi ảnh giải thích' : 'Thêm ảnh giải thích (tự nén)'}
                             <input type="file" accept="image/*" hidden onchange="AdminPanel.uploadQuestionImage(this, ${idx}, 'explanation_image_url')">
                         </label>
                         ${q.explanation_image_url ? `
                             <img src="${escapeHTML(q.explanation_image_url)}" class="admin-thumb zoomable-img" onclick="openImageLightbox('${escapeHTML(q.explanation_image_url)}', 'Ảnh giải thích câu ${idx + 1}')">
-                            <button type="button" class="btn btn-ghost btn-xs" onclick="AdminPanel.clearQImage(${idx}, 'explanation_image_url')">✕ Gỡ ảnh</button>
+                            <button type="button" class="btn btn-ghost btn-xs" onclick="AdminPanel.clearQImage(${idx}, 'explanation_image_url')">Gỡ ảnh</button>
                         ` : ''}
                     </div>
                 </div>
@@ -970,26 +1099,15 @@
         }).join('');
     }
 
-    function updateQField(idx, field, val) {
-        if (editingQuestions[idx]) editingQuestions[idx][field] = val;
-    }
-
-    function updateQOptionText(idx, oIdx, val) {
-        if (editingQuestions[idx]?.options?.[oIdx]) editingQuestions[idx].options[oIdx].text = val;
-    }
-
+    function updateQField(idx, field, val) { if (editingQuestions[idx]) editingQuestions[idx][field] = val; }
+    function updateQOptionText(idx, oIdx, val) { if (editingQuestions[idx]?.options?.[oIdx]) editingQuestions[idx].options[oIdx].text = val; }
     function toggleQOptionCorrect(idx, oIdx, checked) {
         const q = editingQuestions[idx];
         if (!q || !q.options) return;
-        if (q.question_type === 'truefalse') {
-            q.options[oIdx].isDung = checked;
-        } else if (q.question_type === 'single') {
-            q.options.forEach((o, i) => { o.isCorrect = i === oIdx; });
-        } else {
-            q.options[oIdx].isCorrect = checked;
-        }
+        if (q.question_type === 'truefalse') q.options[oIdx].isDung = checked;
+        else if (q.question_type === 'single') q.options.forEach((o, i) => { o.isCorrect = i === oIdx; });
+        else q.options[oIdx].isCorrect = checked;
     }
-
     function changeQType(idx, newType) {
         const q = editingQuestions[idx];
         if (!q) return;
@@ -1004,14 +1122,12 @@
         }
         renderQuestionsEditorList();
     }
-
     function moveQuestion(idx, dir) {
         const target = idx + dir;
         if (target < 0 || target >= editingQuestions.length) return;
         [editingQuestions[idx], editingQuestions[target]] = [editingQuestions[target], editingQuestions[idx]];
         renderQuestionsEditorList();
     }
-
     function removeQuestion(idx) {
         editingQuestions.splice(idx, 1);
         renderQuestionsEditorList();
@@ -1020,14 +1136,14 @@
     async function uploadQuestionImage(input, idx, field) {
         const file = input.files && input.files[0];
         if (!file) return;
-        window.showToast('⏳ Đang nén và tải ảnh lên...', 'info');
+        window.showToast('Đang nén và tải ảnh lên...', 'info');
         try {
             const res = await window.ImageCompressor.uploadCompressedImage(file, 'questions', { maxWidth: 1280, quality: 0.78 });
             editingQuestions[idx][field] = res.url;
             renderQuestionsEditorList();
-            window.showToast(`✅ Nén & tải ảnh thành công (${res.summary})`, 'success');
+            window.showToast(`Đã nén & tải ảnh (${res.summary})`, 'success');
         } catch (err) {
-            window.showToast('❌ ' + err.message, 'error');
+            window.showToast('Lỗi: ' + err.message, 'error');
         }
         input.value = '';
     }
@@ -1044,8 +1160,8 @@
             <div class="modal-overlay" id="admin-dynamic-modal">
                 <div class="modal-card modal-lg">
                     <div class="modal-header-row">
-                        <h3 class="modal-title">👁️ Xem trước hiển thị LaTeX & Ảnh (${editingQuestions.length} câu)</h3>
-                        <button class="modal-close-btn" onclick="AdminPanel.closeDynamicModal()">✕</button>
+                        <h3 class="modal-title">Xem trước LaTeX &amp; Hình ảnh (${editingQuestions.length} câu)</h3>
+                        <button class="modal-close-btn" onclick="AdminPanel.closeDynamicModal()">${Icons.x(15)}</button>
                     </div>
                     <div id="admin-latex-preview-body" style="max-height:70vh; overflow-y:auto;">
                         ${editingQuestions.map((q, i) => `
@@ -1079,7 +1195,7 @@
             type: 'quiz',
             title,
             description: document.getElementById('qz-desc').value.trim(),
-            icon: document.getElementById('qz-icon').value.trim() || '📝',
+            icon: '',
             sort_order: parseInt(document.getElementById('qz-sort').value, 10) || 1,
             is_published: true
         };
@@ -1101,7 +1217,7 @@
             });
             if (rpcErr) throw rpcErr;
 
-            window.showToast(`Đã lưu đề thi "${title}" (${editingQuestions.length} câu)!`, 'success');
+            window.showToast(`Đã lưu đề thi "${title}" (${editingQuestions.length} câu).`, 'success');
             closeLessonEditor();
         } catch (err) {
             window.showToast('Lỗi lưu đề thi: ' + err.message, 'error');
@@ -1114,7 +1230,7 @@
         editingTheoryLesson = null;
         editingQuestions = [];
         await loadCourseContentData(selectedCourse.id);
-        renderCourseContentManager();
+        renderActiveTab();
     }
 
     /* ========================================================
@@ -1131,8 +1247,14 @@
 
         body.innerHTML = `
             <div class="admin-toolbar">
-                <h2 class="admin-section-heading">Quản lý Học viên & Point (${filtered.length})</h2>
-                <input type="search" class="form-input" style="max-width:320px;" placeholder="🔍 Tìm theo email hoặc tên..." value="${escapeHTML(searchQuery)}" oninput="AdminPanel.renderUsersTab(this.value)">
+                <div>
+                    <h2 class="admin-section-heading">Học viên &amp; Point (${filtered.length})</h2>
+                    <p class="admin-cell-sub">Cộng/trừ Point (1.000 Point = 1.000 VNĐ) hoặc cấp quyền khóa học trực tiếp.</p>
+                </div>
+                <div class="search-box-wrap" style="max-width:320px;">
+                    <span class="search-icon">${Icons.search(15)}</span>
+                    <input type="search" class="search-input" style="padding-top:9px; padding-bottom:9px;" placeholder="Tìm theo email hoặc tên..." value="${escapeHTML(searchQuery)}" oninput="AdminPanel.renderUsersTab(this.value)">
+                </div>
             </div>
 
             <div class="admin-table-wrap">
@@ -1163,15 +1285,15 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <span class="pill-badge ${u.role === 'admin' ? 'pill-admin' : 'pill-school'}">
-                                            ${u.role === 'admin' ? '👑 Admin' : 'Học viên'}
+                                        <span class="badge ${u.role === 'admin' ? 'badge-primary' : 'badge-neutral'}">
+                                            ${u.role === 'admin' ? 'Admin' : 'Học viên'}
                                         </span>
                                     </td>
-                                    <td><strong class="points-amount">🪙 ${Number(u.points || 0).toLocaleString('vi-VN')} P</strong></td>
+                                    <td><strong class="points-amount">${formatPoints(u.points)}</strong></td>
                                     <td class="admin-cell-sub">${ownedSet.size} khóa học</td>
                                     <td style="text-align:right; white-space:nowrap;">
-                                        <button class="btn btn-primary btn-xs" onclick="AdminPanel.openPointModal('${u.id}')">💰 Cộng/Trừ Point</button>
-                                        <button class="btn btn-secondary btn-xs" onclick="AdminPanel.openUserCoursesModal('${u.id}')">📚 Gán khóa học</button>
+                                        <button class="btn btn-primary btn-xs" onclick="AdminPanel.openPointModal('${u.id}')">${Icons.wallet(13)} Nạp / Trừ Point</button>
+                                        <button class="btn btn-secondary btn-xs" onclick="AdminPanel.openUserCoursesModal('${u.id}')">${Icons.book(13)} Gán khóa học</button>
                                     </td>
                                 </tr>
                             `;
@@ -1190,26 +1312,27 @@
             <div class="modal-overlay" id="admin-dynamic-modal">
                 <div class="modal-card">
                     <div class="modal-header-row">
-                        <h3 class="modal-title">💰 Điều chỉnh Point</h3>
-                        <button class="modal-close-btn" onclick="AdminPanel.closeDynamicModal()">✕</button>
+                        <h3 class="modal-title">Điều chỉnh Point học viên</h3>
+                        <button class="modal-close-btn" onclick="AdminPanel.closeDynamicModal()">${Icons.x(15)}</button>
                     </div>
                     <p class="admin-cell-sub" style="margin-bottom:14px;">
-                        Tài khoản: <strong>${escapeHTML(u.email)}</strong> · Số dư hiện tại: <strong>🪙 ${u.points} P</strong>
+                        Tài khoản: <strong>${escapeHTML(u.email)}</strong> · Số dư hiện tại: <strong>${formatPoints(u.points)}</strong><br>
+                        Quy đổi: <strong>1.000 Point = 1.000 VNĐ</strong>
                     </p>
                     <form onsubmit="AdminPanel.submitPointAdjustment(event, '${u.id}')">
                         <div class="form-group">
-                            <label class="form-label">Chọn nhanh số Point</label>
+                            <label class="form-label">Chọn nhanh mệnh giá</label>
                             <div class="quick-pills">
-                                ${[10, 20, 50, 100, 200, 500, -50].map(v => `<button type="button" class="pill-opt" onclick="document.getElementById('pm-amount').value=${v}">${v > 0 ? '+' + v : v} P</button>`).join('')}
+                                ${[10000, 20000, 50000, 100000, 200000, -10000].map(v => `<button type="button" class="pill-opt" onclick="document.getElementById('pm-amount').value=${v}">${v > 0 ? '+' : ''}${v.toLocaleString('vi-VN')} P</button>`).join('')}
                             </div>
                         </div>
                         <div class="form-group">
-                            <label class="form-label">Số Point thay đổi (dương = cộng, âm = trừ) *</label>
-                            <input type="number" class="form-input" id="pm-amount" required value="50">
+                            <label class="form-label">Số Point thay đổi (dương = nạp, âm = trừ) *</label>
+                            <input type="number" class="form-input" id="pm-amount" required value="50000" step="1000">
                         </div>
                         <div class="form-group">
-                            <label class="form-label">Ghi chú / Lý do</label>
-                            <input type="text" class="form-input" id="pm-note" placeholder="Ví dụ: Nạp VietQR TPBank">
+                            <label class="form-label">Ghi chú giao dịch</label>
+                            <input type="text" class="form-input" id="pm-note" placeholder="Ví dụ: Nạp VietQR qua Zalo 0338490197">
                         </div>
                         <div class="modal-footer-row">
                             <button type="button" class="btn btn-secondary" onclick="AdminPanel.closeDynamicModal()">Hủy</button>
@@ -1239,13 +1362,12 @@
             });
             if (error) throw error;
             closeDynamicModal();
-            window.showToast(`Đã cập nhật Point thành công! Số dư mới: ${data.points} P`, 'success');
+            window.showToast(`Cập nhật thành công. Số dư mới: ${formatPoints(data.points)}`, 'success');
             await loadOverviewData();
             if (window.AppAuth.user && window.AppAuth.user.id === userId) {
                 await window.AppAuth.refreshProfile();
             }
-            renderKPIs();
-            renderUsersTab();
+            renderActiveTab();
         } catch (err) {
             window.showToast('Lỗi: ' + err.message, 'error');
             if (btn) btn.disabled = false;
@@ -1261,8 +1383,8 @@
             <div class="modal-overlay" id="admin-dynamic-modal">
                 <div class="modal-card modal-lg">
                     <div class="modal-header-row">
-                        <h3 class="modal-title">📚 Quản lý khóa học của học viên</h3>
-                        <button class="modal-close-btn" onclick="AdminPanel.closeDynamicModal()">✕</button>
+                        <h3 class="modal-title">Gán khóa học cho học viên</h3>
+                        <button class="modal-close-btn" onclick="AdminPanel.closeDynamicModal()">${Icons.x(15)}</button>
                     </div>
                     <p class="admin-cell-sub" style="margin-bottom:14px;">
                         Tài khoản: <strong>${escapeHTML(u.email)}</strong> (Thêm thủ công không trừ Point của học viên)
@@ -1273,12 +1395,12 @@
                             return `
                                 <div class="admin-grant-row">
                                     <div>
-                                        <strong>${escapeHTML(c.icon)} ${escapeHTML(c.title)}</strong>
-                                        <span class="pill-badge pill-school" style="margin-left:6px;">${escapeHTML(c.school)}</span>
-                                        <span class="pill-badge ${c.price_points > 0 ? 'pill-paid' : 'pill-free'}" style="margin-left:4px;">${c.price_points > 0 ? `🪙 ${c.price_points} P` : 'Miễn phí'}</span>
+                                        <strong>${escapeHTML(cleanLabel(c.title))}</strong>
+                                        <span class="badge badge-neutral" style="margin-left:6px;">${escapeHTML(c.school)}</span>
+                                        <span class="badge ${c.price_points > 0 ? 'badge-warning' : 'badge-success'}" style="margin-left:4px;">${c.price_points > 0 ? formatPoints(c.price_points) : 'Miễn phí'}</span>
                                     </div>
-                                    <button class="btn ${hasAccess ? 'btn-danger-outline' : 'btn-primary'} btn-xs" id="grant-btn-${c.id}" onclick="AdminPanel.toggleUserCourse('${u.id}', '${c.id}', ${hasAccess})">
-                                        ${hasAccess ? '✕ Gỡ khỏi khóa' : '+ Thêm vào khóa'}
+                                    <button class="btn ${hasAccess ? 'btn-danger-outline' : 'btn-primary'} btn-xs" onclick="AdminPanel.toggleUserCourse('${u.id}', '${c.id}', ${hasAccess})">
+                                        ${hasAccess ? 'Gỡ khỏi khóa' : 'Thêm vào khóa'}
                                     </button>
                                 </div>
                             `;
@@ -1293,11 +1415,8 @@
     async function toggleUserCourse(userId, courseId, currentlyHas) {
         const rpcName = currentlyHas ? 'admin_revoke_course' : 'admin_grant_course';
         const { error } = await window.sb.rpc(rpcName, { p_user_id: userId, p_course_id: courseId });
-        if (error) {
-            window.showToast('Lỗi: ' + error.message, 'error');
-            return;
-        }
-        window.showToast(currentlyHas ? 'Đã gỡ học viên khỏi khóa học.' : 'Đã thêm học viên vào khóa học!', 'success');
+        if (error) { window.showToast('Lỗi: ' + error.message, 'error'); return; }
+        window.showToast(currentlyHas ? 'Đã gỡ học viên khỏi khóa học.' : 'Đã thêm học viên vào khóa học.', 'success');
         await loadOverviewData();
         closeDynamicModal();
         openUserCoursesModal(userId);
@@ -1305,7 +1424,7 @@
     }
 
     /* ========================================================
-       TAB 3: POINT TRANSACTIONS LOG
+       TAB 3: TRANSACTIONS
     ======================================================== */
     function renderTransactionsTab() {
         const body = document.getElementById('admin-tab-body');
@@ -1313,8 +1432,10 @@
 
         body.innerHTML = `
             <div class="admin-toolbar">
-                <h2 class="admin-section-heading">Lịch sử giao dịch Point gần đây (${transactionsList.length})</h2>
-                <button class="btn btn-secondary btn-sm" onclick="AdminPanel.reloadAll()">🔄 Làm mới</button>
+                <div>
+                    <h2 class="admin-section-heading">Lịch sử giao dịch Point (${transactionsList.length})</h2>
+                    <p class="admin-cell-sub">Theo dõi toàn bộ giao dịch nạp Point, trừ Point và mở khóa khóa học.</p>
+                </div>
             </div>
             <div class="admin-table-wrap">
                 <table class="admin-table">
@@ -1331,14 +1452,14 @@
                     <tbody>
                         ${transactionsList.length === 0 ? `<tr><td colspan="6" style="text-align:center; padding:28px; color:var(--text-muted);">Chưa có giao dịch Point nào.</td></tr>` : transactionsList.map(tx => {
                             const dt = new Date(tx.created_at).toLocaleString('vi-VN');
-                            const typeLabel = tx.type === 'admin_add' ? 'Cộng Point' : tx.type === 'admin_deduct' ? 'Trừ Point' : 'Mua khóa học';
+                            const typeLabel = tx.type === 'admin_add' ? 'Nạp Point' : tx.type === 'admin_deduct' ? 'Trừ Point' : 'Mua khóa học';
                             return `
                                 <tr>
                                     <td class="admin-cell-sub">${dt}</td>
                                     <td>${escapeHTML(tx.profiles?.email || tx.user_id)}</td>
-                                    <td><span class="pill-badge ${tx.amount > 0 ? 'pill-free' : 'pill-paid'}">${typeLabel}</span></td>
-                                    <td><strong style="color:${tx.amount > 0 ? 'var(--success)' : 'var(--danger)'}">${tx.amount > 0 ? '+' : ''}${tx.amount} P</strong></td>
-                                    <td>🪙 ${tx.balance_after} P</td>
+                                    <td><span class="badge ${tx.amount > 0 ? 'badge-success' : 'badge-warning'}">${typeLabel}</span></td>
+                                    <td><strong style="color:${tx.amount > 0 ? 'var(--success)' : 'var(--danger)'}; font-variant-numeric:tabular-nums;">${tx.amount > 0 ? '+' : ''}${Number(tx.amount).toLocaleString('vi-VN')} P</strong></td>
+                                    <td style="font-variant-numeric:tabular-nums;">${formatPoints(tx.balance_after)}</td>
                                     <td class="admin-cell-sub">${escapeHTML(tx.note || tx.courses?.title || '')}</td>
                                 </tr>
                             `;
@@ -1351,8 +1472,8 @@
 
     async function reloadAll() {
         await loadOverviewData();
-        renderKPIs();
         renderActiveTab();
+        window.showToast('Đã làm mới dữ liệu.', 'info');
     }
 
     function closeDynamicModal() {
@@ -1362,7 +1483,9 @@
 
     window.AdminPanel = {
         renderAdminView,
+        toggleSidebar,
         switchTab,
+        activeTabCoursesAndOpen,
         openCourseModal,
         handleCoverUpload,
         saveCourseForm,
