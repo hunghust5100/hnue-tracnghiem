@@ -1,0 +1,18 @@
+User-agent: *
+Allow: /
+
+# Disallow internal scripts, database files, raw dumps & prompt notes
+Disallow: /hnue-tracnghiem/scripts/
+Disallow: /hnue-tracnghiem/supabase/
+Disallow: /hnue-tracnghiem/prompt.txt
+Disallow: /hnue-tracnghiem/quizzes.json
+Disallow: /hnue-tracnghiem/tracnghiem.md
+Disallow: /hnue-tracnghiem/js/quizzes-data.js
+Disallow: /scripts/
+Disallow: /supabase/
+Disallow: /prompt.txt
+Disallow: /quizzes.json
+Disallow: /tracnghiem.md
+Disallow: /js/quizzes-data.js
+
+Sitemap: https://hunghust5100.github.io/hnue-tracnghiem/sitemap.xml

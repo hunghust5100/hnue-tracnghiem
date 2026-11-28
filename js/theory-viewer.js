@@ -36,6 +36,7 @@
             }
 
             const course = lesson.courses;
+            window.AppSEO && window.AppSEO.setTheory(lesson, course);
             const { data: outline } = await window.sb.rpc('get_course_outline', { p_course_id: lesson.course_id });
             const items = Array.isArray(outline) ? outline : [];
             const currentIdx = items.findIndex(item => item.id === lesson.id);

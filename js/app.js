@@ -297,6 +297,7 @@
                 await window.QuizEngine.loadAndStartLessonQuiz(segments[1], mode);
             } else if (segments[0] === 'admin') {
                 showViewOnly('admin');
+                window.AppSEO && window.AppSEO.setAdmin();
                 await window.AdminPanel.renderAdminView();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             } else {
@@ -406,6 +407,7 @@
             `;
 
             renderCourseCardsGrid();
+            window.AppSEO && window.AppSEO.setHome(courses);
         } catch (err) {
             console.error(err);
             view.innerHTML = `
@@ -541,6 +543,7 @@
             }
 
             currentCourseDetail = course;
+            window.AppSEO && window.AppSEO.setCourse(course);
             const titleClean = cleanLabel(course.title);
             const mono = courseMonogram(titleClean, course.slug);
             const accent = course.accent_color || '#1d4ed8';
@@ -810,6 +813,7 @@
     async function renderSupportView() {
         const view = document.getElementById('view-support');
         if (!view) return;
+        window.AppSEO && window.AppSEO.setSupport();
 
         const bank = window.APP_CONFIG.BANK_INFO;
         const zalo = window.APP_CONFIG.ZALO_PHONE;
@@ -894,7 +898,7 @@
                     </div>
 
                     <div class="support-qr-card">
-                        <img src="vietqr-tpbank.png" alt="VietQR TPBank Nguyễn Khánh Hưng">
+                        <img src="vietqr-tpbank.png" alt="VietQR TPBank Nguyễn Khánh Hưng" width="210" height="210" loading="lazy" decoding="async">
                         <div style="font-weight:800; font-size:0.95rem;">Quét VietQR TPBank</div>
                         <div class="admin-cell-sub">NGUYỄN KHÁNH HƯNG · 52403022005</div>
                     </div>

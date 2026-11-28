@@ -1,0 +1,30 @@
+{
+  "name": "Làm Chủ Một Đêm — Ôn thi Trắc nghiệm & Khóa học trực tuyến",
+  "short_name": "Làm Chủ Một Đêm",
+  "description": "Hệ thống ôn thi trắc nghiệm, thi thử tính giờ và bài đọc học thuật dành cho sinh viên HNUE & HUST.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

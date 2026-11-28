@@ -178,6 +178,10 @@ button, .btn, .option-item, .lesson-item-card, .sbr-chip, .filter-pill, .pill-op
     font-size: 0.88rem;
     font-weight: 600;
     color: var(--text-muted);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
     transition: background 0.15s, color 0.15s;
 }
 

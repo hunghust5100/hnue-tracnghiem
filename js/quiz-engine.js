@@ -433,12 +433,14 @@
         const backHref = currentCourse ? `#/course/${escapeHTML(currentCourse.slug)}` : '#/';
         const backLabel = currentCourse ? cleanLabel(currentCourse.title) : 'Trang chủ';
 
+        window.AppSEO && window.AppSEO.setQuiz(currentQuizTitle, currentCourse);
+
         view.innerHTML = `
             <div class="quiz-top-bar">
                 <div class="quiz-top-left">
                     <a href="${backHref}" class="btn btn-ghost btn-sm" onclick="QuizEngine.cleanup()">${Icons.arrowLeft(15)} ${escapeHTML(backLabel)}</a>
                     <span class="top-bar-divider"></span>
-                    <div class="quiz-top-title" id="current-quiz-name">${escapeHTML(currentQuizTitle)}</div>
+                    <h1 class="quiz-top-title" id="current-quiz-name">${escapeHTML(currentQuizTitle)}</h1>
                 </div>
                 <div class="quiz-top-right">
                     <span class="badge badge-neutral">${currentQuizMode === 'instant' ? 'Phản hồi tức thì' : 'Nộp bài mới xem'}</span>
