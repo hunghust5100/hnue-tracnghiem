@@ -18,6 +18,59 @@
     let editingQuestions = [];
     let editingTheoryLesson = null;
 
+    let adminSchoolFilter = 'ALL';
+    let adminCourseSearch = '';
+    let cloneSlugTouched = false;
+    let cloneSourceCourse = null;
+
+    const COMMON_SCHOOLS = ['HNUE', 'HUST', 'NEU', 'VNU', 'FTU', 'PTIT', 'TMU', 'UEH', 'UIT'];
+
+    function normalizeSchoolName(val) {
+        return String(val || '').trim().toUpperCase() || 'KHÁC';
+    }
+
+    function getSchoolGroups(list = coursesList) {
+        const map = new Map();
+        (list || []).forEach(c => {
+            const sch = normalizeSchoolName(c.school);
+            if (!map.has(sch)) {
+                map.set(sch, { school: sch, courses: [], quizCount: 0, theoryCount: 0, totalQuestions: 0 });
+            }
+            const g = map.get(sch);
+            g.courses.push(c);
+            g.quizCount += Number(c.quiz_count || 0);
+            g.theoryCount += Number(c.theory_count || 0);
+            g.totalQuestions += Number(c.total_questions || 0);
+        });
+        return Array.from(map.values()).sort((a, b) => a.school.localeCompare(b.school, 'vi'));
+    }
+
+    function getSuggestedSchools() {
+        const existing = getSchoolGroups().map(g => g.school);
+        return Array.from(new Set([...existing, ...COMMON_SCHOOLS]));
+    }
+
+    function buildUniqueCloneSlug(sourceCourse, targetSchool, customTitle = null) {
+        const existingSlugs = new Set((coursesList || []).map(c => String(c.slug || '').toLowerCase()));
+        const srcSchoolSlug = slugifyVN(sourceCourse?.school || '');
+        const dstSchoolSlug = slugifyVN(targetSchool || '');
+
+        let base = customTitle ? slugifyVN(customTitle) : String(sourceCourse?.slug || slugifyVN(sourceCourse?.title || 'khoa-hoc'));
+        if (srcSchoolSlug && base.endsWith(`-${srcSchoolSlug}`)) {
+            base = base.slice(0, -(srcSchoolSlug.length + 1));
+        }
+        let candidate = dstSchoolSlug && !base.endsWith(`-${dstSchoolSlug}`)
+            ? `${base}-${dstSchoolSlug}`
+            : base;
+
+        if (!candidate) candidate = 'khoa-hoc-ban-sao';
+        if (!existingSlugs.has(candidate)) return candidate;
+
+        let n = 2;
+        while (existingSlugs.has(`${candidate}-${n}`)) n++;
+        return `${candidate}-${n}`;
+    }
+
     async function renderAdminView() {
         const container = document.getElementById('view-admin');
         if (!container) return;
@@ -212,6 +265,7 @@
         const body = document.getElementById('admin-tab-body');
         if (!body) return;
 
+        const schoolGroups = getSchoolGroups();
         const totalLessons = coursesList.reduce((acc, c) => acc + Number(c.quiz_count || 0) + Number(c.theory_count || 0), 0);
         const totalQuestions = coursesList.reduce((acc, c) => acc + Number(c.total_questions || 0), 0);
         const totalPoints = usersList.reduce((acc, u) => acc + Number(u.points || 0), 0);
@@ -221,7 +275,7 @@
                 <div class="admin-kpi-card">
                     <span class="kpi-label">Tổng khóa học</span>
                     <strong class="kpi-value">${coursesList.length}</strong>
-                    <span class="kpi-sub">${coursesList.filter(c => c.price_points === 0).length} miễn phí · ${coursesList.filter(c => c.price_points > 0).length} có phí</span>
+                    <span class="kpi-sub">${schoolGroups.length} trường · ${coursesList.filter(c => c.price_points === 0).length} miễn phí · ${coursesList.filter(c => c.price_points > 0).length} có phí</span>
                 </div>
                 <div class="admin-kpi-card">
                     <span class="kpi-label">Học liệu &amp; Câu hỏi</span>
@@ -239,6 +293,21 @@
                     <span class="kpi-sub">Tương đương ${totalPoints.toLocaleString('vi-VN')} VNĐ</span>
                 </div>
             </div>
+
+            ${schoolGroups.length ? `
+                <div class="admin-school-overview-grid">
+                    ${schoolGroups.map(g => `
+                        <button type="button" class="admin-school-stat-card" onclick="AdminPanel.openSchoolCourses('${escapeHTML(g.school)}')">
+                            <div class="admin-school-stat-top">
+                                <span class="admin-school-badge">${escapeHTML(g.school)}</span>
+                                <span class="admin-cell-sub">${g.courses.length} khóa học</span>
+                            </div>
+                            <div class="admin-cell-title">${g.totalQuestions.toLocaleString('vi-VN')} câu hỏi</div>
+                            <div class="admin-cell-sub">${g.quizCount} bộ đề · ${g.theoryCount} bài đọc</div>
+                        </button>
+                    `).join('')}
+                </div>
+            ` : ''}
 
             <div class="admin-overview-grid">
                 <div class="admin-panel-card">
@@ -289,6 +358,11 @@
         `;
     }
 
+    function openSchoolCourses(school) {
+        adminSchoolFilter = normalizeSchoolName(school);
+        switchTab('courses');
+    }
+
     function activeTabCoursesAndOpen(courseId) {
         activeTab = 'courses';
         document.querySelectorAll('.admin-sb-item[data-tab]').forEach(btn => {
@@ -298,77 +372,159 @@
     }
 
     /* ========================================================
-       TAB 1: COURSES LIST
+       TAB 1: COURSES LIST (GROUPED BY UNIVERSITY + CLONE)
     ======================================================== */
+    function setAdminSchoolFilter(school) {
+        adminSchoolFilter = school;
+        renderCoursesTab();
+    }
+
+    function setAdminCourseSearch(val) {
+        adminCourseSearch = val;
+        renderCoursesGroupsContainer();
+    }
+
+    function renderCoursesTableRows(list) {
+        return list.map(c => `
+            <tr>
+                <td>
+                    <div class="admin-course-cell">
+                        ${c.cover_image_url
+                            ? `<img src="${escapeHTML(c.cover_image_url)}" class="admin-course-thumb" alt="">`
+                            : `<span class="acr-mono" style="background:${escapeHTML(c.accent_color || '#1d4ed8')}14; color:${escapeHTML(c.accent_color || '#1d4ed8')}">${escapeHTML(courseMonogram(c.title, c.slug))}</span>`}
+                        <div>
+                            <div class="admin-cell-title">${escapeHTML(cleanLabel(c.title))}</div>
+                            <div class="admin-cell-sub">/${escapeHTML(c.slug)}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    ${c.price_points > 0
+                        ? `<div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+                               <span class="badge badge-warning">${formatPoints(c.price_points)}</span>
+                               ${Number(c.free_trial_limit || 0) > 0 ? `<span class="badge badge-primary">Học thử: ${c.free_trial_limit} lượt</span>` : '<span class="admin-cell-sub">Không học thử</span>'}
+                           </div>`
+                        : `<span class="badge badge-success">Miễn phí</span>`}
+                </td>
+                <td class="admin-cell-sub">
+                    ${c.section_count} phần · ${c.quiz_count} đề (${Number(c.total_questions).toLocaleString('vi-VN')} câu) · ${c.theory_count} bài đọc
+                </td>
+                <td>
+                    <span class="status-dot ${c.is_published ? 'published' : 'draft'}">
+                        ${c.is_published ? 'Công khai' : 'Đang ẩn'}
+                    </span>
+                </td>
+                <td style="text-align:right; white-space:nowrap;">
+                    <button class="btn btn-primary btn-xs" onclick="AdminPanel.openCourseContent('${c.id}')">${Icons.folder(13)} Nội dung</button>
+                    <button class="btn btn-secondary btn-xs" title="Sao chép khóa học sang trường này hoặc trường khác" onclick="AdminPanel.openCloneCourseModal('${c.id}')">${Icons.copy(13)} Sao chép</button>
+                    <button class="btn btn-secondary btn-xs" onclick="AdminPanel.openCourseModal('${c.id}')">${Icons.edit(13)} Sửa</button>
+                    <button class="btn btn-danger-outline btn-xs" title="Xóa khóa học" onclick="AdminPanel.deleteCourse('${c.id}', '${escapeHTML(cleanLabel(c.title)).replace(/'/g, "\\'")}')">${Icons.trash(13)}</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function renderCoursesGroupsContainer() {
+        const host = document.getElementById('admin-courses-groups-host');
+        if (!host) return;
+
+        const q = adminCourseSearch.trim().toLowerCase();
+        const filtered = coursesList.filter(c => {
+            if (adminSchoolFilter !== 'ALL' && normalizeSchoolName(c.school) !== adminSchoolFilter) return false;
+            if (q) {
+                const hay = `${c.title} ${c.slug} ${c.school} ${c.description || ''}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+
+        if (!filtered.length) {
+            host.innerHTML = `
+                <div class="empty-card">
+                    <div class="empty-icon-box">${Icons.search(22)}</div>
+                    <h3>Không tìm thấy khóa học nào</h3>
+                    <p>Thử đổi từ khóa tìm kiếm hoặc tạo khóa học mới cho trường này.</p>
+                    <button class="btn btn-primary btn-sm" onclick="AdminPanel.openCourseModal(null, '${adminSchoolFilter !== 'ALL' ? escapeHTML(adminSchoolFilter) : ''}')">${Icons.plus(14)} Tạo khóa học</button>
+                </div>
+            `;
+            return;
+        }
+
+        const groups = getSchoolGroups(filtered);
+        host.innerHTML = groups.map(g => `
+            <div class="admin-school-group">
+                <div class="admin-school-group-head">
+                    <div class="admin-school-group-left">
+                        <span class="admin-school-badge">${escapeHTML(g.school)}</span>
+                        <span class="admin-school-meta">
+                            ${g.courses.length} khóa học · ${g.quizCount} bộ đề · ${g.totalQuestions.toLocaleString('vi-VN')} câu hỏi${g.theoryCount > 0 ? ` · ${g.theoryCount} bài đọc` : ''}
+                        </span>
+                    </div>
+                    <button class="btn btn-secondary btn-xs" onclick="AdminPanel.openCourseModal(null, '${escapeHTML(g.school)}')">
+                        ${Icons.plus(13)} Thêm khóa ${escapeHTML(g.school)}
+                    </button>
+                </div>
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Khóa học</th>
+                                <th>Giá (Point)</th>
+                                <th>Nội dung</th>
+                                <th>Trạng thái</th>
+                                <th style="text-align:right;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${renderCoursesTableRows(g.courses)}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `).join('');
+    }
+
     function renderCoursesTab() {
         const body = document.getElementById('admin-tab-body');
         if (!body) return;
 
+        const allGroups = getSchoolGroups();
+        if (adminSchoolFilter !== 'ALL' && !allGroups.some(g => g.school === adminSchoolFilter)) {
+            adminSchoolFilter = 'ALL';
+        }
+        const defaultNewSchool = adminSchoolFilter !== 'ALL' ? adminSchoolFilter : '';
+
         body.innerHTML = `
             <div class="admin-toolbar">
-                <h2 class="admin-section-heading">Khóa học (${coursesList.length})</h2>
-                <button class="btn btn-primary btn-sm" onclick="AdminPanel.openCourseModal()">${Icons.plus(15)} Tạo khóa học</button>
+                <h2 class="admin-section-heading">Khóa học theo trường (${coursesList.length})</h2>
+                <div class="admin-toolbar-right">
+                    <input type="search" class="form-input" style="width:240px;" placeholder="Tìm tên khóa, slug, trường..." value="${escapeHTML(adminCourseSearch)}" oninput="AdminPanel.setAdminCourseSearch(this.value)">
+                    <button class="btn btn-primary btn-sm" onclick="AdminPanel.openCourseModal(null, '${escapeHTML(defaultNewSchool)}')">${Icons.plus(15)} Tạo khóa học</button>
+                </div>
             </div>
 
-            <div class="admin-table-wrap">
-                <table class="admin-table">
-                    <thead>
-                        <tr>
-                            <th>Khóa học</th>
-                            <th>Trường</th>
-                            <th>Giá (Point)</th>
-                            <th>Nội dung</th>
-                            <th>Trạng thái</th>
-                            <th style="text-align:right;">Thao tác</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${coursesList.map(c => `
-                            <tr>
-                                <td>
-                                    <div class="admin-course-cell">
-                                        ${c.cover_image_url
-                                            ? `<img src="${escapeHTML(c.cover_image_url)}" class="admin-course-thumb" alt="">`
-                                            : `<span class="acr-mono" style="background:${escapeHTML(c.accent_color || '#1d4ed8')}14; color:${escapeHTML(c.accent_color || '#1d4ed8')}">${escapeHTML(courseMonogram(c.title, c.slug))}</span>`}
-                                        <div>
-                                            <div class="admin-cell-title">${escapeHTML(cleanLabel(c.title))}</div>
-                                            <div class="admin-cell-sub">/${escapeHTML(c.slug)}</div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td><span class="badge badge-neutral">${escapeHTML(c.school)}</span></td>
-                                <td>
-                                    ${c.price_points > 0
-                                        ? `<div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
-                                               <span class="badge badge-warning">${formatPoints(c.price_points)}</span>
-                                               ${Number(c.free_trial_limit || 0) > 0 ? `<span class="badge badge-primary">Học thử: ${c.free_trial_limit} lượt</span>` : '<span class="admin-cell-sub">Không học thử</span>'}
-                                           </div>`
-                                        : `<span class="badge badge-success">Miễn phí</span>`}
-                                </td>
-                                <td class="admin-cell-sub">
-                                    ${c.section_count} phần · ${c.quiz_count} đề (${Number(c.total_questions).toLocaleString('vi-VN')} câu) · ${c.theory_count} bài đọc
-                                </td>
-                                <td>
-                                    <span class="status-dot ${c.is_published ? 'published' : 'draft'}">
-                                        ${c.is_published ? 'Công khai' : 'Đang ẩn'}
-                                    </span>
-                                </td>
-                                <td style="text-align:right; white-space:nowrap;">
-                                    <button class="btn btn-primary btn-xs" onclick="AdminPanel.openCourseContent('${c.id}')">${Icons.folder(13)} Nội dung</button>
-                                    <button class="btn btn-secondary btn-xs" onclick="AdminPanel.openCourseModal('${c.id}')">${Icons.edit(13)} Sửa</button>
-                                    <button class="btn btn-danger-outline btn-xs" title="Xóa khóa học" onclick="AdminPanel.deleteCourse('${c.id}', '${escapeHTML(cleanLabel(c.title)).replace(/'/g, "\\'")}')">${Icons.trash(13)}</button>
-                                </td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
+            <div class="admin-school-tabs">
+                <button type="button" class="admin-school-tab ${adminSchoolFilter === 'ALL' ? 'active' : ''}" onclick="AdminPanel.setAdminSchoolFilter('ALL')">
+                    Tất cả trường <span class="tab-cnt">${coursesList.length}</span>
+                </button>
+                ${allGroups.map(g => `
+                    <button type="button" class="admin-school-tab ${adminSchoolFilter === g.school ? 'active' : ''}" onclick="AdminPanel.setAdminSchoolFilter('${escapeHTML(g.school)}')">
+                        ${escapeHTML(g.school)} <span class="tab-cnt">${g.courses.length}</span>
+                    </button>
+                `).join('')}
             </div>
+
+            <div id="admin-courses-groups-host"></div>
         `;
+
+        renderCoursesGroupsContainer();
     }
 
-    function openCourseModal(courseId = null) {
+    function openCourseModal(courseId = null, defaultSchool = null) {
         const course = courseId ? coursesList.find(c => c.id === courseId) : null;
         const isEdit = Boolean(course);
+        const suggestedSchools = getSuggestedSchools();
+        const initialSchool = course?.school || defaultSchool || 'HNUE';
 
         const modalHtml = `
             <div class="modal-overlay" id="admin-dynamic-modal">
@@ -381,7 +537,7 @@
                         <div class="form-grid-2">
                             <div class="form-group">
                                 <label class="form-label">Tên khóa học *</label>
-                                <input type="text" class="form-input" id="cf-title" required value="${escapeHTML(cleanLabel(course?.title || ''))}" placeholder="Ví dụ: Thống kê Xã hội học" oninput="${isEdit ? '' : "document.getElementById('cf-slug').value = slugifyVN(this.value)"}">
+                                <input type="text" class="form-input" id="cf-title" required value="${escapeHTML(cleanLabel(course?.title || ''))}" placeholder="Ví dụ: Thống kê Xã hội học" oninput="${isEdit ? '' : "AdminPanel.autoFillCourseSlug()"}">
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Đường dẫn (slug) *</label>
@@ -392,10 +548,15 @@
                         <div class="form-grid-3">
                             <div class="form-group">
                                 <label class="form-label">Trường đại học *</label>
-                                <input type="text" class="form-input" id="cf-school" list="schools-datalist" required value="${escapeHTML(course?.school || 'HNUE')}" placeholder="HNUE, HUST...">
+                                <input type="text" class="form-input" id="cf-school" list="schools-datalist" required value="${escapeHTML(initialSchool)}" placeholder="Nhập hoặc chọn trường..." oninput="${isEdit ? '' : "AdminPanel.autoFillCourseSlug()"}">
                                 <datalist id="schools-datalist">
-                                    <option value="HNUE"><option value="HUST"><option value="NEU"><option value="VNU"><option value="Khác">
+                                    ${suggestedSchools.map(s => `<option value="${escapeHTML(s)}">`).join('')}
                                 </datalist>
+                                <div class="school-quick-pills">
+                                    ${suggestedSchools.slice(0, 6).map(s => `
+                                        <button type="button" class="school-quick-pill ${normalizeSchoolName(initialSchool) === s ? 'active' : ''}" onclick="document.getElementById('cf-school').value='${escapeHTML(s)}'; ${isEdit ? '' : 'AdminPanel.autoFillCourseSlug();'}">${escapeHTML(s)}</button>
+                                    `).join('')}
+                                </div>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Giá Point (0 = Miễn phí · 1.000 P = 1.000đ)</label>
@@ -451,6 +612,351 @@
             </div>
         `;
         document.body.insertAdjacentHTML('beforeend', modalHtml);
+    }
+
+    function autoFillCourseSlug() {
+        const titleVal = (document.getElementById('cf-title')?.value || '').trim();
+        const schoolVal = (document.getElementById('cf-school')?.value || '').trim();
+        const slugEl = document.getElementById('cf-slug');
+        if (!slugEl || !titleVal) return;
+        const base = slugifyVN(titleVal);
+        const sch = slugifyVN(schoolVal);
+        slugEl.value = sch && !base.endsWith(`-${sch}`) ? `${base}-${sch}` : base;
+    }
+
+    /* ========================================================
+       CLONE COURSE MODAL (SAME OR DIFFERENT UNIVERSITY)
+    ======================================================== */
+    function openCloneCourseModal(courseId) {
+        const src = coursesList.find(c => c.id === courseId);
+        if (!src) return;
+        cloneSourceCourse = src;
+        cloneSlugTouched = false;
+
+        const suggestedSchools = getSuggestedSchools();
+        const srcSchool = normalizeSchoolName(src.school);
+        const defaultTargetSchool = suggestedSchools.find(s => s !== srcSchool) || srcSchool;
+        const defaultSlug = buildUniqueCloneSlug(src, defaultTargetSchool);
+        const srcTitleClean = cleanLabel(src.title);
+
+        const modalHtml = `
+            <div class="modal-overlay" id="admin-dynamic-modal">
+                <div class="modal-card modal-lg">
+                    <div class="modal-header-row">
+                        <h3 class="modal-title">${Icons.copy(17)} Sao chép khóa học</h3>
+                        <button class="modal-close-btn" onclick="AdminPanel.closeDynamicModal()">${Icons.x(15)}</button>
+                    </div>
+
+                    <div class="clone-source-banner">
+                        <div class="clone-source-title">Khóa gốc: ${escapeHTML(srcTitleClean)} (${escapeHTML(srcSchool)})</div>
+                        <div class="clone-source-meta">
+                            Sẽ sao chép độc lập toàn bộ <strong>${src.section_count} phần</strong>, <strong>${Number(src.quiz_count) + Number(src.theory_count)} bài học</strong> và <strong>${Number(src.total_questions).toLocaleString('vi-VN')} câu hỏi</strong>. Chỉnh sửa ở khóa mới hoàn toàn tách biệt với khóa gốc.
+                        </div>
+                    </div>
+
+                    <form id="admin-clone-form" onsubmit="AdminPanel.submitCloneCourse(event, '${src.id}')">
+                        <div class="form-group">
+                            <label class="form-label">Trường đại học đích * (chọn nhanh hoặc gõ tên trường mới)</label>
+                            <input type="text" class="form-input" id="cl-school" list="clone-schools-datalist" required value="${escapeHTML(defaultTargetSchool)}" placeholder="Ví dụ: HUST, NEU, VNU, HNUE..." oninput="AdminPanel.onCloneMetaChange()">
+                            <datalist id="clone-schools-datalist">
+                                ${suggestedSchools.map(s => `<option value="${escapeHTML(s)}">`).join('')}
+                            </datalist>
+                            <div class="school-quick-pills" id="clone-school-pills">
+                                ${suggestedSchools.map(s => `
+                                    <button type="button" class="school-quick-pill ${defaultTargetSchool === s ? 'active' : ''}" data-school="${escapeHTML(s)}" onclick="AdminPanel.selectCloneSchool('${escapeHTML(s)}')">${escapeHTML(s)}</button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="form-label">Tên khóa học mới *</label>
+                                <input type="text" class="form-input" id="cl-title" required value="${escapeHTML(srcTitleClean)}" oninput="AdminPanel.onCloneMetaChange()">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Đường dẫn (slug) mới *</label>
+                                <input type="text" class="form-input" id="cl-slug" required value="${escapeHTML(defaultSlug)}" oninput="AdminPanel.markCloneSlugTouched()">
+                            </div>
+                        </div>
+
+                        <div class="form-grid-3">
+                            <div class="form-group">
+                                <label class="form-label">Giá Point (0 = Miễn phí)</label>
+                                <input type="number" class="form-input" id="cl-price" min="0" step="1000" required value="${Number(src.price_points || 0)}">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Số lượt học thử</label>
+                                <input type="number" class="form-input" id="cl-trial" min="0" max="100" required value="${Number(src.free_trial_limit || 0)}">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Trạng thái sau khi chép</label>
+                                <label class="checkbox-inline" style="margin-top:10px;">
+                                    <input type="checkbox" id="cl-published" ${src.is_published ? 'checked' : ''}>
+                                    <span>Công khai ngay</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Mô tả khóa học mới</label>
+                            <textarea class="form-textarea" id="cl-desc" rows="2">${escapeHTML(src.description || '')}</textarea>
+                        </div>
+
+                        <div class="modal-footer-row">
+                            <button type="button" class="btn btn-secondary" onclick="AdminPanel.closeDynamicModal()">Hủy</button>
+                            <button type="submit" class="btn btn-primary" id="cl-submit-btn">${Icons.copy(14)} Tiến hành sao chép</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+    }
+
+    function markCloneSlugTouched() {
+        cloneSlugTouched = true;
+    }
+
+    function selectCloneSchool(school) {
+        const input = document.getElementById('cl-school');
+        if (input) input.value = school;
+        document.querySelectorAll('#clone-school-pills .school-quick-pill').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.school === school);
+        });
+        onCloneMetaChange();
+    }
+
+    function onCloneMetaChange() {
+        if (!cloneSourceCourse) return;
+        const schoolVal = normalizeSchoolName(document.getElementById('cl-school')?.value || '');
+        document.querySelectorAll('#clone-school-pills .school-quick-pill').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.school === schoolVal);
+        });
+        if (!cloneSlugTouched) {
+            const titleVal = (document.getElementById('cl-title')?.value || '').trim();
+            const slugEl = document.getElementById('cl-slug');
+            if (slugEl) {
+                const useTitle = titleVal && titleVal !== cleanLabel(cloneSourceCourse.title) ? titleVal : null;
+                slugEl.value = buildUniqueCloneSlug(cloneSourceCourse, schoolVal, useTitle);
+            }
+        }
+    }
+
+    async function cloneCourseClientFallback(src, opts, onProgress) {
+        const nextSort = coursesList.reduce((m, c) => Math.max(m, Number(c.sort_order || 0)), 0) + 1;
+        onProgress && onProgress('Đang tạo khóa học mới...');
+
+        const { data: newCourse, error: cErr } = await window.sb
+            .from('courses')
+            .insert({
+                slug: opts.slug,
+                title: opts.title,
+                school: opts.school,
+                description: opts.description,
+                icon: src.icon || '',
+                cover_image_url: src.cover_image_url || null,
+                accent_color: src.accent_color || '#1d4ed8',
+                price_points: opts.price_points,
+                free_trial_limit: opts.free_trial_limit,
+                is_published: opts.is_published,
+                sort_order: nextSort
+            })
+            .select('*')
+            .single();
+
+        if (cErr) throw cErr;
+
+        try {
+            const [secRes, lesRes] = await Promise.all([
+                window.sb.from('course_sections').select('*').eq('course_id', src.id).order('sort_order', { ascending: true }),
+                window.sb.from('lessons').select('*').eq('course_id', src.id).order('sort_order', { ascending: true })
+            ]);
+            if (secRes.error) throw secRes.error;
+            if (lesRes.error) throw lesRes.error;
+
+            const srcSections = secRes.data || [];
+            const srcLessons = lesRes.data || [];
+            const secMap = new Map();
+
+            if (srcSections.length > 0) {
+                onProgress && onProgress(`Đang sao chép ${srcSections.length} phần...`);
+                const secPayload = srcSections.map(s => ({
+                    course_id: newCourse.id,
+                    title: s.title,
+                    description: s.description || '',
+                    sort_order: s.sort_order
+                }));
+                const { data: insertedSecs, error: sErr } = await window.sb
+                    .from('course_sections')
+                    .insert(secPayload)
+                    .select('id');
+                if (sErr) throw sErr;
+                srcSections.forEach((s, i) => {
+                    if (insertedSecs[i]) secMap.set(s.id, insertedSecs[i].id);
+                });
+            }
+
+            let questionsCopied = 0;
+            for (let i = 0; i < srcLessons.length; i++) {
+                const l = srcLessons[i];
+                onProgress && onProgress(`Đang sao chép bài ${i + 1}/${srcLessons.length}...`);
+
+                const { data: newLes, error: lErr } = await window.sb
+                    .from('lessons')
+                    .insert({
+                        course_id: newCourse.id,
+                        section_id: l.section_id ? (secMap.get(l.section_id) || null) : null,
+                        type: l.type,
+                        title: l.title,
+                        description: l.description || '',
+                        icon: l.icon || '',
+                        theory_content: l.theory_content || '',
+                        question_count: 0,
+                        sort_order: l.sort_order,
+                        is_published: l.is_published
+                    })
+                    .select('id')
+                    .single();
+                if (lErr) throw lErr;
+
+                if (l.type === 'quiz') {
+                    // Fetch all questions for this lesson (handle >1000 cleanly)
+                    let qRows = [];
+                    let from = 0;
+                    const PAGE = 1000;
+                    while (true) {
+                        const { data: batch, error: qErr } = await window.sb
+                            .from('questions')
+                            .select('*')
+                            .eq('lesson_id', l.id)
+                            .order('sort_order', { ascending: true })
+                            .range(from, from + PAGE - 1);
+                        if (qErr) throw qErr;
+                        if (!batch || batch.length === 0) break;
+                        qRows = qRows.concat(batch);
+                        if (batch.length < PAGE) break;
+                        from += PAGE;
+                    }
+
+                    const CHUNK = 100;
+                    for (let cIdx = 0; cIdx < qRows.length; cIdx += CHUNK) {
+                        const slice = qRows.slice(cIdx, cIdx + CHUNK).map(q => ({
+                            lesson_id: newLes.id,
+                            sort_order: q.sort_order,
+                            question_type: q.question_type,
+                            question_text: q.question_text,
+                            image_url: q.image_url || null,
+                            options: q.options || [],
+                            fill_answer: q.fill_answer || '',
+                            explanation: q.explanation || '',
+                            explanation_image_url: q.explanation_image_url || null
+                        }));
+                        const { error: qiErr } = await window.sb.from('questions').insert(slice);
+                        if (qiErr) throw qiErr;
+                        questionsCopied += slice.length;
+                    }
+                }
+            }
+
+            return {
+                id: newCourse.id,
+                slug: newCourse.slug,
+                title: newCourse.title,
+                school: newCourse.school,
+                sections_copied: srcSections.length,
+                lessons_copied: srcLessons.length,
+                questions_copied: questionsCopied
+            };
+        } catch (innerErr) {
+            // Rollback partial course on any failure
+            await window.sb.from('courses').delete().eq('id', newCourse.id);
+            throw innerErr;
+        }
+    }
+
+    async function submitCloneCourse(e, sourceCourseId) {
+        e.preventDefault();
+        const src = coursesList.find(c => c.id === sourceCourseId);
+        if (!src) return;
+
+        const btn = document.getElementById('cl-submit-btn');
+        const setBtnText = (txt) => { if (btn) btn.textContent = txt; };
+
+        const title = (document.getElementById('cl-title')?.value || '').trim();
+        const slug = slugifyVN((document.getElementById('cl-slug')?.value || '').trim());
+        const school = normalizeSchoolName(document.getElementById('cl-school')?.value || '');
+        const pricePoints = Math.max(0, parseInt(document.getElementById('cl-price')?.value, 10) || 0);
+        const trialLimit = Math.max(0, parseInt(document.getElementById('cl-trial')?.value, 10) || 0);
+        const isPublished = Boolean(document.getElementById('cl-published')?.checked);
+        const description = (document.getElementById('cl-desc')?.value || '').trim();
+
+        if (!title || !slug) {
+            window.showToast('Vui lòng nhập đầy đủ tên khóa học và đường dẫn (slug).', 'warning');
+            return;
+        }
+
+        if (coursesList.some(c => String(c.slug || '').toLowerCase() === slug)) {
+            window.showToast(`Đường dẫn "/${slug}" đã tồn tại. Vui lòng chọn slug khác.`, 'warning');
+            return;
+        }
+
+        if (btn) btn.disabled = true;
+        setBtnText('Đang sao chép...');
+
+        try {
+            let result = null;
+            const rpcRes = await window.sb.rpc('clone_course', {
+                p_source_course_id: sourceCourseId,
+                p_new_title: title,
+                p_new_slug: slug,
+                p_new_school: school,
+                p_new_price_points: pricePoints,
+                p_new_free_trial_limit: trialLimit,
+                p_new_is_published: isPublished,
+                p_new_description: description
+            });
+
+            if (rpcRes.error) {
+                const msg = String(rpcRes.error.message || '');
+                const code = String(rpcRes.error.code || '');
+                const missingRpc = code === 'PGRST202' || code === '42883' || msg.includes('Could not find the function') || msg.includes('does not exist');
+                if (!missingRpc) throw rpcRes.error;
+
+                result = await cloneCourseClientFallback(src, {
+                    title,
+                    slug,
+                    school,
+                    price_points: pricePoints,
+                    free_trial_limit: trialLimit,
+                    is_published: isPublished,
+                    description
+                }, setBtnText);
+            } else {
+                result = rpcRes.data;
+            }
+
+            closeDynamicModal();
+            adminSchoolFilter = school;
+            selectedCourse = null;
+            activeTab = 'courses';
+            document.querySelectorAll('.admin-sb-item[data-tab]').forEach(el => {
+                el.classList.toggle('active', el.dataset.tab === 'courses');
+            });
+
+            window.showToast(
+                `Đã sao chép sang ${school}: ${result.sections_copied} phần, ${result.lessons_copied} bài, ${Number(result.questions_copied || 0).toLocaleString('vi-VN')} câu hỏi.`,
+                'success'
+            );
+            await loadOverviewData();
+            renderActiveTab();
+        } catch (err) {
+            console.error(err);
+            window.showToast('Lỗi sao chép khóa học: ' + err.message, 'error');
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = `${Icons.copy(14)} Tiến hành sao chép`;
+            }
+        }
     }
 
     async function handleCoverUpload(input) {
@@ -588,6 +1094,7 @@
                     </div>
                 </div>
                 <div class="admin-sub-actions">
+                    <button class="btn btn-secondary btn-sm" onclick="AdminPanel.openCloneCourseModal('${selectedCourse.id}')">${Icons.copy(14)} Sao chép khóa</button>
                     <button class="btn btn-secondary btn-sm" onclick="AdminPanel.openSectionModal()">${Icons.plus(14)} Thêm Phần</button>
                     <button class="btn btn-secondary btn-sm" onclick="AdminPanel.openTheoryEditor(null)">${Icons.bookOpen(14)} Thêm Lý thuyết</button>
                     <button class="btn btn-primary btn-sm" onclick="AdminPanel.openQuizEditor(null)">${Icons.plus(14)} Thêm Đề thi Quiz</button>
@@ -1484,8 +1991,17 @@
         renderAdminView,
         toggleSidebar,
         switchTab,
+        openSchoolCourses,
         activeTabCoursesAndOpen,
+        setAdminSchoolFilter,
+        setAdminCourseSearch,
         openCourseModal,
+        autoFillCourseSlug,
+        openCloneCourseModal,
+        markCloneSlugTouched,
+        selectCloneSchool,
+        onCloneMetaChange,
+        submitCloneCourse,
         handleCoverUpload,
         saveCourseForm,
         deleteCourse,

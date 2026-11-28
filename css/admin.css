@@ -307,16 +307,207 @@
     justify-content: space-between;
     gap: 12px;
     flex-wrap: wrap;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
+}
+
+.admin-toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
 }
 
 .admin-section-heading { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; }
+
+/* University Filter Tabs & Grouped School Cards */
+.admin-school-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.admin-school-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 13px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: #fff;
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.admin-school-tab:hover {
+    border-color: var(--border-strong);
+    color: var(--text-main);
+    background: var(--bg-subtle);
+}
+
+.admin-school-tab.active {
+    background: var(--text-main);
+    border-color: var(--text-main);
+    color: #fff;
+}
+
+.admin-school-tab .tab-cnt {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--bg-muted);
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-school-tab.active .tab-cnt {
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+}
+
+.admin-school-group {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 16px;
+}
+
+.admin-school-group-head {
+    padding: 12px 18px;
+    background: #fafafa;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.admin-school-group-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.admin-school-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: var(--text-main);
+    color: #fff;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.admin-school-meta {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.admin-school-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.admin-school-stat-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.14s, transform 0.14s, box-shadow 0.14s;
+}
+
+.admin-school-stat-card:hover {
+    border-color: var(--text-main);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-xs);
+}
+
+.admin-school-stat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.clone-source-banner {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    margin-bottom: 16px;
+}
+
+.clone-source-title {
+    font-weight: 800;
+    font-size: 0.92rem;
+    color: var(--text-main);
+    margin-bottom: 3px;
+}
+
+.clone-source-meta {
+    font-size: 0.79rem;
+    color: var(--text-muted);
+}
+
+.school-quick-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.school-quick-pill {
+    padding: 4px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.12s;
+}
+
+.school-quick-pill:hover {
+    border-color: var(--text-main);
+    color: var(--text-main);
+}
+
+.school-quick-pill.active,
+.school-quick-pill.active:hover {
+    background: var(--text-main);
+    border-color: var(--text-main);
+    color: #fff;
+}
 
 .admin-table-wrap {
     background: #fff;
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     overflow-x: auto;
+}
+
+.admin-school-group .admin-table-wrap {
+    border: none;
+    border-radius: 0;
 }
 
 .admin-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
@@ -330,6 +521,7 @@
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--text-muted);
+    white-space: nowrap;
 }
 .admin-table td { padding: 13px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 .admin-table tr:last-child td { border-bottom: none; }
@@ -343,7 +535,7 @@
 .admin-cell-title { font-weight: 700; color: var(--text-main); }
 .admin-cell-sub { font-size: 0.77rem; color: var(--text-muted); }
 
-.status-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; }
+.status-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
 .status-dot::before { content: ''; width: 7px; height: 7px; border-radius: 50%; }
 .status-dot.published { color: var(--success-text); }
 .status-dot.published::before { background: var(--success); }
