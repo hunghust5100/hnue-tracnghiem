@@ -181,12 +181,12 @@
                             <div class="admin-topbar-crumb" id="admin-topbar-title">Tổng quan hệ thống</div>
                         </div>
                         <div class="admin-topbar-right">
-                            <span class="badge badge-neutral">1.000 Point = 1.000 VNĐ</span>
+                            <span class="badge badge-neutral admin-rate-badge">1.000 Point = 1.000 VNĐ</span>
                             <button type="button" class="theme-toggle-btn" aria-label="Chuyển chế độ sáng/tối" title="Chuyển chế độ sáng / tối" onclick="AppUI.toggleTheme()">
                                 ${Icons.moon(15, 'theme-ico-moon')}
                                 ${Icons.sun(15, 'theme-ico-sun')}
                             </button>
-                            <button class="btn btn-secondary btn-xs" onclick="AdminPanel.reloadAll()">${Icons.rotateCcw(13)} Làm mới</button>
+                            <button class="btn btn-secondary btn-xs admin-refresh-btn" title="Làm mới dữ liệu" aria-label="Làm mới dữ liệu" onclick="AdminPanel.reloadAll()">${Icons.rotateCcw(14)} <span class="hide-xs">Làm mới</span></button>
                         </div>
                     </header>
 
@@ -207,6 +207,7 @@
         if (!sb) return;
         sb.classList.toggle('open', open);
         if (bd) bd.classList.toggle('hidden', !open);
+        document.body.classList.toggle('admin-sidebar-open', Boolean(open));
     }
 
     function updateFeedbackSidebarBadge() {
@@ -431,38 +432,40 @@
     function renderCoursesTableRows(list) {
         return list.map(c => `
             <tr>
-                <td>
+                <td class="td-primary">
                     <div class="admin-course-cell">
                         ${c.cover_image_url
                             ? `<img src="${escapeHTML(c.cover_image_url)}" class="admin-course-thumb" alt="">`
                             : `<span class="acr-mono" style="background:${escapeHTML(c.accent_color || '#1d4ed8')}14; color:${escapeHTML(c.accent_color || '#1d4ed8')}">${escapeHTML(courseMonogram(c.title, c.slug))}</span>`}
-                        <div>
+                        <div class="admin-cell-grow">
                             <div class="admin-cell-title">${escapeHTML(cleanLabel(c.title))}</div>
                             <div class="admin-cell-sub">/${escapeHTML(c.slug)}</div>
                         </div>
                     </div>
                 </td>
-                <td>
+                <td data-label="Giá (Point)">
                     ${c.price_points > 0
-                        ? `<div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+                        ? `<div class="admin-price-stack">
                                <span class="badge badge-warning">${formatPoints(c.price_points)}</span>
                                ${Number(c.free_trial_limit || 0) > 0 ? `<span class="badge badge-primary">Học thử: ${c.free_trial_limit} lượt</span>` : '<span class="admin-cell-sub">Không học thử</span>'}
                            </div>`
                         : `<span class="badge badge-success">Miễn phí</span>`}
                 </td>
-                <td class="admin-cell-sub">
-                    ${c.section_count} phần · ${c.quiz_count} đề (${Number(c.total_questions).toLocaleString('vi-VN')} câu) · ${c.theory_count} bài đọc
+                <td class="admin-cell-sub" data-label="Nội dung">
+                    <span>${Number(c.section_count || 0)} phần · ${Number(c.quiz_count || 0)} đề (${Number(c.total_questions || 0).toLocaleString('vi-VN')} câu) · ${Number(c.theory_count || 0)} bài đọc</span>
                 </td>
-                <td>
+                <td data-label="Trạng thái">
                     <span class="status-dot ${c.is_published ? 'published' : 'draft'}">
                         ${c.is_published ? 'Công khai' : 'Đang ẩn'}
                     </span>
                 </td>
-                <td style="text-align:right; white-space:nowrap;">
-                    <button class="btn btn-primary btn-xs" onclick="AdminPanel.openCourseContent('${c.id}')">${Icons.folder(13)} Nội dung</button>
-                    <button class="btn btn-secondary btn-xs" title="Sao chép khóa học sang trường này hoặc trường khác" onclick="AdminPanel.openCloneCourseModal('${c.id}')">${Icons.copy(13)} Sao chép</button>
-                    <button class="btn btn-secondary btn-xs" onclick="AdminPanel.openCourseModal('${c.id}')">${Icons.edit(13)} Sửa</button>
-                    <button class="btn btn-danger-outline btn-xs" title="Xóa khóa học" onclick="AdminPanel.deleteCourse('${c.id}', '${escapeHTML(cleanLabel(c.title)).replace(/'/g, "\\'")}')">${Icons.trash(13)}</button>
+                <td class="td-actions" style="text-align:right; white-space:nowrap;">
+                    <div class="admin-row-actions">
+                        <button class="btn btn-primary btn-xs" onclick="AdminPanel.openCourseContent('${c.id}')">${Icons.folder(13)} Nội dung</button>
+                        <button class="btn btn-secondary btn-xs" title="Sao chép khóa học sang trường này hoặc trường khác" onclick="AdminPanel.openCloneCourseModal('${c.id}')">${Icons.copy(13)} Sao chép</button>
+                        <button class="btn btn-secondary btn-xs" onclick="AdminPanel.openCourseModal('${c.id}')">${Icons.edit(13)} Sửa</button>
+                        <button class="btn btn-danger-outline btn-xs" title="Xóa khóa học" onclick="AdminPanel.deleteCourse('${c.id}', '${escapeHTML(cleanLabel(c.title)).replace(/'/g, "\\'")}')">${Icons.trash(13)}</button>
+                    </div>
                 </td>
             </tr>
         `).join('');
@@ -694,7 +697,7 @@
                     <div class="clone-source-banner">
                         <div class="clone-source-title">Khóa gốc: ${escapeHTML(srcTitleClean)} (${escapeHTML(srcSchool)})</div>
                         <div class="clone-source-meta">
-                            Sẽ sao chép độc lập toàn bộ <strong>${src.section_count} phần</strong>, <strong>${Number(src.quiz_count) + Number(src.theory_count)} bài học</strong> và <strong>${Number(src.total_questions).toLocaleString('vi-VN')} câu hỏi</strong>. Chỉnh sửa ở khóa mới hoàn toàn tách biệt với khóa gốc.
+                            Sẽ sao chép độc lập toàn bộ <strong>${Number(src.section_count || 0)} phần</strong>, <strong>${Number(src.quiz_count || 0) + Number(src.theory_count || 0)} bài học</strong> và <strong>${Number(src.total_questions || 0).toLocaleString('vi-VN')} câu hỏi</strong>. Chỉnh sửa ở khóa mới hoàn toàn tách biệt với khóa gốc.
                         </div>
                     </div>
 
@@ -1109,7 +1112,7 @@
             <div class="admin-lesson-row">
                 <div class="admin-lesson-left">
                     <span class="badge ${l.type === 'theory' ? 'badge-info' : 'badge-neutral'}">
-                        ${l.type === 'theory' ? 'Lý thuyết' : `Quiz · ${l.question_count} câu`}
+                        ${l.type === 'theory' ? 'Lý thuyết' : `Quiz · ${Number(l.question_count ?? (Array.isArray(l.questions) ? l.questions.length : 0))} câu`}
                     </span>
                     <div>
                         <div class="admin-lesson-title">${escapeHTML(cleanLabel(l.title))}</div>
@@ -1822,31 +1825,33 @@
                         </tr>
                     </thead>
                     <tbody>
-                        ${filtered.length === 0 ? `<tr><td colspan="5" style="text-align:center; padding:28px; color:var(--text-muted);">Chưa có tài khoản học viên nào đăng nhập.</td></tr>` : filtered.map(u => {
+                        ${filtered.length === 0 ? `<tr><td colspan="5" class="td-empty" style="text-align:center; padding:28px; color:var(--text-muted);">Chưa có tài khoản học viên nào đăng nhập.</td></tr>` : filtered.map(u => {
                             const ownedSet = enrollmentsMap[u.id] || new Set();
                             return `
                                 <tr>
-                                    <td>
+                                    <td class="td-primary">
                                         <div class="admin-user-cell">
                                             ${u.avatar_url
                                                 ? `<img src="${escapeHTML(u.avatar_url)}" class="user-avatar-sm" alt="">`
                                                 : `<div class="user-avatar-fallback">${escapeHTML((u.full_name || u.email || 'U')[0].toUpperCase())}</div>`}
-                                            <div>
+                                            <div class="admin-cell-grow">
                                                 <div class="admin-cell-title">${escapeHTML(u.full_name || 'Chưa đặt tên')}</div>
                                                 <div class="admin-cell-sub">${escapeHTML(u.email)}</div>
                                             </div>
                                         </div>
                                     </td>
-                                    <td>
+                                    <td data-label="Vai trò">
                                         <span class="badge ${u.role === 'admin' ? 'badge-primary' : 'badge-neutral'}">
                                             ${u.role === 'admin' ? 'Admin' : 'Học viên'}
                                         </span>
                                     </td>
-                                    <td><strong class="points-amount">${formatPoints(u.points)}</strong></td>
-                                    <td class="admin-cell-sub">${ownedSet.size} khóa học</td>
-                                    <td style="text-align:right; white-space:nowrap;">
-                                        <button class="btn btn-primary btn-xs" onclick="AdminPanel.openPointModal('${u.id}')">${Icons.wallet(13)} Nạp / Trừ Point</button>
-                                        <button class="btn btn-secondary btn-xs" onclick="AdminPanel.openUserCoursesModal('${u.id}')">${Icons.book(13)} Gán khóa học</button>
+                                    <td data-label="Số dư Point"><strong class="points-amount">${formatPoints(u.points)}</strong></td>
+                                    <td class="admin-cell-sub" data-label="Khóa học">${ownedSet.size} khóa học</td>
+                                    <td class="td-actions" style="text-align:right; white-space:nowrap;">
+                                        <div class="admin-row-actions">
+                                            <button class="btn btn-primary btn-xs" onclick="AdminPanel.openPointModal('${u.id}')">${Icons.wallet(13)} Nạp / Trừ Point</button>
+                                            <button class="btn btn-secondary btn-xs" onclick="AdminPanel.openUserCoursesModal('${u.id}')">${Icons.book(13)} Gán khóa học</button>
+                                        </div>
                                     </td>
                                 </tr>
                             `;
@@ -2000,17 +2005,17 @@
                         </tr>
                     </thead>
                     <tbody>
-                        ${transactionsList.length === 0 ? `<tr><td colspan="6" style="text-align:center; padding:28px; color:var(--text-muted);">Chưa có giao dịch Point nào.</td></tr>` : transactionsList.map(tx => {
+                        ${transactionsList.length === 0 ? `<tr><td colspan="6" class="td-empty" style="text-align:center; padding:28px; color:var(--text-muted);">Chưa có giao dịch Point nào.</td></tr>` : transactionsList.map(tx => {
                             const dt = new Date(tx.created_at).toLocaleString('vi-VN');
                             const typeLabel = tx.type === 'admin_add' ? 'Nạp Point' : tx.type === 'admin_deduct' ? 'Trừ Point' : 'Mua khóa học';
                             return `
                                 <tr>
-                                    <td class="admin-cell-sub">${dt}</td>
-                                    <td>${escapeHTML(tx.profiles?.email || tx.user_id)}</td>
-                                    <td><span class="badge ${tx.amount > 0 ? 'badge-success' : 'badge-warning'}">${typeLabel}</span></td>
-                                    <td><strong style="color:${tx.amount > 0 ? 'var(--success)' : 'var(--danger)'}; font-variant-numeric:tabular-nums;">${tx.amount > 0 ? '+' : ''}${Number(tx.amount).toLocaleString('vi-VN')} P</strong></td>
-                                    <td style="font-variant-numeric:tabular-nums;">${formatPoints(tx.balance_after)}</td>
-                                    <td class="admin-cell-sub">${escapeHTML(tx.note || tx.courses?.title || '')}</td>
+                                    <td class="admin-cell-sub" data-label="Thời gian">${dt}</td>
+                                    <td data-label="Học viên"><span class="admin-cell-title" style="word-break:break-all;">${escapeHTML(tx.profiles?.email || tx.user_id)}</span></td>
+                                    <td data-label="Loại"><span class="badge ${tx.amount > 0 ? 'badge-success' : 'badge-warning'}">${typeLabel}</span></td>
+                                    <td data-label="Thay đổi"><strong style="color:${tx.amount > 0 ? 'var(--success)' : 'var(--danger)'}; font-variant-numeric:tabular-nums;">${tx.amount > 0 ? '+' : ''}${Number(tx.amount).toLocaleString('vi-VN')} P</strong></td>
+                                    <td data-label="Số dư sau" style="font-variant-numeric:tabular-nums;">${formatPoints(tx.balance_after)}</td>
+                                    <td class="admin-cell-sub" data-label="Ghi chú">${escapeHTML(tx.note || tx.courses?.title || '—')}</td>
                                 </tr>
                             `;
                         }).join('')}
