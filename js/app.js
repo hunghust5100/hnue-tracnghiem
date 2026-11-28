@@ -167,18 +167,14 @@
     function renderHeaderAuth() {
         const authSlot = document.getElementById('header-auth-slot');
         const adminNavLink = document.getElementById('nav-admin-link');
-        const mobileAdminLink = document.getElementById('mobile-nav-admin-link');
         const myNavLink = document.getElementById('nav-my-courses-link');
-        const mobileMyLink = document.getElementById('mobile-nav-my-link');
         if (!authSlot) return;
 
         const isLoggedIn = Boolean(window.AppAuth && window.AppAuth.user);
         const isAdmin = Boolean(window.AppAuth && window.AppAuth.isAdmin);
 
         if (adminNavLink) adminNavLink.classList.toggle('hidden', !isAdmin);
-        if (mobileAdminLink) mobileAdminLink.classList.toggle('hidden', !isAdmin);
         if (myNavLink) myNavLink.classList.toggle('hidden', !isLoggedIn);
-        if (mobileMyLink) mobileMyLink.classList.toggle('hidden', !isLoggedIn);
 
         if (!isLoggedIn) {
             authSlot.innerHTML = `
@@ -220,6 +216,7 @@
                     </div>
                     <button class="ud-item" onclick="AppUI.closeUserMenu(); AppUI.filterMyCourses();">${Icons.book(15)} Khóa học của tôi</button>
                     <a href="#/nap-point" class="ud-item" onclick="AppUI.closeUserMenu()">${Icons.wallet(15)} Ủng hộ &amp; Nạp Point</a>
+                    <button class="ud-item" onclick="AppUI.closeUserMenu(); AppUI.openFeedbackModal();">${Icons.flag(15)} Góp ý &amp; Báo lỗi</button>
                     ${isAdmin ? `<a href="#/admin" class="ud-item" onclick="AppUI.closeUserMenu()">${Icons.shield(15)} Quản trị</a>` : ''}
                     <div class="ud-divider"></div>
                     <button class="ud-item ud-danger" onclick="AppUI.closeUserMenu(); AppAuth.signOut();">${Icons.logOut(15)} Đăng xuất</button>
@@ -272,9 +269,6 @@
         const [pathPart, queryPart] = hash.slice(1).split('?');
         const params = new URLSearchParams(queryPart || '');
         const segments = pathPart.split('/').filter(Boolean);
-
-        const mobileNav = document.getElementById('mobile-header-drawer');
-        if (mobileNav) mobileNav.classList.add('hidden');
 
         TopLoader.start();
         try {
@@ -1149,11 +1143,6 @@
         window.QuizEngine.startRetakeWrong(retakeContext.course, retakeContext.mode);
     }
 
-    function toggleMobileHeaderDrawer() {
-        const d = document.getElementById('mobile-header-drawer');
-        if (d) d.classList.toggle('hidden');
-    }
-
     /* ---------- Feedback & Bug Report Modal ---------- */
     let feedbackContext = { courseId: null, courseTitle: '', lessonId: null, lessonTitle: '', questionRef: '' };
     let feedbackCategory = 'bug';
@@ -1372,7 +1361,6 @@
         closeRetakeModal,
         selectRetakeMode,
         confirmRetakeWrong,
-        toggleMobileHeaderDrawer,
         openFeedbackModal,
         closeFeedbackModal,
         selectFeedbackCategory,

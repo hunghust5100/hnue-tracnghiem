@@ -66,7 +66,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="css/styles.css?v=11">
+    <link rel="stylesheet" href="css/styles.css?v=12">
     <link rel="stylesheet" href="css/admin.css?v=12">
 
     <!-- Structured Data (WebSite + Organization + Course Catalog) -->
@@ -141,18 +141,7 @@
                     <svg class="ico theme-ico-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
                 </button>
                 <div class="header-auth-slot" id="header-auth-slot"></div>
-                <button type="button" class="mobile-menu-btn" aria-label="Mở menu" onclick="AppUI.toggleMobileHeaderDrawer()">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-                </button>
             </div>
-        </div>
-
-        <div class="mobile-header-drawer hidden" id="mobile-header-drawer">
-            <a href="#/" class="header-nav-link" data-nav="home" onclick="AppUI.toggleMobileHeaderDrawer(); AppUI.resetHomeFilters()">Khóa học</a>
-            <button type="button" class="header-nav-link hidden" id="mobile-nav-my-link" data-nav="mine" onclick="AppUI.toggleMobileHeaderDrawer(); AppUI.filterMyCourses()">Của tôi</button>
-            <a href="#/nap-point" class="header-nav-link" data-nav="support" onclick="AppUI.toggleMobileHeaderDrawer()">Ủng hộ &amp; Nạp Point</a>
-            <button type="button" class="header-nav-link" onclick="AppUI.toggleMobileHeaderDrawer(); AppUI.openFeedbackModal()">Góp ý &amp; Báo lỗi</button>
-            <a href="#/admin" class="header-nav-link hidden" id="mobile-nav-admin-link" data-nav="admin" onclick="AppUI.toggleMobileHeaderDrawer()">Quản trị</a>
         </div>
     </header>
 
@@ -396,6 +385,6 @@
     <script defer src="js/theory-viewer.js?v=11"></script>
     <script defer src="js/quiz-engine.js?v=11"></script>
     <script defer src="js/admin.js?v=12"></script>
-    <script defer src="js/app.js?v=11"></script>
+    <script defer src="js/app.js?v=12"></script>
 </body>
 </html>

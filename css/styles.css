@@ -348,28 +348,6 @@ button, .btn, .option-item, .lesson-item-card, .sbr-chip, .filter-pill, .pill-op
 .ud-item.ud-danger:hover { background: var(--danger-soft); }
 .ud-divider { height: 1px; background: var(--border); margin: 4px 0; }
 
-.mobile-menu-btn {
-    display: none;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    background: #fff;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--text-main);
-    cursor: pointer;
-}
-
-.mobile-header-drawer {
-    background: #fff;
-    border-bottom: 1px solid var(--border);
-    padding: 10px 20px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
 /* ========================================================
    MAIN & BUTTONS & BADGES
 ======================================================== */
@@ -1868,19 +1846,7 @@ button, .btn, .option-item, .lesson-item-card, .sbr-chip, .filter-pill, .pill-op
 @media (max-width: 820px) {
     .courses-square-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .header-nav { display: none; }
-    .mobile-menu-btn { display: inline-flex; }
     .header-user-name { display: none; }
-
-    .mobile-header-drawer {
-        padding: 8px 16px 14px;
-        box-shadow: var(--shadow-md);
-        gap: 4px;
-    }
-    .mobile-header-drawer .header-nav-link {
-        padding: 11px 14px;
-        font-size: 0.92rem;
-        border-radius: 10px;
-    }
 
     .header-points-pill { padding: 5px 9px; font-size: 0.76rem; gap: 4px; }
     .user-menu-trigger { padding: 3px 7px 3px 4px; gap: 4px; }
@@ -1909,8 +1875,7 @@ button, .btn, .option-item, .lesson-item-card, .sbr-chip, .filter-pill, .pill-op
         min-height: 36px;
     }
     .btn-google-login svg { width: 15px; height: 15px; flex-shrink: 0; }
-    .mobile-menu-btn { width: 36px; height: 36px; flex-shrink: 0; }
-    .user-dropdown { width: min(260px, calc(100vw - 24px)); right: -4px; }
+    .user-dropdown { width: min(260px, calc(100vw - 24px)); right: 0; }
 
     /* Prevent iOS Safari input auto-zoom */
     .search-input, .form-input, .form-textarea, .fill-input { font-size: 16px; }
@@ -2377,7 +2342,6 @@ button, .btn, .option-item, .lesson-item-card, .sbr-chip, .filter-pill, .pill-op
 }
 
 :root[data-theme="dark"] .site-footer,
-:root[data-theme="dark"] .mobile-header-drawer,
 :root[data-theme="dark"] .user-dropdown,
 :root[data-theme="dark"] .modal-card,
 :root[data-theme="dark"] .course-side-card,
@@ -2401,7 +2365,6 @@ button, .btn, .option-item, .lesson-item-card, .sbr-chip, .filter-pill, .pill-op
 
 :root[data-theme="dark"] .btn-google-login,
 :root[data-theme="dark"] .user-menu-trigger,
-:root[data-theme="dark"] .mobile-menu-btn,
 :root[data-theme="dark"] .theme-toggle-btn,
 :root[data-theme="dark"] .btn-secondary,
 :root[data-theme="dark"] .btn-danger-outline,
