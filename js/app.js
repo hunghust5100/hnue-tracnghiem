@@ -29,7 +29,7 @@ let selectedMockTime = 15; // default 15 mins
 let selectedMockMode = 'instant';
 
 // Accordion state (ALL COLLAPSED BY DEFAULT)
-let accordionStates = { cnxh: false, gdh: false, qth: false };
+let accordionStates = { cnxh: false, gdh: false, qth: false, tkxhh: false };
 
 // Confirm Modal callback handler
 let confirmModalCallback = null;
@@ -622,6 +622,21 @@ const defaultCategories = [
         "description": "Đề thi thử trắc nghiệm chuẩn bài giảng Chương 1 - 3 (40 câu)",
         "file": "Quản trị học đại cương/Đề thi thử và Tổng hợp/Đề thi thử số 2.enc",
         "icon": "📝"
+      }
+    ]
+  },
+  {
+    "category": "📊 Thống kê Xã hội học - HNUE",
+    "subjectId": "tkxhh",
+    "status": "available",
+    "quizzes": [
+      {
+        "id": "tkxhh-xscd-c1",
+        "folder": "📘 Xác suất cổ điển",
+        "title": "Chương 1: Xác suất cổ điển",
+        "description": "Bộ câu hỏi trắc nghiệm Xác suất cổ điển & Công thức Bernoulli (23 câu có giải thích chi tiết)",
+        "file": "Thống kê Xã hội học/Xác suất cổ điển/Chương 1. Xác suất cổ điển.enc",
+        "icon": "🎲"
       }
     ]
   }
@@ -1607,6 +1622,28 @@ function renderQuiz() {
     }
 
     updateProgress();
+    renderMathInQuiz(container);
+}
+
+function renderMathInQuiz(targetEl) {
+    if (typeof renderMathInElement !== 'function') return;
+    const el = targetEl || document.getElementById('questions-container');
+    if (!el) return;
+    try {
+        renderMathInElement(el, {
+            delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '\\[', right: '\\]', display: true },
+                { left: '$', right: '$', display: false },
+                { left: '\\(', right: '\\)', display: false }
+            ],
+            ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'option', 'annotation'],
+            throwOnError: false,
+            strict: false
+        });
+    } catch (e) {
+        console.warn('KaTeX render warning:', e);
+    }
 }
 
 function updateInstantActionZone(qId) {
@@ -1908,7 +1945,10 @@ function gradeIndividualQuestion(qId) {
                     ansDisp.className = "correct-ans-display";
                     ansDisp.innerHTML = `💡 Đáp án chuẩn: <strong>${escapeHTML(q.fillAnswer)}</strong>`;
                     const container = card.querySelector(".fill-container");
-                    if (container) container.appendChild(ansDisp);
+                    if (container) {
+                        container.appendChild(ansDisp);
+                        renderMathInQuiz(ansDisp);
+                    }
                 }
             }
         } else {

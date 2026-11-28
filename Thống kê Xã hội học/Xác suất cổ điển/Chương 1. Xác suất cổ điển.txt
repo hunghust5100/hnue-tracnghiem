@@ -1,0 +1,160 @@
+Câu 1: Từ 10 quả bóng đá, gồm 6 quả màu trắng và 4 quả màu da cam, người ta chọn ngẫu nhiên 1 quả để tổ chức thi đấu. Tính xác suất để lấy được quả bóng màu trắng.
+A. 2/3
+B. 2/5
+*C. 3/5
+D. 1/6
+Giải thích: Số phần tử không gian mẫu là $n(\Omega) = 10$. Số cách chọn được 1 quả bóng màu trắng là $6$. Xác suất cần tìm là $P = \frac{6}{10} = \frac{3}{5}$.
+
+Câu 2: Gieo một con xúc xắc cân đối và đồng chất 1 lần. Tính xác suất để số chấm ở mặt trên của xúc xắc lớn hơn 4.
+A. 1/6
+*B. 1/3
+C. 1/2
+D. 2/3
+Giải thích: Không gian mẫu là $\Omega = \{1; 2; 3; 4; 5; 6\}$ nên $n(\Omega) = 6$. Các kết quả thuận lợi (số chấm lớn hơn 4) là $\{5; 6\}$, có 2 kết quả. Xác suất cần tìm là $P = \frac{2}{6} = \frac{1}{3}$.
+
+Câu 3: Một học sinh trả lời 10 câu hỏi một cách độc lập với nhau. Xác suất trả lời đúng mỗi câu bằng 0,8. Tính xác suất để học sinh trả lời chỉ sai 2 câu trong 10 câu đó.
+A. $C_{10}^2 0,8^2 0,2^8$
+*B. $C_{10}^8 0,8^8 0,2^2$
+C. $C_{10}^8 0,8^{10} 0,2^2$
+D. $C_{10}^2 0,8^8 0,2^{10}$
+Giải thích: Xác suất trả lời đúng mỗi câu là $p = 0,8$, xác suất trả lời sai là $q = 1 - 0,8 = 0,2$. Chỉ sai 2 câu trong 10 câu tương đương với trả lời đúng 8 câu và sai 2 câu. Áp dụng công thức Bernoulli, xác suất cần tìm là $P = C_{10}^8 0,8^8 0,2^2$.
+
+Câu 4: Lấy ngẫu nhiên 1 quả bi-a từ hộp chứa 15 quả có ghi số thứ tự từ 1 đến 15. Tính xác suất để được quả bi-a có số ghi trên đó lớn hơn 10.
+A. $\frac{1}{15}$
+B. $\frac{1}{5}$
+C. $\frac{2}{3}$
+*D. $\frac{1}{3}$
+Giải thích: Số phần tử không gian mẫu là $n(\Omega) = 15$. Các quả bi-a ghi số lớn hơn 10 gồm $\{11; 12; 13; 14; 15\}$, có 5 quả. Xác suất cần tìm là $P = \frac{5}{15} = \frac{1}{3}$.
+
+Câu 5: Trong một túi gồm 5 bút bi có màu đen và 4 bút bi có màu đỏ. Lấy ra ngẫu nhiên 1 bút bi. Tính xác suất để bút bi lấy ra có màu đen.
+A. $\frac{4}{9}$
+B. $\frac{4}{5}$
+C. $\frac{5}{4}$
+*D. $\frac{5}{9}$
+Giải thích: Tổng số bút bi trong túi là $5 + 4 = 9$, nên $n(\Omega) = 9$. Số bút bi màu đen là $5$. Xác suất cần tìm là $P = \frac{5}{9}$.
+
+Câu 6: Một học sinh trả lời 10 câu hỏi một cách độc lập với nhau. Xác suất trả lời đúng mỗi câu bằng 0,7. Tính xác suất để học sinh trả lời sai đúng 3 câu trong 10 câu đó.
+*A. $C_{10}^7 0,7^7 0,3^3$
+B. $C_{10}^7 0,7^{10} 0,3^3$
+C. $C_7^3 0,7^7 0,3^3$
+D. $C_{10}^7 0,7^3 0,3^7$
+Giải thích: Xác suất trả lời đúng mỗi câu là $p = 0,7$, xác suất trả lời sai là $q = 1 - 0,7 = 0,3$. Trả lời sai đúng 3 câu tương đương với trả lời đúng 7 câu và sai 3 câu. Áp dụng công thức Bernoulli, xác suất cần tìm là $P = C_{10}^7 0,7^7 0,3^3$.
+
+Câu 7: Một hộp có 6 quả bóng xanh và 12 quả bóng đỏ có kích thước và trọng lượng giống nhau. Chọn ngẫu nhiên 1 bóng từ hộp. Tính xác suất để bóng chọn ra là bóng xanh.
+*A. 0,333
+B. 0,5
+C. 0,667
+D. 0,056
+Giải thích: Tổng số bóng trong hộp là $6 + 12 = 18$. Số bóng xanh là $6$. Xác suất cần tìm là $P = \frac{6}{18} = \frac{1}{3} \approx 0,333$.
+
+Câu 8: Gieo 2 con xúc xắc cân đối và đồng chất. Tính xác suất để tổng số chấm xuất hiện trên hai con xúc xắc bằng 5.
+*A. 1/9
+B. 5/36
+C. 8/9
+D. 1/3
+Giải thích: Số phần tử không gian mẫu là $n(\Omega) = 6 \times 6 = 36$. Các cặp số chấm có tổng bằng 5 gồm $(1;4), (2;3), (3;2), (4;1)$, có 4 kết quả thuận lợi. Xác suất cần tìm là $P = \frac{4}{36} = \frac{1}{9}$.
+
+Câu 9: Trong một túi gồm 5 bút bi màu đen và 7 bút bi màu đỏ. Lấy ra ngẫu nhiên 2 bút bi. Tính xác suất để hai bút bi lấy ra đều có màu đỏ.
+*A. 7/22
+B. 5/33
+C. 15/22
+D. 1/6
+Giải thích: Tổng số bút bi là $5 + 7 = 12$. Số cách lấy 2 bút bất kỳ là $n(\Omega) = C_{12}^2 = 66$. Số cách lấy 2 bút màu đỏ là $C_7^2 = 21$. Xác suất cần tìm là $P = \frac{21}{66} = \frac{7}{22}$.
+
+Câu 10: Tỉ lệ sinh viên tốt nghiệp đạt loại giỏi của một trường đại học là 50%. Chọn ngẫu nhiên 5 sinh viên đã tốt nghiệp của trường đó. Tính xác suất của biến cố có đúng 2 sinh viên đạt loại giỏi.
+*A. 0,313
+B. 0,031
+C. 0,688
+D. 0,969
+Giải thích: Xác suất một sinh viên đạt loại giỏi là $p = 0,5$, không đạt loại giỏi là $q = 0,5$. Áp dụng công thức Bernoulli với $n = 5, k = 2$, ta có $P = C_5^2 \cdot (0,5)^2 \cdot (0,5)^3 = 10 \cdot (0,5)^5 = \frac{10}{32} = 0,3125 \approx 0,313$.
+
+Câu 11: Gieo ngẫu nhiên một con xúc xắc cân đối và đồng chất. Tính xác suất của biến cố A: "Mặt chẵn xuất hiện".
+A. $\frac{1}{6}$
+B. $\frac{1}{3}$
+*C. $\frac{1}{2}$
+D. $\frac{2}{3}$
+Giải thích: Không gian mẫu $\Omega = \{1; 2; 3; 4; 5; 6\}$ có $n(\Omega) = 6$. Biến cố $A = \{2; 4; 6\}$ có $n(A) = 3$. Xác suất cần tìm là $P(A) = \frac{3}{6} = \frac{1}{2}$.
+
+Câu 12: Gieo ngẫu nhiên một con xúc xắc cân đối và đồng chất. Tính xác suất của biến cố B: "Xuất hiện mặt có số chấm không bé hơn 3".
+A. $\frac{1}{2}$
+*B. $\frac{2}{3}$
+C. $\frac{1}{3}$
+D. $\frac{5}{6}$
+Giải thích: Không gian mẫu $\Omega = \{1; 2; 3; 4; 5; 6\}$ có $n(\Omega) = 6$. Số chấm không bé hơn 3 gồm các mặt $\{3; 4; 5; 6\}$, suy ra $n(B) = 4$. Xác suất cần tìm là $P(B) = \frac{4}{6} = \frac{2}{3}$.
+
+Câu 13: Từ một hộp chứa ba quả cầu trắng và hai quả cầu đen, lấy ngẫu nhiên đồng thời hai quả. Tính xác suất sao cho hai quả lấy ra cùng màu.
+A. $\frac{3}{10}$
+B. $\frac{3}{5}$
+C. $\frac{1}{5}$
+*D. $\frac{2}{5}$
+Giải thích: Tổng số quả cầu là $3 + 2 = 5$. Số cách lấy 2 quả bất kỳ là $n(\Omega) = C_5^2 = 10$. Số cách lấy 2 quả cùng màu (2 trắng hoặc 2 đen) là $C_3^2 + C_2^2 = 3 + 1 = 4$. Xác suất cần tìm là $P = \frac{4}{10} = \frac{2}{5}$.
+
+Câu 14: Một khách sạn có 6 phòng đơn. Có 10 khách đến thuê phòng trong đó có 6 nam và 4 nữ. Người quản lí chọn ngẫu nhiên 6 người. Tính xác suất để trong 6 người được chọn có 4 nam và 2 nữ.
+*A. $\frac{3}{7}$
+B. $\frac{4}{7}$
+C. $\frac{9}{35}$
+D. $\frac{2}{5}$
+Giải thích: Số cách chọn 6 người bất kỳ từ 10 khách là $n(\Omega) = C_{10}^6 = 210$. Số cách chọn 4 nam và 2 nữ là $C_6^4 \cdot C_4^2 = 15 \times 6 = 90$. Xác suất cần tìm là $P = \frac{90}{210} = \frac{3}{7}$.
+
+Câu 15: Một khách sạn có 6 phòng đơn. Có 10 khách đến thuê phòng trong đó có 6 nam và 4 nữ. Người quản lí chọn ngẫu nhiên 6 người. Tính xác suất để trong 6 người được chọn có ít nhất 2 nữ.
+A. $\frac{5}{42}$
+B. $\frac{19}{21}$
+*C. $\frac{37}{42}$
+D. $\frac{4}{7}$
+Giải thích: Số phần tử không gian mẫu là $n(\Omega) = C_{10}^6 = 210$. Xét biến cố đối "chọn được ít hơn 2 nữ" (0 nữ và 6 nam, hoặc 1 nữ và 5 nam), số cách chọn là $C_4^0 \cdot C_6^6 + C_4^1 \cdot C_6^5 = 1 + 24 = 25$. Xác suất chọn được ít nhất 2 nữ là $P = 1 - \frac{25}{210} = \frac{185}{210} = \frac{37}{42}$.
+
+Câu 16: Gieo ngẫu nhiên một con xúc xắc cân đối đồng chất hai lần. Gọi A là biến cố lần thứ nhất xuất hiện mặt 6 và B là biến cố lần thứ hai xuất hiện mặt 6. Kết luận nào sau đây là đúng về hai biến cố A và B?
+A. Hai biến cố A và B không độc lập vì cùng gieo một con xúc xắc.
+*B. Hai biến cố A và B độc lập với nhau vì $P(A \cap B) = P(A) \cdot P(B) = \frac{1}{36}$.
+C. Hai biến cố A và B xung khắc vì không thể cùng xảy ra.
+D. Hai biến cố A và B không độc lập vì $P(A \cap B) = \frac{1}{6} \neq P(A) \cdot P(B)$.
+Giải thích: Không gian mẫu có $n(\Omega) = 6 \times 6 = 36$. Ta có $P(A) = \frac{6}{36} = \frac{1}{6}$, $P(B) = \frac{6}{36} = \frac{1}{6}$. Biến cố $A \cap B = \{(6;6)\}$ nên $P(A \cap B) = \frac{1}{36}$. Vì $P(A \cap B) = P(A) \cdot P(B)$ nên A và B là hai biến cố độc lập.
+
+Câu 17: Hai sinh viên An và Bình thi môn Thống kê xã hội học một cách độc lập. Khả năng đạt của mỗi người tương ứng là 0,85 và 0,95. Tính xác suất để cả hai cùng đạt.
+A. 0,9000
+B. 0,1925
+*C. 0,8075
+D. 0,9925
+Giải thích: Gọi $A$ là biến cố An đạt ($P(A) = 0,85$) và $B$ là biến cố Bình đạt ($P(B) = 0,95$). Do hai biến cố độc lập, xác suất để cả hai cùng đạt là $P(A \cap B) = P(A) \cdot P(B) = 0,85 \times 0,95 = 0,8075$.
+
+Câu 18: Hai sinh viên An và Bình thi môn Thống kê xã hội học một cách độc lập. Khả năng đạt của mỗi người tương ứng là 0,85 và 0,95. Tính xác suất để không ai đạt.
+*A. 0,0075
+B. 0,0750
+C. 0,1925
+D. 0,2000
+Giải thích: Xác suất An không đạt là $P(\overline{A}) = 1 - 0,85 = 0,15$; xác suất Bình không đạt là $P(\overline{B}) = 1 - 0,95 = 0,05$. Do hai biến cố độc lập, xác suất không ai đạt là $P(\overline{A} \cap \overline{B}) = 0,15 \times 0,05 = 0,0075$.
+
+Câu 19: Hai sinh viên An và Bình thi môn Thống kê xã hội học một cách độc lập. Khả năng đạt của mỗi người tương ứng là 0,85 và 0,95. Tính xác suất để có đúng 1 người đạt.
+A. 0,1425
+*B. 0,1850
+C. 0,0425
+D. 0,1925
+Giải thích: Có đúng 1 người đạt gồm hai trường hợp xung khắc: An đạt và Bình không đạt, hoặc An không đạt và Bình đạt. Xác suất cần tìm là $P = P(A) \cdot P(\overline{B}) + P(\overline{A}) \cdot P(B) = 0,85 \times 0,05 + 0,15 \times 0,95 = 0,0425 + 0,1425 = 0,1850$.
+
+Câu 20: Hai sinh viên An và Bình thi môn Thống kê xã hội học một cách độc lập. Khả năng đạt của mỗi người tương ứng là 0,85 và 0,95. Tính xác suất để có ít nhất một người đạt.
+A. 0,8075
+B. 0,9850
+C. 0,9500
+*D. 0,9925
+Giải thích: Biến cố đối của "có ít nhất một người đạt" là "không ai đạt" (xác suất bằng $0,0075$). Do đó, xác suất có ít nhất một người đạt là $P = 1 - 0,0075 = 0,9925$.
+
+Câu 21: Một bài thi trắc nghiệm gồm 10 câu hỏi, mỗi câu hỏi cho 4 câu trả lời, trong đó chỉ có 1 câu trả lời đúng. Giả sử mỗi câu trả lời đúng được 1 điểm, trả lời sai hoặc không trả lời không có điểm. Một học sinh làm bài bằng cách chọn ngẫu nhiên đáp án cho từng câu hỏi. Tính xác suất để học sinh này được 10 điểm.
+A. $\left(\frac{3}{4}\right)^{10}$
+B. $\frac{1}{40}$
+*C. $\left(\frac{1}{4}\right)^{10}$
+D. $10 \cdot \left(\frac{1}{4}\right)^{10}$
+Giải thích: Xác suất chọn đúng mỗi câu là $p = \frac{1}{4}$, chọn sai là $q = \frac{3}{4}$. Để được 10 điểm, học sinh phải trả lời đúng cả 10 câu. Theo công thức Bernoulli: $P(X = 10) = C_{10}^{10} \cdot \left(\frac{1}{4}\right)^{10} \cdot \left(\frac{3}{4}\right)^0 = \left(\frac{1}{4}\right)^{10} \approx 9,54 \times 10^{-7}$.
+
+Câu 22: Một bài thi trắc nghiệm gồm 10 câu hỏi, mỗi câu hỏi cho 4 câu trả lời, trong đó chỉ có 1 câu trả lời đúng. Giả sử mỗi câu trả lời đúng được 1 điểm, trả lời sai hoặc không trả lời không có điểm. Một học sinh làm bài bằng cách chọn ngẫu nhiên đáp án cho từng câu hỏi. Tính xác suất để học sinh này được ít nhất 9 điểm.
+A. $\frac{30}{4^{10}}$
+*B. $\frac{31}{4^{10}}$
+C. $\frac{11}{4^{10}}$
+D. $\frac{10}{4^{10}}$
+Giải thích: Được ít nhất 9 điểm nghĩa là trả lời đúng 9 câu hoặc 10 câu. Ta có $P(X \ge 9) = P(X = 9) + P(X = 10) = C_{10}^9 \cdot \left(\frac{1}{4}\right)^9 \cdot \frac{3}{4} + C_{10}^{10} \cdot \left(\frac{1}{4}\right)^{10} = \frac{30}{4^{10}} + \frac{1}{4^{10}} = \frac{31}{4^{10}} \approx 2,96 \times 10^{-5}$.
+
+Câu 23: Một bài thi trắc nghiệm gồm 10 câu hỏi, mỗi câu hỏi cho 4 câu trả lời, trong đó chỉ có 1 câu trả lời đúng. Giả sử mỗi câu trả lời đúng được 1 điểm, trả lời sai hoặc không trả lời không có điểm. Một học sinh làm bài bằng cách chọn ngẫu nhiên đáp án cho từng câu hỏi. Tính xác suất để học sinh này được không quá 2 điểm (làm tròn đến 4 chữ số thập phân).
+A. 0,2440
+B. 0,2816
+C. 0,4744
+*D. 0,5256
+Giải thích: Được không quá 2 điểm gồm các trường hợp đúng 0, 1 hoặc 2 câu. Áp dụng công thức Bernoulli với $p = 0,25$ và $q = 0,75$, ta có $P(X \le 2) = P(X=0) + P(X=1) + P(X=2) = C_{10}^0 (0,75)^{10} + C_{10}^1 (0,25)(0,75)^9 + C_{10}^2 (0,25)^2(0,75)^8 = \frac{137\,781}{262\,144} \approx 0,5256$.

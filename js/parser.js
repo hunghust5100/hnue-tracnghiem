@@ -139,10 +139,10 @@ function escapeHTML(str) {
 function formatExplanationHTML(expText) {
     if (!expText) return '<div class="exp-plain-text">Không có giải thích cụ thể.</div>';
     
-    const hasItems = /(?:^|\s|-)\s*[a-d]\)/i.test(expText);
+    const hasItems = /(?:^|\s-\s*|\n\s*)[a-d]\)/m.test(expText);
     
     if (hasItems) {
-        const parts = expText.split(/(?=\s*-\s*[a-d]\)|\s*^[a-d]\))/im).filter(p => p && p.trim());
+        const parts = expText.split(/(?=\s*-\s*[a-d]\)|\s*^[a-d]\))/m).filter(p => p && p.trim());
         let html = '<div class="exp-structured-list">';
         
         parts.forEach(part => {

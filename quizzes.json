@@ -587,5 +587,20 @@
         "icon": "📝"
       }
     ]
+  },
+  {
+    "category": "📊 Thống kê Xã hội học - HNUE",
+    "subjectId": "tkxhh",
+    "status": "available",
+    "quizzes": [
+      {
+        "id": "tkxhh-xscd-c1",
+        "folder": "📘 Xác suất cổ điển",
+        "title": "Chương 1: Xác suất cổ điển",
+        "description": "Bộ câu hỏi trắc nghiệm Xác suất cổ điển & Công thức Bernoulli (23 câu có giải thích chi tiết)",
+        "file": "Thống kê Xã hội học/Xác suất cổ điển/Chương 1. Xác suất cổ điển.enc",
+        "icon": "🎲"
+      }
+    ]
   }
 ]
