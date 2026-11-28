@@ -229,9 +229,9 @@
                     <span class="kpi-sub">${totalLessons} bộ đề và bài đọc lý thuyết</span>
                 </div>
                 <div class="admin-kpi-card">
-                    <span class="kpi-label">Học viên đã đăng ký</span>
+                    <span class="kpi-label">Học viên</span>
                     <strong class="kpi-value">${usersList.length}</strong>
-                    <span class="kpi-sub">Xác thực qua Google OAuth</span>
+                    <span class="kpi-sub">Tài khoản đã đăng ký</span>
                 </div>
                 <div class="admin-kpi-card">
                     <span class="kpi-label">Tổng Point lưu hành</span>
@@ -253,7 +253,7 @@
                                     <span class="acr-mono" style="background:${escapeHTML(c.accent_color || '#1d4ed8')}14; color:${escapeHTML(c.accent_color || '#1d4ed8')}">${escapeHTML(courseMonogram(c.title, c.slug))}</span>
                                     <div>
                                         <div class="admin-cell-title">${escapeHTML(cleanLabel(c.title))}</div>
-                                        <div class="admin-cell-sub">${escapeHTML(c.school)} · ${c.quiz_count} đề (${c.total_questions} câu) · ${c.theory_count} bài đọc</div>
+                                        <div class="admin-cell-sub">${escapeHTML(c.school)} · ${c.quiz_count} đề (${Number(c.total_questions).toLocaleString('vi-VN')} câu) · ${c.theory_count} bài đọc</div>
                                     </div>
                                 </div>
                                 <span class="badge ${c.price_points > 0 ? 'badge-warning' : 'badge-success'}">
@@ -306,11 +306,8 @@
 
         body.innerHTML = `
             <div class="admin-toolbar">
-                <div>
-                    <h2 class="admin-section-heading">Danh sách khóa học (${coursesList.length})</h2>
-                    <p class="admin-cell-sub">Tạo khóa học, thiết lập giá Point (0 = Miễn phí) và quản lý nội dung bài học.</p>
-                </div>
-                <button class="btn btn-primary btn-sm" onclick="AdminPanel.openCourseModal()">${Icons.plus(15)} Tạo khóa học mới</button>
+                <h2 class="admin-section-heading">Khóa học (${coursesList.length})</h2>
+                <button class="btn btn-primary btn-sm" onclick="AdminPanel.openCourseModal()">${Icons.plus(15)} Tạo khóa học</button>
             </div>
 
             <div class="admin-table-wrap">
@@ -434,9 +431,9 @@
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label">Ảnh bìa khóa học (tự động nén WebP/JPEG)</label>
+                            <label class="form-label">Ảnh bìa</label>
                             <div class="upload-inline-row">
-                                <input type="text" class="form-input" id="cf-cover" value="${escapeHTML(course?.cover_image_url || '')}" placeholder="https://... hoặc chọn ảnh từ máy để nén & tải lên">
+                                <input type="text" class="form-input" id="cf-cover" value="${escapeHTML(course?.cover_image_url || '')}" placeholder="Link ảnh hoặc tải từ máy">
                                 <label class="btn btn-secondary btn-sm upload-btn-label">
                                     ${Icons.upload(14)} Tải ảnh
                                     <input type="file" accept="image/*" hidden onchange="AdminPanel.handleCoverUpload(this)">
@@ -1255,10 +1252,7 @@
 
         body.innerHTML = `
             <div class="admin-toolbar">
-                <div>
-                    <h2 class="admin-section-heading">Học viên &amp; Point (${filtered.length})</h2>
-                    <p class="admin-cell-sub">Cộng/trừ Point (1.000 Point = 1.000 VNĐ) hoặc cấp quyền khóa học trực tiếp.</p>
-                </div>
+                <h2 class="admin-section-heading">Học viên &amp; Point (${filtered.length})</h2>
                 <div class="search-box-wrap" style="max-width:320px;">
                     <span class="search-icon">${Icons.search(15)}</span>
                     <input type="search" class="search-input" style="padding-top:9px; padding-bottom:9px;" placeholder="Tìm theo email hoặc tên..." value="${escapeHTML(searchQuery)}" oninput="AdminPanel.renderUsersTab(this.value)">
@@ -1440,10 +1434,7 @@
 
         body.innerHTML = `
             <div class="admin-toolbar">
-                <div>
-                    <h2 class="admin-section-heading">Lịch sử giao dịch Point (${transactionsList.length})</h2>
-                    <p class="admin-cell-sub">Theo dõi toàn bộ giao dịch nạp Point, trừ Point và mở khóa khóa học.</p>
-                </div>
+                <h2 class="admin-section-heading">Lịch sử giao dịch Point (${transactionsList.length})</h2>
             </div>
             <div class="admin-table-wrap">
                 <table class="admin-table">

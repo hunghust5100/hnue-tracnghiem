@@ -1,5 +1,5 @@
 /* ========================================================
-   ADMIN SIDEBAR PORTAL STYLES (Executive Dark-Rail + Light Canvas)
+   ADMIN SIDEBAR PORTAL STYLES (Clean White Sidebar + Light Canvas)
 ======================================================== */
 .admin-layout {
     display: flex;
@@ -7,11 +7,11 @@
     background: var(--bg-body);
 }
 
-/* Left Sidebar */
+/* Crisp White Left Sidebar */
 .admin-sidebar {
-    width: 260px;
-    background: #0f172a;
-    color: #e2e8f0;
+    width: 256px;
+    background: #ffffff;
+    color: var(--text-main);
     display: flex;
     flex-direction: column;
     position: fixed;
@@ -19,15 +19,15 @@
     bottom: 0;
     left: 0;
     z-index: 1000;
-    border-right: 1px solid #1e293b;
+    border-right: 1px solid var(--border);
 }
 
 .admin-sb-brand {
-    padding: 18px 18px 16px;
+    padding: 16px 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-bottom: 1px solid #1e293b;
+    border-bottom: 1px solid var(--border);
 }
 
 .admin-sb-brand-link {
@@ -37,51 +37,47 @@
 }
 
 .admin-sb-logo {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     border-radius: 8px;
-    background: #fff;
-    padding: 2px;
     object-fit: contain;
 }
 
 .admin-sb-title {
     font-size: 0.92rem;
     font-weight: 800;
-    color: #fff;
+    color: var(--text-main);
     letter-spacing: -0.02em;
 }
 
 .admin-sb-sub {
     font-size: 0.7rem;
     font-weight: 600;
-    color: #94a3b8;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    color: var(--text-muted);
 }
 
 .admin-sb-close {
     display: none;
     background: transparent;
     border: none;
-    color: #94a3b8;
+    color: var(--text-muted);
     cursor: pointer;
     padding: 4px;
 }
 
 .admin-sb-section-label {
-    padding: 18px 18px 8px;
+    padding: 16px 18px 8px;
     font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: #64748b;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
 }
 
 .admin-sb-nav {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
     padding: 0 10px;
 }
 
@@ -90,11 +86,11 @@
     align-items: center;
     gap: 10px;
     width: 100%;
-    padding: 10px 12px;
-    border-radius: 9px;
+    padding: 9px 12px;
+    border-radius: 8px;
     border: none;
     background: transparent;
-    color: #94a3b8;
+    color: var(--text-secondary);
     font-size: 0.87rem;
     font-weight: 600;
     cursor: pointer;
@@ -103,28 +99,29 @@
 }
 
 .admin-sb-item:hover {
-    background: rgba(255, 255, 255, 0.06);
-    color: #f8fafc;
+    background: var(--bg-subtle);
+    color: var(--text-main);
 }
 
 .admin-sb-item.active {
-    background: #1e293b;
-    color: #ffffff;
+    background: var(--bg-muted);
+    color: var(--text-main);
+    font-weight: 700;
 }
 
 .admin-sb-spacer { flex: 1; }
 
 .admin-sb-footer {
     padding: 10px;
-    border-top: 1px solid #1e293b;
+    border-top: 1px solid var(--border);
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
 
 .admin-sb-back {
-    color: #cbd5e1;
-    border: 1px solid #1e293b;
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
 }
 
 .admin-sb-user {
@@ -133,7 +130,8 @@
     gap: 10px;
     padding: 8px 10px;
     border-radius: 9px;
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
 }
 
 .admin-sb-avatar, .admin-sb-avatar-fb {
@@ -145,40 +143,40 @@
 }
 
 .admin-sb-avatar-fb {
-    background: #334155;
+    background: var(--text-main);
     color: #fff;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 700;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
 }
 
 .admin-sb-user-info { flex: 1; min-width: 0; }
-.admin-sb-user-name { font-size: 0.8rem; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.admin-sb-user-email { font-size: 0.7rem; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-sb-user-name { font-size: 0.8rem; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-sb-user-email { font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .admin-sb-logout {
     background: transparent;
     border: none;
-    color: #94a3b8;
+    color: var(--text-muted);
     cursor: pointer;
     padding: 5px;
     border-radius: 6px;
 }
-.admin-sb-logout:hover { color: #f87171; background: rgba(248, 113, 113, 0.12); }
+.admin-sb-logout:hover { color: var(--danger); background: var(--danger-soft); }
 
 .admin-sidebar-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(9, 9, 11, 0.55);
+    background: rgba(9, 9, 11, 0.4);
     z-index: 990;
 }
 
 /* Main Workspace */
 .admin-workspace {
     flex: 1;
-    margin-left: 260px;
+    margin-left: 256px;
     display: flex;
     flex-direction: column;
     min-width: 0;

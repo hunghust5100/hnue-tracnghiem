@@ -1,24 +1,19 @@
 /* ========================================================
-   LÀM CHỦ MỘT ĐÊM — MAIN ROUTER, LOADING EFFECTS, HOME & COURSE DETAIL
-   Supports Free Trial (free_trial_limit), Point Unlock & Zalo 0338490197
+   LÀM CHỦ MỘT ĐÊM — MAIN ROUTER, HOME, 2-COL COURSE PAGE & SUPPORT/TOP-UP
 ======================================================== */
 (function () {
     let catalogCache = [];
-    let homeFilter = {
-        search: '',
-        school: 'ALL',
-        price: 'ALL'
-    };
+    let homeFilter = { search: '', school: 'ALL', price: 'ALL' };
 
     let confirmCallback = null;
-    let pendingQuizLesson = null; // { id, title, requiresTrial, remainingTrials, trialLimit }
+    let pendingQuizLesson = null;
     let selectedStartMode = 'instant';
     let mockContext = { course: null, sectionId: null, sectionTitle: null, count: 20, time: 15, mode: 'instant' };
     let retakeContext = { course: null, mode: 'submit' };
     let currentCourseDetail = null;
     let splashDismissed = false;
 
-    /* ---------- Top Progress Bar & Branded Splash Loader ---------- */
+    /* ---------- Top Progress Bar & White Splash ---------- */
     const TopLoader = {
         _timer: null,
         start() {
@@ -50,20 +45,19 @@
         if (!splash) return;
         setTimeout(() => {
             splash.classList.add('done');
-            setTimeout(() => splash.remove(), 450);
-        }, 180);
+            setTimeout(() => splash.remove(), 420);
+        }, 140);
     }
 
     function renderHomeSkeleton() {
         return `
             <div class="skeleton-breakdown">
-                <div class="skeleton" style="height:28px; width:46%; margin-bottom:10px;"></div>
-                <div class="skeleton" style="height:16px; width:64%;"></div>
+                <div class="skeleton" style="height:26px; width:36%; margin-bottom:14px;"></div>
                 <div class="skeleton-metrics-grid">
-                    <div class="skeleton" style="height:76px;"></div>
-                    <div class="skeleton" style="height:76px;"></div>
-                    <div class="skeleton" style="height:76px;"></div>
-                    <div class="skeleton" style="height:76px;"></div>
+                    <div class="skeleton" style="height:72px;"></div>
+                    <div class="skeleton" style="height:72px;"></div>
+                    <div class="skeleton" style="height:72px;"></div>
+                    <div class="skeleton" style="height:72px;"></div>
                 </div>
             </div>
             <div class="courses-square-grid">
@@ -71,9 +65,9 @@
                     <div class="skeleton-card">
                         <div class="skeleton skeleton-card-visual"></div>
                         <div class="skeleton-card-body">
-                            <div class="skeleton" style="height:18px; width:78%;"></div>
-                            <div class="skeleton" style="height:13px; width:95%;"></div>
-                            <div class="skeleton" style="height:13px; width:60%;"></div>
+                            <div class="skeleton" style="height:18px; width:75%;"></div>
+                            <div class="skeleton" style="height:13px; width:92%;"></div>
+                            <div class="skeleton" style="height:13px; width:55%;"></div>
                         </div>
                     </div>
                 `).join('')}
@@ -83,15 +77,19 @@
 
     function renderCourseSkeleton() {
         return `
-            <div class="skeleton-breakdown">
-                <div class="skeleton" style="height:18px; width:26%; margin-bottom:14px;"></div>
-                <div class="skeleton" style="height:30px; width:55%; margin-bottom:12px;"></div>
-                <div class="skeleton" style="height:15px; width:70%;"></div>
-            </div>
-            <div style="display:flex; flex-direction:column; gap:12px;">
-                <div class="skeleton" style="height:64px; border-radius:14px;"></div>
-                <div class="skeleton" style="height:64px; border-radius:14px;"></div>
-                <div class="skeleton" style="height:64px; border-radius:14px;"></div>
+            <div class="course-detail-layout">
+                <div>
+                    <div class="skeleton-breakdown">
+                        <div class="skeleton" style="height:28px; width:58%; margin-bottom:12px;"></div>
+                        <div class="skeleton" style="height:15px; width:82%;"></div>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:12px;">
+                        <div class="skeleton" style="height:62px; border-radius:14px;"></div>
+                        <div class="skeleton" style="height:62px; border-radius:14px;"></div>
+                        <div class="skeleton" style="height:62px; border-radius:14px;"></div>
+                    </div>
+                </div>
+                <div class="skeleton" style="height:360px; border-radius:18px;"></div>
             </div>
         `;
     }
@@ -191,7 +189,7 @@
                         <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
                         <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C41 35.4 44 30.2 44 24c0-1.3-.1-2.4-.4-3.5z"/>
                     </svg>
-                    <span>Đăng nhập Google</span>
+                    <span>Đăng nhập</span>
                 </button>
             `;
             return;
@@ -203,10 +201,10 @@
         const points = Number(p.points || 0);
 
         authSlot.innerHTML = `
-            <button class="header-points-pill" onclick="AppUI.openUserPointsModal()" title="Ví Point & Nạp Point">
+            <a href="#/nap-point" class="header-points-pill" title="Nạp Point & Lịch sử giao dịch">
                 ${Icons.wallet(14)}
                 <strong>${points.toLocaleString('vi-VN')} P</strong>
-            </button>
+            </a>
             <div class="user-menu-wrap" id="user-menu-wrap">
                 <button class="user-menu-trigger" onclick="AppUI.toggleUserMenu(event)">
                     ${avatar
@@ -221,8 +219,8 @@
                         <div class="ud-email">${escapeHTML(window.AppAuth.user.email)}</div>
                     </div>
                     <button class="ud-item" onclick="AppUI.closeUserMenu(); AppUI.filterMyCourses();">${Icons.book(15)} Khóa học của tôi</button>
-                    <button class="ud-item" onclick="AppUI.closeUserMenu(); AppUI.openUserPointsModal();">${Icons.wallet(15)} Ví Point (${points.toLocaleString('vi-VN')} P)</button>
-                    ${isAdmin ? `<a href="#/admin" class="ud-item" onclick="AppUI.closeUserMenu()">${Icons.shield(15)} Trang Quản trị Admin</a>` : ''}
+                    <a href="#/nap-point" class="ud-item" onclick="AppUI.closeUserMenu()">${Icons.wallet(15)} Ủng hộ &amp; Nạp Point</a>
+                    ${isAdmin ? `<a href="#/admin" class="ud-item" onclick="AppUI.closeUserMenu()">${Icons.shield(15)} Quản trị</a>` : ''}
                     <div class="ud-divider"></div>
                     <button class="ud-item ud-danger" onclick="AppUI.closeUserMenu(); AppAuth.signOut();">${Icons.logOut(15)} Đăng xuất</button>
                 </div>
@@ -230,16 +228,8 @@
         `;
     }
 
-    function toggleUserMenu(e) {
-        e && e.stopPropagation();
-        const dd = document.getElementById('user-dropdown');
-        if (dd) dd.classList.toggle('hidden');
-    }
-
-    function closeUserMenu() {
-        const dd = document.getElementById('user-dropdown');
-        if (dd) dd.classList.add('hidden');
-    }
+    function toggleUserMenu(e) { e && e.stopPropagation(); const dd = document.getElementById('user-dropdown'); if (dd) dd.classList.toggle('hidden'); }
+    function closeUserMenu() { const dd = document.getElementById('user-dropdown'); if (dd) dd.classList.add('hidden'); }
 
     document.addEventListener('click', (e) => {
         const wrap = document.getElementById('user-menu-wrap');
@@ -258,7 +248,7 @@
     /* ---------- Router ---------- */
     function showViewOnly(name) {
         if (name !== 'admin') document.body.classList.remove('admin-mode');
-        ['home', 'course', 'theory', 'quiz', 'admin'].forEach(v => {
+        ['home', 'course', 'support', 'theory', 'quiz', 'admin'].forEach(v => {
             const el = document.getElementById(`view-${v}`);
             if (el) el.classList.toggle('hidden', v !== name);
         });
@@ -268,6 +258,7 @@
             const route = link.getAttribute('data-nav');
             const active = (route === 'home' && (name === 'home' || name === 'course') && homeFilter.price !== 'MINE')
                 || (route === 'mine' && name === 'home' && homeFilter.price === 'MINE')
+                || (route === 'support' && name === 'support')
                 || (route === 'admin' && name === 'admin');
             link.classList.toggle('active', active);
         });
@@ -293,6 +284,9 @@
             } else if (segments[0] === 'course' && segments[1]) {
                 showViewOnly('course');
                 await renderCourseDetailView(decodeURIComponent(segments[1]));
+            } else if (segments[0] === 'nap-point') {
+                showViewOnly('support');
+                await renderSupportView();
             } else if (segments[0] === 'lesson' && segments[1]) {
                 showViewOnly('theory');
                 await window.TheoryViewer.renderTheoryView(segments[1]);
@@ -316,7 +310,7 @@
     }
 
     /* ========================================================
-       VIEW 1: HOMEPAGE
+       VIEW 1: HOMEPAGE (Clean, Zero Technical Fluff)
     ======================================================== */
     async function renderHomeView(forceReload = false) {
         const view = document.getElementById('view-home');
@@ -349,39 +343,38 @@
 
             view.innerHTML = `
                 <section class="home-breakdown">
-                    <div class="breakdown-top">
+                    <div class="breakdown-top" style="margin-bottom: 18px;">
                         <div class="breakdown-intro">
-                            <h1>Làm Chủ Một Đêm — Ôn tập &amp; Thi Trắc nghiệm Đại học</h1>
-                            <p>Kho đề thi trắc nghiệm có giải thích chi tiết, bài đọc lý thuyết chuẩn LaTeX và thi thử ngẫu nhiên giúp bạn bứt phá điểm số.</p>
+                            <h1>Danh sách khóa học</h1>
                         </div>
-                        ${window.AppAuth?.isAdmin ? `<a href="#/admin" class="btn btn-primary btn-sm">${Icons.shield(15)} Vào trang Quản trị</a>` : ''}
+                        ${window.AppAuth?.isAdmin ? `<a href="#/admin" class="btn btn-primary btn-sm">${Icons.shield(15)} Quản trị</a>` : ''}
                     </div>
 
                     <div class="breakdown-metrics">
                         <div class="metric-tile">
                             <span class="metric-label">Khóa học</span>
                             <strong class="metric-value">${courses.length}</strong>
-                            <span class="metric-sub">${freeCount} miễn phí · ${courses.length - freeCount} nâng cao</span>
+                            <span class="metric-sub">${freeCount} miễn phí · ${courses.length - freeCount} có phí</span>
                         </div>
                         <div class="metric-tile">
-                            <span class="metric-label">Trường đại học</span>
+                            <span class="metric-label">Trường</span>
                             <strong class="metric-value">${schools.length}</strong>
-                            <span class="metric-sub">${schools.join(', ') || 'Đang cập nhật'}</span>
+                            <span class="metric-sub">${schools.join(', ') || '—'}</span>
                         </div>
                         <div class="metric-tile">
                             <span class="metric-label">Đề thi &amp; Bài đọc</span>
                             <strong class="metric-value">${(totalQuizzes + totalTheory).toLocaleString('vi-VN')}</strong>
-                            <span class="metric-sub">${totalQuizzes} bộ đề · ${totalTheory} bài lý thuyết</span>
+                            <span class="metric-sub">${totalQuizzes} bộ đề · ${totalTheory} bài đọc</span>
                         </div>
                         <div class="metric-tile">
-                            <span class="metric-label">Ngân hàng câu hỏi</span>
+                            <span class="metric-label">Câu hỏi</span>
                             <strong class="metric-value">${totalQuestions.toLocaleString('vi-VN')}</strong>
-                            <span class="metric-sub">Chuẩn LaTeX &amp; đáp án chi tiết</span>
+                            <span class="metric-sub">Trắc nghiệm &amp; Đúng/Sai</span>
                         </div>
                     </div>
 
                     <div class="school-breakdown-row">
-                        <span class="sbr-label">Trường đại học</span>
+                        <span class="sbr-label">Trường</span>
                         <div class="sbr-chips">
                             <button class="sbr-chip ${homeFilter.school === 'ALL' ? 'active' : ''}" onclick="AppUI.setSchoolFilter('ALL')">
                                 Tất cả <span class="chip-cnt">${courses.length}</span>
@@ -398,7 +391,7 @@
                 <section class="catalog-toolbar">
                     <div class="search-box-wrap">
                         <span class="search-icon">${Icons.search(16)}</span>
-                        <input type="search" id="home-search-input" class="search-input" placeholder="Tìm kiếm tên khóa học, môn học, trường..." value="${escapeHTML(homeFilter.search)}" oninput="AppUI.setSearchFilter(this.value)">
+                        <input type="search" id="home-search-input" class="search-input" placeholder="Tìm kiếm khóa học, môn học, trường..." value="${escapeHTML(homeFilter.search)}" oninput="AppUI.setSearchFilter(this.value)">
                     </div>
 
                     <div class="filter-pills-group">
@@ -418,7 +411,7 @@
             view.innerHTML = `
                 <div class="empty-card">
                     <div class="empty-icon-box">${Icons.x(22)}</div>
-                    <h3>Không thể kết nối máy chủ khóa học</h3>
+                    <h3>Không thể tải danh sách khóa học</h3>
                     <p>${escapeHTML(err.message)}</p>
                     <button class="btn btn-primary" onclick="AppUI.reloadHome()">${Icons.rotateCcw(14)} Thử lại</button>
                 </div>
@@ -448,7 +441,7 @@
                 <div class="empty-card" style="grid-column: 1 / -1;">
                     <div class="empty-icon-box">${Icons.search(22)}</div>
                     <h3>Không tìm thấy khóa học phù hợp</h3>
-                    <p>Thử thay đổi từ khóa tìm kiếm hoặc bỏ bộ lọc đang chọn.</p>
+                    <p>Thử đổi từ khóa hoặc xóa bộ lọc.</p>
                     <button class="btn btn-secondary" onclick="AppUI.resetHomeFilters()">Xóa bộ lọc</button>
                 </div>
             `;
@@ -465,19 +458,15 @@
             const remainingTrials = Math.max(0, trialLimit - trialUsed);
 
             let priceBadge = '';
-            if (isFree) {
-                priceBadge = `<span class="course-badge badge-free">Miễn phí</span>`;
-            } else if (c.is_enrolled) {
-                priceBadge = `<span class="course-badge badge-owned">Đã mở khóa</span>`;
-            } else {
-                priceBadge = `<span class="course-badge badge-paid">${formatPoints(c.price_points)}</span>`;
-            }
+            if (isFree) priceBadge = `<span class="course-badge badge-free">Miễn phí</span>`;
+            else if (c.is_enrolled) priceBadge = `<span class="course-badge badge-owned">Đã mở khóa</span>`;
+            else priceBadge = `<span class="course-badge badge-paid">${formatPoints(c.price_points)}</span>`;
 
             let trialPill = '';
             if (!isFree && !c.is_enrolled && trialLimit > 0) {
                 trialPill = window.AppAuth?.user
-                    ? `<span class="course-trial-pill">Học thử: còn ${remainingTrials}/${trialLimit} lượt</span>`
-                    : `<span class="course-trial-pill">Cho phép học thử ${trialLimit} lượt</span>`;
+                    ? `<span class="course-trial-pill">Học thử: còn ${remainingTrials}/${trialLimit}</span>`
+                    : `<span class="course-trial-pill">Học thử ${trialLimit} lượt</span>`;
             }
 
             const visualHeader = c.cover_image_url
@@ -500,17 +489,17 @@
                     ${visualHeader}
                     <div class="course-card-body">
                         <h2 class="course-card-title">${escapeHTML(titleClean)}</h2>
-                        <p class="course-card-desc">${escapeHTML(c.description || 'Hệ thống câu hỏi trắc nghiệm và tài liệu ôn tập đại học.')}</p>
+                        ${c.description ? `<p class="course-card-desc">${escapeHTML(c.description)}</p>` : '<div style="flex:1"></div>'}
                         <div class="course-card-stats">
                             <span>${c.section_count} phần</span>
                             <span class="stat-dot">·</span>
-                            <span>${c.quiz_count} bộ đề</span>
+                            <span>${c.quiz_count} đề</span>
                             <span class="stat-dot">·</span>
-                            <span>${Number(c.theory_count) > 0 ? `${c.theory_count} bài đọc` : `${Number(c.total_questions).toLocaleString('vi-VN')} câu`}</span>
+                            <span>${Number(c.total_questions).toLocaleString('vi-VN')} câu</span>
                         </div>
                     </div>
                     <div class="course-card-footer">
-                        <span class="course-card-cta">${c.is_enrolled || isFree ? 'Vào học ngay' : (trialLimit > 0 ? 'Vào học thử / Mở khóa' : 'Xem chi tiết')}</span>
+                        <span class="course-card-cta">${c.is_enrolled || isFree ? 'Vào học' : (trialLimit > 0 ? 'Học thử' : 'Xem khóa học')}</span>
                         <span class="course-card-arrow">${Icons.arrowRight(15)}</span>
                     </div>
                 </a>
@@ -529,7 +518,7 @@
     }
 
     /* ========================================================
-       VIEW 2: COURSE DETAIL PAGE (With Free Trial Support)
+       VIEW 2: PROFESSIONAL 2-COLUMN COURSE DETAIL PAGE
     ======================================================== */
     async function renderCourseDetailView(slug) {
         const view = document.getElementById('view-course');
@@ -545,7 +534,6 @@
                     <div class="empty-card">
                         <div class="empty-icon-box">${Icons.search(22)}</div>
                         <h3>Không tìm thấy khóa học</h3>
-                        <p>Khóa học này không tồn tại hoặc đã bị ẩn.</p>
                         <a href="#/" class="btn btn-primary">${Icons.arrowLeft(15)} Về trang chủ</a>
                     </div>
                 `;
@@ -554,6 +542,8 @@
 
             currentCourseDetail = course;
             const titleClean = cleanLabel(course.title);
+            const mono = courseMonogram(titleClean, course.slug);
+            const accent = course.accent_color || '#1d4ed8';
             const hasAccess = Boolean(course.is_enrolled || course.price_points === 0 || window.AppAuth?.isAdmin);
             const isLoggedIn = Boolean(window.AppAuth?.user);
             const trialLimit = Number(course.free_trial_limit || 0);
@@ -584,62 +574,72 @@
 
             const userPoints = Number(window.AppAuth?.profile?.points || 0);
             const zaloPhone = window.APP_CONFIG.ZALO_PHONE;
-            const zaloUrl = window.APP_CONFIG.ZALO_URL;
+            const lastHist = historyList && historyList[0];
 
-            let unlockBannerHtml = '';
-            if (!hasAccess) {
-                const trialSummaryChip = trialLimit > 0
-                    ? `<span class="trial-progress-chip">${isLoggedIn ? `Học thử: đã dùng ${trialUsed}/${trialLimit} lượt (còn ${remainingTrials})` : `Học thử miễn phí: ${trialLimit} lượt (cần đăng nhập Google)`}</span>`
-                    : '';
+            // Build sticky sidebar card
+            const sideVisualHtml = course.cover_image_url
+                ? `<div class="course-side-visual"><img src="${escapeHTML(course.cover_image_url)}" alt="${escapeHTML(titleClean)}"></div>`
+                : `<div class="course-side-visual" style="--card-accent:${escapeHTML(accent)};">
+                       <div class="editorial-accent-bar"></div>
+                       <div class="course-monogram">${escapeHTML(mono)}</div>
+                   </div>`;
 
-                unlockBannerHtml = `
-                    <div class="course-unlock-card">
-                        <div class="unlock-left">
-                            <div class="unlock-title">
-                                ${Icons.lock(16)} Khóa học có phí · ${formatPoints(course.price_points)}
-                                ${trialSummaryChip}
-                            </div>
-                            <p class="unlock-desc">
-                                ${isLoggedIn
-                                    ? `Số dư hiện tại: <strong>${formatPoints(userPoints)}</strong> (Quy đổi: <strong>1.000 Point = 1.000 VNĐ</strong>). ${userPoints >= course.price_points ? 'Bạn đủ điểm để mở khóa toàn bộ khóa học ngay lập tức.' : `Để nạp Point, hãy chuyển khoản VietQR phía dưới rồi nhắn vào <strong>Zalo ${zaloPhone}</strong> kèm email đăng nhập để Admin nạp ngay.`}`
-                                    : `Đăng nhập Google để nhận ${trialLimit > 0 ? `<strong>${trialLimit} lượt học thử miễn phí</strong> hoặc ` : ''}mở khóa toàn bộ khóa học bằng Point (<strong>1.000 Point = 1.000 VNĐ</strong> — nhắn <strong>Zalo ${zaloPhone}</strong>).`}
-                            </p>
-                        </div>
-                        <div class="unlock-right">
-                            ${!isLoggedIn
-                                ? `<button class="btn btn-primary btn-sm" onclick="AppAuth.signInWithGoogle()">Đăng nhập Google</button>`
-                                : (userPoints >= course.price_points
-                                    ? `<button class="btn btn-primary btn-sm" onclick="AppUI.unlockCourseWithPoints('${course.id}', '${escapeHTML(titleClean).replace(/'/g, "\\'")}', ${course.price_points})">${Icons.unlock(14)} Mở khóa (${formatPoints(course.price_points)})</button>`
-                                    : `<a href="${zaloUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">${Icons.message(14)} Nhắn Zalo ${zaloPhone} nạp Point</a>`)}
-                        </div>
-                    </div>
+            let sidePriceHtml = '';
+            let sideNoticeHtml = '';
+            let sideActionsHtml = '';
+
+            if (course.price_points === 0) {
+                sidePriceHtml = `
+                    <div class="course-price-value is-free">Miễn phí</div>
+                    <div class="course-price-sub">Truy cập toàn bộ nội dung</div>
                 `;
+            } else if (hasAccess) {
+                sidePriceHtml = `
+                    <div class="course-price-value">Đã mở khóa</div>
+                    <div class="course-price-sub">Sở hữu vĩnh viễn</div>
+                `;
+            } else {
+                sidePriceHtml = `
+                    <div class="course-price-value">${formatPoints(course.price_points)}</div>
+                    <div class="course-price-sub">1.000 Point = 1.000 VNĐ</div>
+                `;
+                if (trialLimit > 0) {
+                    sideNoticeHtml = isLoggedIn
+                        ? `<div class="course-side-notice">Học thử miễn phí: đã dùng <strong>${trialUsed}/${trialLimit}</strong> lượt (còn <strong>${remainingTrials}</strong> lượt).</div>`
+                        : `<div class="course-side-notice">Đăng nhập Google để nhận <strong>${trialLimit} lượt học thử</strong> miễn phí.</div>`;
+                }
             }
 
-            let actionToolbarHtml = '';
             if (hasAccess) {
-                const lastHist = historyList && historyList[0];
-                actionToolbarHtml = `
-                    <div class="course-action-bar">
-                        <div class="cab-left">
-                            ${Number(course.quiz_count) > 0 ? `<button class="btn btn-primary btn-sm" onclick="AppUI.openMockExamModal(null, null)">${Icons.shuffle(14)} Thi thử ngẫu nhiên toàn khóa</button>` : ''}
-                            <button class="btn btn-secondary btn-sm" ${wrongBank.length === 0 ? 'disabled' : ''} onclick="AppUI.openRetakeModal()">
-                                ${Icons.rotateCcw(14)} Ôn lại câu sai (${wrongBank.length})
-                            </button>
-                            ${wrongBank.length > 0 ? `<button class="btn btn-ghost btn-xs" onclick="AppUI.clearWrongBank('${course.id}')">Xóa kho câu sai</button>` : ''}
-                        </div>
-                        <div class="cab-right">
-                            ${lastHist
-                                ? `<span class="last-score-pill">${Icons.award(14)} Gần nhất: <strong>${escapeHTML(cleanLabel(lastHist.title))}</strong> · ${lastHist.score10}/10 đ</span>`
-                                : `<span class="admin-cell-sub">Chưa có lịch sử làm bài</span>`}
-                        </div>
-                    </div>
+                sideActionsHtml = `
+                    ${Number(course.quiz_count) > 0 ? `<button class="btn btn-primary" onclick="AppUI.openMockExamModal(null, null)">${Icons.shuffle(15)} Thi thử ngẫu nhiên</button>` : ''}
+                    <button class="btn btn-secondary" ${wrongBank.length === 0 ? 'disabled' : ''} onclick="AppUI.openRetakeModal()">
+                        ${Icons.rotateCcw(14)} Ôn lại câu sai (${wrongBank.length})
+                    </button>
+                    ${wrongBank.length > 0 ? `<button class="btn btn-ghost btn-xs" onclick="AppUI.clearWrongBank('${course.id}')">Xóa kho câu sai</button>` : ''}
+                `;
+            } else if (!isLoggedIn) {
+                sideActionsHtml = `
+                    <button class="btn btn-primary" onclick="AppAuth.signInWithGoogle()">Đăng nhập Google</button>
+                    <a href="#/nap-point" class="btn btn-secondary">Hướng dẫn nạp Point</a>
+                `;
+            } else if (userPoints >= course.price_points) {
+                sideActionsHtml = `
+                    <button class="btn btn-primary" onclick="AppUI.unlockCourseWithPoints('${course.id}', '${escapeHTML(titleClean).replace(/'/g, "\\'")}', ${course.price_points})">${Icons.unlock(15)} Mở khóa (${formatPoints(course.price_points)})</button>
+                    <div class="admin-cell-sub" style="text-align:center;">Số dư của bạn: <strong>${formatPoints(userPoints)}</strong></div>
+                `;
+            } else {
+                sideActionsHtml = `
+                    <a href="#/nap-point" class="btn btn-primary">${Icons.wallet(15)} Nạp Point (Zalo ${zaloPhone})</a>
+                    <div class="admin-cell-sub" style="text-align:center;">Số dư hiện tại: <strong>${formatPoints(userPoints)}</strong></div>
                 `;
             }
 
-            const renderLessonCard = (lesson) => {
+            // Build numbered lesson rows
+            const renderLessonCard = (lesson, idx) => {
                 const isTheory = lesson.type === 'theory';
                 const lessonTitle = cleanLabel(lesson.title);
+                const numStr = String(idx + 1).padStart(2, '0');
                 const isTrialUnlocked = unlockedTrialIds.has(lesson.id);
                 const canTryNew = !hasAccess && !isTrialUnlocked && trialLimit > 0 && (remainingTrials > 0 || !isLoggedIn);
                 const isLocked = !hasAccess && !isTrialUnlocked && !canTryNew;
@@ -656,34 +656,30 @@
                         ? `<span class="lesson-trial-done-tag">${Icons.check(13)} Đã mở thử</span>`
                         : `<span class="lesson-cta">${isTheory ? 'Đọc bài' : 'Làm bài'} ${Icons.arrowRight(14)}</span>`;
                 } else if (canTryNew) {
-                    if (!isLoggedIn) {
-                        clickHandler = `AppUI.promptLoginForTrial(${trialLimit})`;
-                    } else if (isTheory) {
-                        clickHandler = `AppUI.openTrialTheory('${lesson.id}', '${escapeHTML(lessonTitle).replace(/'/g, "\\'")}', ${remainingTrials}, ${trialLimit})`;
-                    } else {
-                        clickHandler = `AppUI.openStartQuizModal('${lesson.id}', '${escapeHTML(lessonTitle).replace(/'/g, "\\'")}', true, ${remainingTrials}, ${trialLimit})`;
-                    }
-                    rightStatusHtml = `<span class="lesson-trial-tag">Học thử ${Icons.arrowRight(13)}</span>`;
+                    if (!isLoggedIn) clickHandler = `AppUI.promptLoginForTrial(${trialLimit})`;
+                    else if (isTheory) clickHandler = `AppUI.openTrialTheory('${lesson.id}', '${escapeHTML(lessonTitle).replace(/'/g, "\\'")}', ${remainingTrials}, ${trialLimit})`;
+                    else clickHandler = `AppUI.openStartQuizModal('${lesson.id}', '${escapeHTML(lessonTitle).replace(/'/g, "\\'")}', true, ${remainingTrials}, ${trialLimit})`;
+                    rightStatusHtml = `<span class="lesson-trial-tag">Học thử</span>`;
                 } else {
                     clickHandler = `AppUI.promptLockedCourse()`;
-                    rightStatusHtml = `<span class="lesson-lock-tag">${Icons.lock(13)} Đã khóa</span>`;
+                    rightStatusHtml = `<span class="lesson-lock-tag">${Icons.lock(13)} Khóa</span>`;
                 }
 
                 return `
                     <div class="lesson-item-card ${isLocked ? 'is-locked' : ''}" onclick="${clickHandler}">
                         <div class="lesson-item-left">
+                            <span class="lesson-num">${numStr}</span>
                             <div class="lesson-item-icon ${isTheory ? 'icon-theory' : 'icon-quiz'}">
-                                ${isTheory ? Icons.bookOpen(18) : Icons.clipboardCheck(18)}
+                                ${isTheory ? Icons.bookOpen(16) : Icons.clipboardCheck(16)}
                             </div>
                             <div class="lesson-item-info">
                                 <div class="lesson-item-title">
-                                    <span class="badge ${isTheory ? 'badge-info' : 'badge-neutral'}">${isTheory ? 'Lý thuyết' : 'Trắc nghiệm'}</span>
                                     <span>${escapeHTML(lessonTitle)}</span>
+                                    ${isTheory ? '<span class="badge badge-info">Lý thuyết</span>' : ''}
                                 </div>
-                                <div class="lesson-item-desc">
-                                    ${escapeHTML(lesson.description || (isTheory ? 'Bài đọc lý thuyết & tổng hợp kiến thức' : `${lesson.question_count} câu hỏi trắc nghiệm`))}
-                                    ${!isTheory && lesson.question_count ? ` · <strong>${lesson.question_count} câu</strong>` : ''}
-                                </div>
+                                ${!isTheory && lesson.question_count
+                                    ? `<div class="lesson-item-desc">${lesson.question_count} câu hỏi</div>`
+                                    : (lesson.description ? `<div class="lesson-item-desc">${escapeHTML(lesson.description)}</div>` : '')}
                             </div>
                         </div>
                         <div class="lesson-item-right">${rightStatusHtml}</div>
@@ -691,10 +687,10 @@
                 `;
             };
 
-            const sectionsHtml = sections.map((sec, idx) => {
+            const sectionsHtml = sections.map((sec, sIdx) => {
                 const items = bySection.get(sec.id) || [];
                 const quizCountInSec = items.filter(i => i.type === 'quiz').length;
-                const isOpenByDefault = idx === 0 || sections.length <= 2;
+                const isOpenByDefault = sIdx === 0 || sections.length <= 2;
                 const secTitle = cleanLabel(sec.title);
 
                 return `
@@ -703,16 +699,16 @@
                             <div class="cs-acc-left">
                                 <span class="cs-acc-arrow">${Icons.chevronRight(15)}</span>
                                 <h3>${escapeHTML(secTitle)}</h3>
-                                <span class="cs-acc-count">${items.length} mục</span>
+                                <span class="cs-acc-count">${items.length}</span>
                             </div>
                             ${hasAccess && quizCountInSec > 0 ? `
                                 <button class="btn btn-secondary btn-xs" onclick="event.stopPropagation(); AppUI.openMockExamModal('${sec.id}', '${escapeHTML(secTitle).replace(/'/g, "\\'")}')">
-                                    ${Icons.shuffle(13)} Thi thử phần này
+                                    ${Icons.shuffle(12)} Thi thử phần này
                                 </button>
                             ` : ''}
                         </div>
                         <div class="cs-acc-body">
-                            ${items.length ? items.map(renderLessonCard).join('') : '<div class="admin-empty-inline">Phần này chưa có nội dung.</div>'}
+                            ${items.length ? items.map((item, i) => renderLessonCard(item, i)).join('') : '<div class="admin-empty-inline">Chưa có nội dung.</div>'}
                         </div>
                     </div>
                 `;
@@ -721,57 +717,75 @@
             const ungroupedHtml = ungrouped.length ? `
                 <div class="course-section-accordion open">
                     <div class="cs-acc-header">
-                        <div class="cs-acc-left"><h3>Nội dung khóa học</h3><span class="cs-acc-count">${ungrouped.length} mục</span></div>
+                        <div class="cs-acc-left"><h3>Nội dung khóa học</h3><span class="cs-acc-count">${ungrouped.length}</span></div>
                     </div>
-                    <div class="cs-acc-body">${ungrouped.map(renderLessonCard).join('')}</div>
+                    <div class="cs-acc-body">${ungrouped.map((item, i) => renderLessonCard(item, i)).join('')}</div>
                 </div>
             ` : '';
 
             view.innerHTML = `
-                <div class="course-detail-shell">
-                    <div class="breadcrumb">
-                        <a href="#/">Khóa học</a>
-                        <span class="crumb-sep">/</span>
-                        <a href="#/" onclick="AppUI.setSchoolFilter('${escapeHTML(course.school)}')">${escapeHTML(course.school)}</a>
-                        <span class="crumb-sep">/</span>
-                        <span class="crumb-current">${escapeHTML(titleClean)}</span>
-                    </div>
+                <div class="breadcrumb">
+                    <a href="#/">Khóa học</a>
+                    <span class="crumb-sep">/</span>
+                    <a href="#/" onclick="AppUI.setSchoolFilter('${escapeHTML(course.school)}')">${escapeHTML(course.school)}</a>
+                    <span class="crumb-sep">/</span>
+                    <span class="crumb-current">${escapeHTML(titleClean)}</span>
+                </div>
 
-                    <div class="course-hero-card" style="border-top: 3px solid ${escapeHTML(course.accent_color || '#1d4ed8')};">
-                        <div class="course-hero-left">
+                <div class="course-detail-layout">
+                    <!-- Left: Header + Curriculum -->
+                    <div class="course-main-col">
+                        <div class="course-header-block">
                             <div class="course-hero-badges">
                                 <span class="badge badge-neutral">${escapeHTML(course.school)}</span>
-                                ${course.price_points === 0
-                                    ? `<span class="badge badge-success">Miễn phí</span>`
-                                    : (hasAccess
-                                        ? `<span class="badge badge-primary">Đã mở khóa</span>`
-                                        : `<span class="badge badge-warning">${formatPoints(course.price_points)}</span>`)}
+                                ${course.price_points === 0 ? '<span class="badge badge-success">Miễn phí</span>' : ''}
                                 ${!hasAccess && trialLimit > 0 ? `<span class="badge badge-primary">Học thử ${trialLimit} lượt</span>` : ''}
                             </div>
                             <h1 class="course-hero-title">${escapeHTML(titleClean)}</h1>
-                            <p class="course-hero-desc">${escapeHTML(course.description || '')}</p>
+                            ${course.description ? `<p class="course-hero-desc">${escapeHTML(course.description)}</p>` : ''}
                             <div class="course-hero-stats">
                                 <span><strong>${course.section_count}</strong> phần</span>
                                 <span class="stat-dot">·</span>
-                                <span><strong>${course.quiz_count}</strong> bộ đề trắc nghiệm</span>
-                                <span class="stat-dot">·</span>
-                                <span><strong>${course.theory_count}</strong> bài lý thuyết</span>
+                                <span><strong>${course.quiz_count}</strong> bộ đề</span>
+                                ${Number(course.theory_count) > 0 ? `<span class="stat-dot">·</span><span><strong>${course.theory_count}</strong> bài đọc</span>` : ''}
                                 <span class="stat-dot">·</span>
                                 <span><strong>${Number(course.total_questions).toLocaleString('vi-VN')}</strong> câu hỏi</span>
                             </div>
                         </div>
-                        ${course.cover_image_url ? `<div class="course-hero-cover"><img src="${escapeHTML(course.cover_image_url)}" alt="${escapeHTML(titleClean)}"></div>` : ''}
-                    </div>
 
-                    ${unlockBannerHtml}
-                    ${actionToolbarHtml}
+                        <div class="curriculum-bar">
+                            <div class="curriculum-heading">Nội dung khóa học</div>
+                            <span class="admin-cell-sub">${lessons.length} bài học</span>
+                        </div>
 
-                    <div class="course-curriculum">
-                        <div class="curriculum-heading">Chương trình học</div>
                         ${sectionsHtml}
                         ${ungroupedHtml}
-                        ${sections.length === 0 && ungrouped.length === 0 ? `<div class="empty-card"><div class="empty-icon-box">${Icons.book(22)}</div><h3>Nội dung đang được cập nhật</h3></div>` : ''}
+                        ${sections.length === 0 && ungrouped.length === 0 ? `<div class="empty-card"><div class="empty-icon-box">${Icons.book(22)}</div><h3>Chưa có nội dung</h3></div>` : ''}
                     </div>
+
+                    <!-- Right: Sticky Course Sidebar Card -->
+                    <aside class="course-side-col">
+                        <div class="course-side-card" id="course-unlock-panel">
+                            ${sideVisualHtml}
+                            <div class="course-side-body">
+                                <div class="course-price-block">${sidePriceHtml}</div>
+                                ${sideNoticeHtml}
+                                <div class="course-side-actions">${sideActionsHtml}</div>
+                                <div class="course-facts-list">
+                                    <div class="course-fact-row"><span class="course-fact-label">Trường</span><span class="course-fact-val">${escapeHTML(course.school)}</span></div>
+                                    <div class="course-fact-row"><span class="course-fact-label">Số phần</span><span class="course-fact-val">${course.section_count}</span></div>
+                                    <div class="course-fact-row"><span class="course-fact-label">Bộ đề trắc nghiệm</span><span class="course-fact-val">${course.quiz_count}</span></div>
+                                    <div class="course-fact-row"><span class="course-fact-label">Bài đọc lý thuyết</span><span class="course-fact-val">${course.theory_count}</span></div>
+                                    <div class="course-fact-row"><span class="course-fact-label">Tổng câu hỏi</span><span class="course-fact-val">${Number(course.total_questions).toLocaleString('vi-VN')}</span></div>
+                                </div>
+                                ${lastHist ? `
+                                    <div class="course-last-score">
+                                        Lần làm gần nhất: <strong>${escapeHTML(cleanLabel(lastHist.title))} (${lastHist.score10}/10 đ)</strong>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </aside>
                 </div>
             `;
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -788,6 +802,128 @@
         }
     }
 
+    /* ========================================================
+       VIEW 3: ỦNG HỘ & NẠP POINT (#/nap-point)
+    ======================================================== */
+    async function renderSupportView() {
+        const view = document.getElementById('view-support');
+        if (!view) return;
+
+        const bank = window.APP_CONFIG.BANK_INFO;
+        const zalo = window.APP_CONFIG.ZALO_PHONE;
+        const zaloUrl = window.APP_CONFIG.ZALO_URL;
+        const isLoggedIn = Boolean(window.AppAuth?.user);
+
+        let userPoints = 0;
+        let txList = [];
+        if (isLoggedIn) {
+            await window.AppAuth.refreshProfile(false);
+            renderHeaderAuth();
+            userPoints = Number(window.AppAuth.profile?.points || 0);
+            const { data } = await window.sb
+                .from('point_transactions')
+                .select('*, courses:course_id(title)')
+                .eq('user_id', window.AppAuth.user.id)
+                .order('created_at', { ascending: false })
+                .limit(20);
+            txList = data || [];
+        }
+
+        view.innerHTML = `
+            <div class="support-shell">
+                <div class="breadcrumb">
+                    <a href="#/">Khóa học</a>
+                    <span class="crumb-sep">/</span>
+                    <span class="crumb-current">Ủng hộ &amp; Nạp Point</span>
+                </div>
+
+                <div class="support-header">
+                    <h1>Ủng hộ &amp; Nạp Point</h1>
+                    <p>Ủng hộ tác giả duy trì hệ thống hoặc nạp Point để mở khóa các khóa học có phí.</p>
+                </div>
+
+                <div class="support-grid">
+                    <div class="support-card">
+                        <div class="support-rate-bar">
+                            <div>
+                                <div class="pb-label">Tỉ lệ quy đổi</div>
+                                <div style="font-size:1.05rem; font-weight:800;">1.000 Point = 1.000 VNĐ</div>
+                            </div>
+                            ${isLoggedIn
+                                ? `<div style="text-align:right;"><div class="pb-label">Số dư hiện tại</div><div style="font-size:1.15rem; font-weight:800;">${formatPoints(userPoints)}</div></div>`
+                                : `<button class="btn btn-primary btn-sm" onclick="AppAuth.signInWithGoogle()">Đăng nhập Google</button>`}
+                        </div>
+
+                        <h2>Hướng dẫn nạp Point</h2>
+                        <ol class="support-steps">
+                            <li>Chuyển khoản theo thông tin ngân hàng bên dưới hoặc quét mã <strong>VietQR TPBank</strong>.</li>
+                            <li>Nhắn vào <strong>Zalo ${zalo}</strong> kèm ảnh chuyển khoản${isLoggedIn ? ` và email <strong>${escapeHTML(window.AppAuth.user.email)}</strong>` : ' và email đăng nhập'} để Admin nạp Point ngay.</li>
+                        </ol>
+
+                        <div class="bank-details-box" style="margin-bottom:16px;">
+                            <div class="bank-detail-row">
+                                <span class="bank-detail-label">Chủ tài khoản</span>
+                                <span class="bank-detail-value">${escapeHTML(bank.owner)}</span>
+                            </div>
+                            <div class="bank-detail-row">
+                                <span class="bank-detail-label">Số tài khoản</span>
+                                <span class="bank-detail-value">
+                                    <span style="font-family:var(--font-mono);">${escapeHTML(bank.account)}</span>
+                                    <button class="btn-copy-acc" onclick="copySTK()">Sao chép</button>
+                                </span>
+                            </div>
+                            <div class="bank-detail-row">
+                                <span class="bank-detail-label">Ngân hàng</span>
+                                <span class="bank-detail-value">${escapeHTML(bank.bank)}</span>
+                            </div>
+                            <div class="bank-detail-row">
+                                <span class="bank-detail-label">Zalo báo nạp Point</span>
+                                <span class="bank-detail-value">
+                                    <a href="${zaloUrl}" target="_blank" rel="noopener" style="font-family:var(--font-mono); color:var(--primary);">${zalo}</a>
+                                    <button class="btn-copy-acc" onclick="copyZalo()">Sao chép</button>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            <a href="${zaloUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">${Icons.message(14)} Nhắn Zalo ${zalo}</a>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="copySTK()">${Icons.copy(14)} Sao chép STK</button>
+                        </div>
+                    </div>
+
+                    <div class="support-qr-card">
+                        <img src="vietqr-tpbank.png" alt="VietQR TPBank Nguyễn Khánh Hưng">
+                        <div style="font-weight:800; font-size:0.95rem;">Quét VietQR TPBank</div>
+                        <div class="admin-cell-sub">NGUYỄN KHÁNH HƯNG · 52403022005</div>
+                    </div>
+                </div>
+
+                ${isLoggedIn ? `
+                    <div class="support-card">
+                        <h2>Lịch sử Point của bạn</h2>
+                        <div class="points-tx-list" style="max-height:none;">
+                            ${txList.length === 0
+                                ? '<div class="admin-empty-inline">Chưa có giao dịch nào.</div>'
+                                : txList.map(tx => `
+                                    <div class="points-tx-row">
+                                        <div>
+                                            <div class="tx-note">${escapeHTML(tx.note || tx.courses?.title || 'Giao dịch Point')}</div>
+                                            <div class="tx-date">${new Date(tx.created_at).toLocaleString('vi-VN')}</div>
+                                        </div>
+                                        <div style="text-align:right; font-variant-numeric:tabular-nums;">
+                                            <strong style="color:${tx.amount > 0 ? 'var(--success)' : 'var(--danger)'}">${tx.amount > 0 ? '+' : ''}${Number(tx.amount).toLocaleString('vi-VN')} P</strong>
+                                            <div class="tx-date">Số dư: ${Number(tx.balance_after).toLocaleString('vi-VN')} P</div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+            </div>
+        `;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     function toggleCourseSection(secId) {
         const el = document.getElementById(`cs-acc-${secId}`);
         if (el) el.classList.toggle('open');
@@ -795,8 +931,8 @@
 
     function promptLoginForTrial(limit) {
         window.showConfirmModal(
-            'Đăng nhập để học thử miễn phí',
-            `Khóa học này tặng bạn ${limit} lượt học thử miễn phí. Vui lòng đăng nhập bằng Google để hệ thống lưu tiến độ học thử của bạn.`,
+            'Đăng nhập để học thử',
+            `Khóa học này cho phép học thử ${limit} lượt miễn phí. Đăng nhập Google để bắt đầu.`,
             'Đăng nhập Google',
             (ok) => { if (ok) window.AppAuth.signInWithGoogle(); }
         );
@@ -805,7 +941,7 @@
     function openTrialTheory(lessonId, title, remaining, limit) {
         window.showConfirmModal(
             'Mở bài đọc học thử',
-            `Mở bài đọc "${title}" bằng 1 lượt học thử? (Còn ${remaining}/${limit} lượt — mở xong bạn có thể xem lại bài này bất cứ lúc nào).`,
+            `Mở "${title}" bằng 1 lượt học thử? (Còn ${remaining}/${limit} lượt).`,
             'Dùng 1 lượt học thử',
             async (ok) => {
                 if (!ok) return;
@@ -825,19 +961,19 @@
     }
 
     function promptLockedCourse() {
-        const card = document.querySelector('.course-unlock-card');
+        const card = document.getElementById('course-unlock-panel');
         if (card) {
             card.scrollIntoView({ behavior: 'smooth', block: 'center' });
             card.classList.add('highlight-flash');
             setTimeout(() => card.classList.remove('highlight-flash'), 1200);
         }
-        window.showToast('Bạn đã hết lượt học thử. Vui lòng mở khóa khóa học bằng Point hoặc nhắn Zalo 0338490197.', 'warning');
+        window.showToast('Vui lòng mở khóa khóa học bằng Point hoặc nhắn Zalo 0338490197.', 'warning');
     }
 
     function unlockCourseWithPoints(courseId, title, pricePoints) {
         window.showConfirmModal(
-            'Xác nhận mở khóa khóa học',
-            `Dùng ${formatPoints(pricePoints)} để mở khóa vĩnh viễn khóa học "${title}"?`,
+            'Mở khóa khóa học',
+            `Dùng ${formatPoints(pricePoints)} để mở khóa "${title}"?`,
             `Mở khóa (${formatPoints(pricePoints)})`,
             async (ok) => {
                 if (!ok) return;
@@ -846,7 +982,7 @@
                     const { data, error } = await window.sb.rpc('enroll_course_with_points', { p_course_id: courseId });
                     if (error) throw error;
                     await window.AppAuth.refreshProfile();
-                    window.showToast(`Mở khóa thành công. Số dư còn lại: ${formatPoints(data.points)}.`, 'success');
+                    window.showToast(`Mở khóa thành công. Còn lại ${formatPoints(data.points)}.`, 'success');
                     await loadCatalog(true);
                     if (currentCourseDetail) renderCourseDetailView(currentCourseDetail.slug);
                 } catch (err) {
@@ -859,7 +995,7 @@
     }
 
     async function clearWrongBank(courseId) {
-        window.showConfirmModal('Xóa kho câu sai', 'Bạn có chắc muốn xóa toàn bộ câu hỏi sai của khóa học này?', 'Xóa kho câu sai', async (ok) => {
+        window.showConfirmModal('Xóa kho câu sai', 'Xóa toàn bộ câu hỏi sai của khóa học này?', 'Xóa', async (ok) => {
             if (!ok) return;
             await window.QuizEngine.clearCourseWrongBank(courseId);
             window.showToast('Đã xóa kho câu sai.', 'info');
@@ -867,7 +1003,7 @@
         });
     }
 
-    /* ---------- Quiz Start Modal (Supports Free Trial Consumption) ---------- */
+    /* ---------- Quiz Start Modal ---------- */
     function openStartQuizModal(lessonId, title, requiresTrial = false, remainingTrials = 0, trialLimit = 0) {
         pendingQuizLesson = { id: lessonId, title, requiresTrial, remainingTrials, trialLimit };
         selectedStartMode = 'instant';
@@ -876,11 +1012,11 @@
         const noteEl = document.getElementById('start-modal-trial-note');
         const btnEl = document.getElementById('start-modal-confirm-btn');
         if (requiresTrial) {
-            if (noteEl) noteEl.innerHTML = `Sử dụng <strong>1 lượt học thử</strong> (còn ${remainingTrials}/${trialLimit} lượt; mở xong có thể làm lại đề này). Chọn chế độ chấm điểm:`;
-            if (btnEl) btnEl.textContent = 'Dùng 1 lượt học thử & Bắt đầu';
+            if (noteEl) noteEl.innerHTML = `Sử dụng <strong>1 lượt học thử</strong> (còn ${remainingTrials}/${trialLimit} lượt). Chọn chế độ làm bài:`;
+            if (btnEl) btnEl.textContent = 'Dùng 1 lượt & Bắt đầu';
         } else {
-            if (noteEl) noteEl.textContent = 'Chọn chế độ chấm điểm trước khi bắt đầu:';
-            if (btnEl) btnEl.textContent = 'Bắt đầu ngay';
+            if (noteEl) noteEl.textContent = 'Chọn chế độ làm bài:';
+            if (btnEl) btnEl.textContent = 'Bắt đầu';
         }
 
         selectModalQuizMode('instant');
@@ -909,7 +1045,7 @@
                 if (error) throw error;
                 catalogCache = [];
                 if (data && data.mode === 'trial_new') {
-                    window.showToast(`Đã mở học thử thành công (còn ${data.remaining}/${data.limit} lượt).`, 'info');
+                    window.showToast(`Đã dùng 1 lượt học thử (còn ${data.remaining}/${data.limit}).`, 'info');
                 }
             } catch (err) {
                 window.showToast(err.message, 'error');
@@ -934,7 +1070,7 @@
         mockContext.sectionTitle = sectionTitle;
 
         const titleEl = document.getElementById('mock-modal-title');
-        if (titleEl) titleEl.textContent = sectionTitle ? `Thi thử: ${sectionTitle}` : `Thi thử toàn khóa: ${cleanLabel(currentCourseDetail.title)}`;
+        if (titleEl) titleEl.textContent = sectionTitle ? `Thi thử: ${sectionTitle}` : `Thi thử: ${cleanLabel(currentCourseDetail.title)}`;
 
         const slug = (currentCourseDetail.slug || '').toLowerCase();
         if (slug.includes('giao-duc-hoc')) { setMockCount(34); setMockTime(60); }
@@ -1007,84 +1143,13 @@
         window.QuizEngine.startRetakeWrong(retakeContext.course, retakeContext.mode);
     }
 
-    /* ---------- User Point Wallet & Top-up Modal ---------- */
-    async function openUserPointsModal() {
-        if (!window.AppAuth?.user) return;
-        const modal = document.getElementById('user-points-modal');
-        const body = document.getElementById('user-points-body');
-        if (!modal || !body) return;
-
-        modal.classList.remove('hidden');
-        body.innerHTML = `<div class="loading-state"><div class="spinner"></div></div>`;
-
-        await window.AppAuth.refreshProfile();
-        const pts = Number(window.AppAuth.profile?.points || 0);
-        const { data } = await window.sb
-            .from('point_transactions')
-            .select('*, courses:course_id(title)')
-            .eq('user_id', window.AppAuth.user.id)
-            .order('created_at', { ascending: false })
-            .limit(30);
-
-        const list = data || [];
-        const zalo = window.APP_CONFIG.ZALO_PHONE;
-        const zaloUrl = window.APP_CONFIG.ZALO_URL;
-
-        body.innerHTML = `
-            <div class="points-balance-banner">
-                <div>
-                    <div class="pb-label">Số dư hiện tại</div>
-                    <div class="pb-value">${formatPoints(pts)}</div>
-                    <div class="pb-rate">Quy đổi: <strong>1.000 Point = 1.000 VNĐ</strong></div>
-                </div>
-                <a href="${zaloUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">${Icons.message(14)} Nhắn Zalo nạp Point</a>
-            </div>
-
-            <div class="points-topup-guide">
-                <div class="ptg-title">Hướng dẫn nạp Point nhanh</div>
-                <ol class="ptg-steps">
-                    <li>Chuyển khoản qua <strong>VietQR TPBank</strong> ở cuối trang (tỉ lệ <strong>1.000 Point = 1.000 VNĐ</strong>).</li>
-                    <li>Nhắn tin vào <strong>Zalo ${zalo}</strong> kèm ảnh chuyển khoản và email <strong>${escapeHTML(window.AppAuth.user.email)}</strong> để Admin xác nhận và cộng Point ngay.</li>
-                </ol>
-                <div class="ptg-actions">
-                    <a href="${zaloUrl}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">${Icons.external(13)} Mở Zalo ${zalo}</a>
-                    <button type="button" class="btn btn-ghost btn-xs" onclick="copyZalo()">${Icons.copy(13)} Sao chép SĐT Zalo</button>
-                    <button type="button" class="btn btn-ghost btn-xs" onclick="AppUI.closeUserPointsModal(); document.querySelector('.site-footer').scrollIntoView({behavior:'smooth'});">Xem mã VietQR</button>
-                </div>
-            </div>
-
-            <div class="points-tx-heading">Lịch sử giao dịch gần đây</div>
-            <div class="points-tx-list">
-                ${list.length === 0 ? '<div class="admin-empty-inline">Chưa có giao dịch Point nào.</div>' : list.map(tx => `
-                    <div class="points-tx-row">
-                        <div>
-                            <div class="tx-note">${escapeHTML(tx.note || tx.courses?.title || 'Giao dịch Point')}</div>
-                            <div class="tx-date">${new Date(tx.created_at).toLocaleString('vi-VN')}</div>
-                        </div>
-                        <div style="text-align:right; font-variant-numeric:tabular-nums;">
-                            <strong style="color:${tx.amount > 0 ? 'var(--success)' : 'var(--danger)'}">${tx.amount > 0 ? '+' : ''}${Number(tx.amount).toLocaleString('vi-VN')} P</strong>
-                            <div class="tx-date">Sau GD: ${Number(tx.balance_after).toLocaleString('vi-VN')} P</div>
-                        </div>
-                    </div>
-                `).join('')}
-            </div>
-        `;
-    }
-
-    function closeUserPointsModal() {
-        const m = document.getElementById('user-points-modal');
-        if (m) m.classList.add('hidden');
-    }
-
     function toggleMobileHeaderDrawer() {
         const d = document.getElementById('mobile-header-drawer');
         if (d) d.classList.toggle('hidden');
     }
 
     async function boot() {
-        // Safety fallback to never trap user on splash screen even on slow network
-        setTimeout(dismissSplash, 4500);
-
+        setTimeout(dismissSplash, 4000);
         if (window.AppAuth) {
             window.AppAuth.onChange(() => {
                 renderHeaderAuth();
@@ -1098,11 +1163,8 @@
         await handleRoute();
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', boot);
-    } else {
-        boot();
-    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
 
     window.AppRouter = { showViewOnly, handleRoute };
     window.AppUI = {
@@ -1136,8 +1198,6 @@
         closeRetakeModal,
         selectRetakeMode,
         confirmRetakeWrong,
-        openUserPointsModal,
-        closeUserPointsModal,
         toggleMobileHeaderDrawer
     };
 })();
