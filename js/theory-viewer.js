@@ -1,0 +1,122 @@
+/* ========================================================
+   THEORY / READING LESSON VIEWER (Markdown + KaTeX + Images)
+======================================================== */
+(function () {
+    async function renderTheoryView(lessonId) {
+        const container = document.getElementById('view-theory');
+        if (!container) return;
+
+        container.innerHTML = `
+            <div class="loading-state">
+                <div class="spinner"></div>
+                <p>Đang tải bài đọc lý thuyết...</p>
+            </div>
+        `;
+
+        try {
+            const { data: lesson, error } = await window.sb
+                .from('lessons')
+                .select('*, courses(id, slug, title, school, price_points)')
+                .eq('id', lessonId)
+                .maybeSingle();
+
+            if (error) throw error;
+
+            if (!lesson) {
+                container.innerHTML = `
+                    <div class="empty-card">
+                        <div class="empty-icon">🔒</div>
+                        <h3>Không thể mở bài đọc này</h3>
+                        <p>Bài học không tồn tại hoặc thuộc khóa học có phí mà bạn chưa mở khóa.</p>
+                        <button class="btn btn-primary" onclick="window.location.hash = '#/'">← Về trang chủ</button>
+                    </div>
+                `;
+                return;
+            }
+
+            const course = lesson.courses;
+            const { data: outline } = await window.sb.rpc('get_course_outline', { p_course_id: lesson.course_id });
+            const items = Array.isArray(outline) ? outline : [];
+            const currentIdx = items.findIndex(item => item.id === lesson.id);
+            const prevItem = currentIdx > 0 ? items[currentIdx - 1] : null;
+            const nextItem = currentIdx >= 0 && currentIdx < items.length - 1 ? items[currentIdx + 1] : null;
+
+            const wordCount = (lesson.theory_content || '').trim().split(/\s+/).filter(Boolean).length;
+            const readMins = Math.max(1, Math.ceil(wordCount / 220));
+            const renderedBody = renderMarkdownWithMath(lesson.theory_content || '');
+
+            const navBtn = (item, direction) => {
+                if (!item) return '<div></div>';
+                const targetHash = item.type === 'theory' ? `#/lesson/${item.id}` : `#/quiz/${item.id}`;
+                const label = direction === 'prev' ? '← Bài trước' : 'Bài tiếp theo →';
+                const typeTag = item.type === 'theory' ? '📖 Lý thuyết' : '📝 Trắc nghiệm';
+                return `
+                    <a href="${targetHash}" class="theory-nav-card ${direction}">
+                        <span class="theory-nav-dir">${label} · ${typeTag}</span>
+                        <span class="theory-nav-title">${escapeHTML(item.title)}</span>
+                    </a>
+                `;
+            };
+
+            container.innerHTML = `
+                <div class="theory-shell">
+                    <div class="breadcrumb">
+                        <a href="#/">Trang chủ</a>
+                        <span>/</span>
+                        ${course ? `<a href="#/course/${escapeHTML(course.slug)}">${escapeHTML(course.title)}</a><span>/</span>` : ''}
+                        <span class="crumb-current">${escapeHTML(lesson.title)}</span>
+                    </div>
+
+                    <article class="theory-article">
+                        <header class="theory-header">
+                            <div class="theory-meta-row">
+                                <span class="pill-badge pill-theory">📖 Bài đọc lý thuyết</span>
+                                ${course ? `<span class="pill-badge pill-school">${escapeHTML(course.school)}</span>` : ''}
+                                <span class="theory-read-time">⏱️ ~${readMins} phút đọc</span>
+                            </div>
+                            <h1 class="theory-title">${escapeHTML(lesson.title)}</h1>
+                            ${lesson.description ? `<p class="theory-lead">${escapeHTML(lesson.description)}</p>` : ''}
+                        </header>
+
+                        <div class="theory-prose" id="theory-prose-body">
+                            ${renderedBody}
+                        </div>
+                    </article>
+
+                    <div class="theory-bottom-actions">
+                        <a href="${course ? `#/course/${escapeHTML(course.slug)}` : '#/'}" class="btn btn-secondary">
+                            ← Quay lại mục lục khóa học
+                        </a>
+                    </div>
+
+                    <div class="theory-nav-grid">
+                        ${navBtn(prevItem, 'prev')}
+                        ${navBtn(nextItem, 'next')}
+                    </div>
+                </div>
+            `;
+
+            const proseEl = document.getElementById('theory-prose-body');
+            if (proseEl) {
+                renderMathInElementSafe(proseEl);
+                proseEl.querySelectorAll('img').forEach(img => {
+                    img.loading = 'lazy';
+                    img.classList.add('zoomable-img');
+                    img.onclick = () => window.openImageLightbox && window.openImageLightbox(img.src, img.alt || lesson.title);
+                });
+            }
+        } catch (err) {
+            console.error(err);
+            container.innerHTML = `
+                <div class="empty-card">
+                    <div class="empty-icon">⚠️</div>
+                    <h3>Lỗi tải bài đọc</h3>
+                    <p>${escapeHTML(err.message)}</p>
+                    <button class="btn btn-primary" onclick="window.location.hash = '#/'">← Về trang chủ</button>
+                </div>
+            `;
+        }
+    }
+
+    window.TheoryViewer = { renderTheoryView };
+})();
