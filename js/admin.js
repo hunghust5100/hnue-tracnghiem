@@ -23,6 +23,12 @@
     let cloneSlugTouched = false;
     let cloneSourceCourse = null;
 
+    let feedbackList = [];
+    let feedbackTableMissing = false;
+    let feedbackStatusFilter = 'ALL';
+    let feedbackCategoryFilter = 'ALL';
+    let feedbackSearch = '';
+
     const COMMON_SCHOOLS = ['HNUE', 'HUST', 'NEU', 'VNU', 'FTU', 'PTIT', 'TMU', 'UEH', 'UIT'];
 
     function normalizeSchoolName(val) {
@@ -142,6 +148,10 @@
                         <button class="admin-sb-item ${activeTab === 'transactions' ? 'active' : ''}" data-tab="transactions" onclick="AdminPanel.switchTab('transactions')">
                             ${Icons.history(16)} <span>Lịch sử giao dịch</span>
                         </button>
+                        <button class="admin-sb-item ${activeTab === 'feedback' ? 'active' : ''}" data-tab="feedback" onclick="AdminPanel.switchTab('feedback')">
+                            ${Icons.inbox(16)} <span>Góp ý &amp; Báo lỗi</span>
+                            <span class="admin-sb-badge hidden" id="admin-sb-feedback-badge">0</span>
+                        </button>
                     </nav>
 
                     <div class="admin-sb-spacer"></div>
@@ -195,17 +205,36 @@
         if (bd) bd.classList.toggle('hidden', !open);
     }
 
+    function updateFeedbackSidebarBadge() {
+        const badge = document.getElementById('admin-sb-feedback-badge');
+        if (!badge) return;
+        const newCount = feedbackList.filter(f => f.status === 'new').length;
+        badge.textContent = newCount > 99 ? '99+' : String(newCount);
+        badge.classList.toggle('hidden', newCount <= 0);
+    }
+
     async function loadOverviewData() {
-        const [cRes, uRes, eRes, tRes] = await Promise.all([
+        const [cRes, uRes, eRes, tRes, fRes] = await Promise.all([
             window.sb.rpc('get_courses_catalog'),
             window.sb.from('profiles').select('*').order('created_at', { ascending: false }),
             window.sb.from('enrollments').select('user_id, course_id, source, created_at'),
-            window.sb.from('point_transactions').select('*, profiles:user_id(email, full_name), courses:course_id(title)').order('created_at', { ascending: false }).limit(80)
+            window.sb.from('point_transactions').select('*, profiles:user_id(email, full_name), courses:course_id(title)').order('created_at', { ascending: false }).limit(80),
+            window.sb.from('feedback_reports').select('*').order('created_at', { ascending: false }).limit(200)
         ]);
 
         coursesList = cRes.data || [];
         usersList = uRes.data || [];
         transactionsList = tRes.data || [];
+
+        if (fRes.error) {
+            const msg = String(fRes.error.message || '');
+            feedbackTableMissing = msg.includes('feedback_reports') && (msg.includes('schema cache') || msg.includes('does not exist'));
+            feedbackList = [];
+        } else {
+            feedbackTableMissing = false;
+            feedbackList = fRes.data || [];
+        }
+        updateFeedbackSidebarBadge();
 
         enrollmentsMap = {};
         (eRes.data || []).forEach(e => {
@@ -252,6 +281,9 @@
         } else if (activeTab === 'users') {
             setTopbarTitle('Quản lý Học viên & Point');
             renderUsersTab();
+        } else if (activeTab === 'feedback') {
+            setTopbarTitle('Góp ý & Báo lỗi từ học viên');
+            renderFeedbackTab();
         } else {
             setTopbarTitle('Lịch sử giao dịch Point');
             renderTransactionsTab();
@@ -269,8 +301,16 @@
         const totalLessons = coursesList.reduce((acc, c) => acc + Number(c.quiz_count || 0) + Number(c.theory_count || 0), 0);
         const totalQuestions = coursesList.reduce((acc, c) => acc + Number(c.total_questions || 0), 0);
         const totalPoints = usersList.reduce((acc, u) => acc + Number(u.points || 0), 0);
+        const newFeedbackCount = feedbackList.filter(f => f.status === 'new').length;
 
         body.innerHTML = `
+            ${newFeedbackCount > 0 ? `
+                <div class="admin-fb-alert">
+                    <span>${Icons.flag(14)} Có <strong>${newFeedbackCount} góp ý / báo lỗi mới</strong> từ học viên đang chờ xử lý.</span>
+                    <button class="btn btn-primary btn-xs" onclick="AdminPanel.switchTab('feedback')">Xem ngay ${Icons.arrowRight(13)}</button>
+                </div>
+            ` : ''}
+
             <div class="admin-kpi-grid">
                 <div class="admin-kpi-card">
                     <span class="kpi-label">Tổng khóa học</span>
@@ -1976,6 +2016,249 @@
         `;
     }
 
+    /* ========================================================
+       TAB 4: FEEDBACK & BUG REPORTS
+    ======================================================== */
+    const FB_CATEGORY_MAP = {
+        question_error: { label: 'Sai câu hỏi / đáp án', cls: 'badge-warning' },
+        bug: { label: 'Lỗi hệ thống', cls: 'badge-primary' },
+        suggestion: { label: 'Góp ý tính năng', cls: 'badge-info' },
+        other: { label: 'Khác', cls: 'badge-neutral' }
+    };
+
+    const FB_STATUS_MAP = {
+        new: { label: 'Chưa xử lý', cls: 'badge-warning', cardCls: 'is-new' },
+        in_progress: { label: 'Đang xử lý', cls: 'badge-info', cardCls: 'is-in-progress' },
+        resolved: { label: 'Đã xong', cls: 'badge-success', cardCls: 'is-resolved' },
+        ignored: { label: 'Bỏ qua', cls: 'badge-neutral', cardCls: '' }
+    };
+
+    function setFeedbackStatusFilter(st) {
+        feedbackStatusFilter = st;
+        renderFeedbackTab();
+    }
+
+    function setFeedbackCategoryFilter(cat) {
+        feedbackCategoryFilter = cat;
+        renderFeedbackList();
+    }
+
+    function setFeedbackSearch(val) {
+        feedbackSearch = val;
+        renderFeedbackList();
+    }
+
+    function renderFeedbackTab() {
+        const body = document.getElementById('admin-tab-body');
+        if (!body) return;
+
+        if (feedbackTableMissing) {
+            body.innerHTML = `
+                <div class="empty-card" style="max-width:620px;">
+                    <div class="empty-icon-box">${Icons.inbox(24)}</div>
+                    <h3>Chưa khởi tạo bảng góp ý trên Supabase</h3>
+                    <p>Hãy chạy file <code>supabase/migrations/004_feedback_reports.sql</code> trong Supabase SQL Editor một lần để kích hoạt lưu trữ góp ý &amp; báo lỗi.</p>
+                    <button class="btn btn-primary btn-sm" onclick="AdminPanel.reloadAll()">${Icons.rotateCcw(14)} Kiểm tra lại</button>
+                </div>
+            `;
+            return;
+        }
+
+        const counts = {
+            ALL: feedbackList.length,
+            new: feedbackList.filter(f => f.status === 'new').length,
+            in_progress: feedbackList.filter(f => f.status === 'in_progress').length,
+            resolved: feedbackList.filter(f => f.status === 'resolved').length,
+            ignored: feedbackList.filter(f => f.status === 'ignored').length
+        };
+
+        body.innerHTML = `
+            <div class="admin-toolbar">
+                <h2 class="admin-section-heading">Góp ý &amp; Báo lỗi (${feedbackList.length})</h2>
+                <div class="admin-toolbar-right">
+                    <select class="form-input" style="width:190px;" onchange="AdminPanel.setFeedbackCategoryFilter(this.value)">
+                        <option value="ALL" ${feedbackCategoryFilter === 'ALL' ? 'selected' : ''}>Tất cả phân loại</option>
+                        <option value="question_error" ${feedbackCategoryFilter === 'question_error' ? 'selected' : ''}>Sai câu hỏi / đáp án</option>
+                        <option value="bug" ${feedbackCategoryFilter === 'bug' ? 'selected' : ''}>Lỗi hệ thống</option>
+                        <option value="suggestion" ${feedbackCategoryFilter === 'suggestion' ? 'selected' : ''}>Góp ý tính năng</option>
+                        <option value="other" ${feedbackCategoryFilter === 'other' ? 'selected' : ''}>Khác</option>
+                    </select>
+                    <input type="search" class="form-input" style="width:230px;" placeholder="Tìm nội dung, môn, email..." value="${escapeHTML(feedbackSearch)}" oninput="AdminPanel.setFeedbackSearch(this.value)">
+                </div>
+            </div>
+
+            <div class="admin-school-tabs">
+                <button type="button" class="admin-school-tab ${feedbackStatusFilter === 'ALL' ? 'active' : ''}" onclick="AdminPanel.setFeedbackStatusFilter('ALL')">
+                    Tất cả <span class="tab-cnt">${counts.ALL}</span>
+                </button>
+                <button type="button" class="admin-school-tab ${feedbackStatusFilter === 'new' ? 'active' : ''}" onclick="AdminPanel.setFeedbackStatusFilter('new')">
+                    Chưa xử lý <span class="tab-cnt">${counts.new}</span>
+                </button>
+                <button type="button" class="admin-school-tab ${feedbackStatusFilter === 'in_progress' ? 'active' : ''}" onclick="AdminPanel.setFeedbackStatusFilter('in_progress')">
+                    Đang xử lý <span class="tab-cnt">${counts.in_progress}</span>
+                </button>
+                <button type="button" class="admin-school-tab ${feedbackStatusFilter === 'resolved' ? 'active' : ''}" onclick="AdminPanel.setFeedbackStatusFilter('resolved')">
+                    Đã xong <span class="tab-cnt">${counts.resolved}</span>
+                </button>
+                <button type="button" class="admin-school-tab ${feedbackStatusFilter === 'ignored' ? 'active' : ''}" onclick="AdminPanel.setFeedbackStatusFilter('ignored')">
+                    Bỏ qua <span class="tab-cnt">${counts.ignored}</span>
+                </button>
+            </div>
+
+            <div id="admin-feedback-list-host"></div>
+        `;
+
+        renderFeedbackList();
+    }
+
+    function renderFeedbackList() {
+        const host = document.getElementById('admin-feedback-list-host');
+        if (!host) return;
+
+        const q = feedbackSearch.trim().toLowerCase();
+        const filtered = feedbackList.filter(f => {
+            if (feedbackStatusFilter !== 'ALL' && f.status !== feedbackStatusFilter) return false;
+            if (feedbackCategoryFilter !== 'ALL' && f.category !== feedbackCategoryFilter) return false;
+            if (q) {
+                const hay = `${f.message} ${f.sender_name} ${f.sender_email} ${f.course_title} ${f.lesson_title} ${f.question_ref} ${f.admin_note}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+
+        if (!filtered.length) {
+            host.innerHTML = `
+                <div class="empty-card">
+                    <div class="empty-icon-box">${Icons.inbox(22)}</div>
+                    <h3>Chưa có góp ý hay báo lỗi nào</h3>
+                    <p>Các phản hồi và báo lỗi câu hỏi từ học viên sẽ hiển thị tại đây.</p>
+                </div>
+            `;
+            return;
+        }
+
+        host.innerHTML = `
+            <div class="admin-fb-list">
+                ${filtered.map(f => {
+                    const catInfo = FB_CATEGORY_MAP[f.category] || FB_CATEGORY_MAP.other;
+                    const stInfo = FB_STATUS_MAP[f.status] || FB_STATUS_MAP.new;
+                    const dt = new Date(f.created_at).toLocaleString('vi-VN');
+                    const ctxParts = [f.course_title, f.lesson_title, f.question_ref].filter(Boolean);
+                    const senderLabel = [f.sender_name, f.sender_email].filter(Boolean).join(' · ') || 'Ẩn danh';
+                    const canJumpLesson = Boolean(f.course_id && f.lesson_id);
+
+                    return `
+                        <article class="admin-fb-card ${stInfo.cardCls}">
+                            <div class="admin-fb-head">
+                                <div class="admin-fb-badges">
+                                    <span class="badge ${catInfo.cls}">${catInfo.label}</span>
+                                    <span class="badge ${stInfo.cls}">${stInfo.label}</span>
+                                </div>
+                                <span class="admin-fb-time">${dt}</span>
+                            </div>
+
+                            ${ctxParts.length ? `
+                                <div class="admin-fb-context">
+                                    <span><strong>Ngữ cảnh:</strong> ${escapeHTML(ctxParts.join(' · '))}</span>
+                                    ${canJumpLesson ? `
+                                        <button type="button" class="btn btn-secondary btn-xs" onclick="AdminPanel.jumpToFeedbackLesson('${f.course_id}', '${f.lesson_id}')">
+                                            ${Icons.edit(12)} Mở bài để sửa
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            ` : ''}
+
+                            <div class="admin-fb-message">${escapeHTML(f.message)}</div>
+
+                            <div class="admin-fb-meta">
+                                <span>Người gửi: <strong>${escapeHTML(senderLabel)}</strong></span>
+                                ${f.page_url ? `<span>Trang: <code>${escapeHTML(f.page_url)}</code></span>` : ''}
+                            </div>
+
+                            <div class="admin-fb-footer">
+                                <div class="admin-fb-note-row">
+                                    <input type="text" class="form-input form-input-xs" style="flex:1;" id="fb-note-${f.id}" value="${escapeHTML(f.admin_note || '')}" placeholder="Ghi chú xử lý nội bộ...">
+                                    <button type="button" class="btn btn-secondary btn-xs" onclick="AdminPanel.saveFeedbackNote('${f.id}')">Lưu ghi chú</button>
+                                </div>
+                                <div class="admin-fb-actions">
+                                    <select class="form-input form-input-xs" onchange="AdminPanel.updateFeedbackStatus('${f.id}', this.value)">
+                                        <option value="new" ${f.status === 'new' ? 'selected' : ''}>Chưa xử lý</option>
+                                        <option value="in_progress" ${f.status === 'in_progress' ? 'selected' : ''}>Đang xử lý</option>
+                                        <option value="resolved" ${f.status === 'resolved' ? 'selected' : ''}>Đã xong</option>
+                                        <option value="ignored" ${f.status === 'ignored' ? 'selected' : ''}>Bỏ qua</option>
+                                    </select>
+                                    <button type="button" class="btn btn-danger-outline btn-xs" title="Xóa phản hồi" onclick="AdminPanel.deleteFeedbackReport('${f.id}')">${Icons.trash(13)}</button>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }).join('')}
+            </div>
+        `;
+    }
+
+    async function updateFeedbackStatus(id, status) {
+        try {
+            const { error } = await window.sb.from('feedback_reports').update({ status }).eq('id', id);
+            if (error) throw error;
+            const item = feedbackList.find(f => f.id === id);
+            if (item) item.status = status;
+            updateFeedbackSidebarBadge();
+            renderFeedbackTab();
+            window.showToast('Đã cập nhật trạng thái phản hồi.', 'success');
+        } catch (err) {
+            window.showToast('Lỗi cập nhật: ' + err.message, 'error');
+        }
+    }
+
+    async function saveFeedbackNote(id) {
+        const input = document.getElementById(`fb-note-${id}`);
+        const note = input ? input.value.trim() : '';
+        try {
+            const { error } = await window.sb.from('feedback_reports').update({ admin_note: note }).eq('id', id);
+            if (error) throw error;
+            const item = feedbackList.find(f => f.id === id);
+            if (item) item.admin_note = note;
+            window.showToast('Đã lưu ghi chú.', 'success');
+        } catch (err) {
+            window.showToast('Lỗi lưu ghi chú: ' + err.message, 'error');
+        }
+    }
+
+    function deleteFeedbackReport(id) {
+        window.showConfirmModal('Xóa phản hồi', 'Xóa vĩnh viễn góp ý / báo lỗi này?', 'Xóa', async (ok) => {
+            if (!ok) return;
+            const { error } = await window.sb.from('feedback_reports').delete().eq('id', id);
+            if (error) { window.showToast('Lỗi xóa: ' + error.message, 'error'); return; }
+            feedbackList = feedbackList.filter(f => f.id !== id);
+            updateFeedbackSidebarBadge();
+            renderFeedbackTab();
+            window.showToast('Đã xóa phản hồi.', 'success');
+        });
+    }
+
+    async function jumpToFeedbackLesson(courseId, lessonId) {
+        const course = coursesList.find(c => c.id === courseId);
+        if (!course) {
+            window.showToast('Không tìm thấy khóa học tương ứng (có thể đã bị xóa).', 'warning');
+            return;
+        }
+        activeTab = 'courses';
+        document.querySelectorAll('.admin-sb-item[data-tab]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tab === 'courses');
+        });
+        selectedCourse = course;
+        await loadCourseContentData(courseId);
+        const lesson = courseLessons.find(l => l.id === lessonId);
+        if (!lesson) {
+            renderActiveTab();
+            window.showToast('Đã mở khóa học (không tìm thấy bài học cụ thể).', 'info');
+            return;
+        }
+        if (lesson.type === 'theory') openTheoryEditor(lesson.id);
+        else openQuizEditor(lesson.id);
+    }
+
     async function reloadAll() {
         await loadOverviewData();
         renderActiveTab();
@@ -2035,6 +2318,13 @@
         submitPointAdjustment,
         openUserCoursesModal,
         toggleUserCourse,
+        setFeedbackStatusFilter,
+        setFeedbackCategoryFilter,
+        setFeedbackSearch,
+        updateFeedbackStatus,
+        saveFeedbackNote,
+        deleteFeedbackReport,
+        jumpToFeedbackLesson,
         reloadAll,
         closeDynamicModal
     };

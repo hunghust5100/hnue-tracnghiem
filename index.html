@@ -55,8 +55,8 @@
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="css/styles.css?v=8">
-    <link rel="stylesheet" href="css/admin.css?v=9">
+    <link rel="stylesheet" href="css/styles.css?v=10">
+    <link rel="stylesheet" href="css/admin.css?v=10">
 
     <!-- Structured Data (WebSite + Organization + Course Catalog) -->
     <script type="application/ld+json">
@@ -120,6 +120,7 @@
                 <a href="#/" class="header-nav-link active" data-nav="home" onclick="AppUI.resetHomeFilters()">Khóa học</a>
                 <button type="button" class="header-nav-link hidden" id="nav-my-courses-link" data-nav="mine" onclick="AppUI.filterMyCourses()">Của tôi</button>
                 <a href="#/nap-point" class="header-nav-link" data-nav="support">Ủng hộ &amp; Nạp Point</a>
+                <button type="button" class="header-nav-link" onclick="AppUI.openFeedbackModal()">Góp ý &amp; Báo lỗi</button>
                 <a href="#/admin" class="header-nav-link hidden" id="nav-admin-link" data-nav="admin">Quản trị</a>
             </nav>
 
@@ -135,6 +136,7 @@
             <a href="#/" class="header-nav-link" data-nav="home" onclick="AppUI.toggleMobileHeaderDrawer(); AppUI.resetHomeFilters()">Khóa học</a>
             <button type="button" class="header-nav-link hidden" id="mobile-nav-my-link" data-nav="mine" onclick="AppUI.toggleMobileHeaderDrawer(); AppUI.filterMyCourses()">Của tôi</button>
             <a href="#/nap-point" class="header-nav-link" data-nav="support" onclick="AppUI.toggleMobileHeaderDrawer()">Ủng hộ &amp; Nạp Point</a>
+            <button type="button" class="header-nav-link" onclick="AppUI.toggleMobileHeaderDrawer(); AppUI.openFeedbackModal()">Góp ý &amp; Báo lỗi</button>
             <a href="#/admin" class="header-nav-link hidden" id="mobile-nav-admin-link" data-nav="admin" onclick="AppUI.toggleMobileHeaderDrawer()">Quản trị</a>
         </div>
     </header>
@@ -170,6 +172,7 @@
             <span>&copy; 2026 Làm Chủ Một Đêm</span>
             <div class="footer-links">
                 <a href="#/nap-point">Ủng hộ &amp; Nạp Point</a>
+                <button type="button" class="footer-link-btn" onclick="AppUI.openFeedbackModal()">Góp ý &amp; Báo lỗi</button>
                 <a href="policy">Chính sách bảo mật</a>
                 <a href="terms">Điều khoản sử dụng</a>
             </div>
@@ -313,6 +316,52 @@
         </div>
     </div>
 
+    <!-- 4b. Feedback & Bug Report Modal -->
+    <div class="modal-overlay hidden" id="feedback-modal">
+        <div class="modal-card">
+            <div class="modal-header-row">
+                <h3 class="modal-title" id="fb-modal-title">Góp ý &amp; Báo lỗi</h3>
+                <button type="button" class="modal-close-btn" onclick="AppUI.closeFeedbackModal()" aria-label="Đóng">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <form id="feedback-form" onsubmit="AppUI.submitFeedbackForm(event)">
+                <div class="fb-context-box hidden" id="fb-context-box">
+                    <div class="fb-context-text" id="fb-context-text"></div>
+                    <button type="button" class="fb-context-clear" onclick="AppUI.clearFeedbackContext()" aria-label="Bỏ ngữ cảnh">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Loại phản hồi</label>
+                    <div class="option-pills" id="fb-category-pills">
+                        <button type="button" class="pill-opt active" data-cat="question_error" onclick="AppUI.selectFeedbackCategory('question_error')">Sai câu hỏi / đáp án</button>
+                        <button type="button" class="pill-opt" data-cat="bug" onclick="AppUI.selectFeedbackCategory('bug')">Lỗi hệ thống</button>
+                        <button type="button" class="pill-opt" data-cat="suggestion" onclick="AppUI.selectFeedbackCategory('suggestion')">Góp ý tính năng</button>
+                        <button type="button" class="pill-opt" data-cat="other" onclick="AppUI.selectFeedbackCategory('other')">Khác</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="fb-message">Nội dung chi tiết *</label>
+                    <textarea id="fb-message" class="form-textarea" rows="4" required minlength="5" maxlength="3000" placeholder="Mô tả lỗi bạn gặp, đáp án đúng theo giáo trình hoặc góp ý cải thiện..."></textarea>
+                </div>
+
+                <div class="form-group" id="fb-contact-group">
+                    <label class="form-label" for="fb-contact">Liên hệ (không bắt buộc)</label>
+                    <input type="text" id="fb-contact" class="form-input" maxlength="160" placeholder="Email hoặc số Zalo nếu muốn Admin phản hồi">
+                </div>
+
+                <div class="modal-footer-row">
+                    <button type="button" class="btn btn-secondary" onclick="AppUI.closeFeedbackModal()">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="fb-submit-btn">Gửi cho Admin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- 5. Image Lightbox -->
     <div class="lightbox-overlay hidden" id="image-lightbox" onclick="closeImageLightbox()">
         <img id="lightbox-img" src="" alt="">
@@ -323,15 +372,15 @@
     <div class="toast-container" id="toast-container"></div>
 
     <!-- Application Scripts -->
-    <script defer src="js/config.js?v=8"></script>
-    <script defer src="js/icons.js?v=8"></script>
-    <script defer src="js/seo.js?v=8"></script>
-    <script defer src="js/supabase-client.js?v=8"></script>
-    <script defer src="js/image-compressor.js?v=8"></script>
-    <script defer src="js/parser.js?v=8"></script>
-    <script defer src="js/theory-viewer.js?v=8"></script>
-    <script defer src="js/quiz-engine.js?v=8"></script>
-    <script defer src="js/admin.js?v=9"></script>
-    <script defer src="js/app.js?v=8"></script>
+    <script defer src="js/config.js?v=10"></script>
+    <script defer src="js/icons.js?v=10"></script>
+    <script defer src="js/seo.js?v=10"></script>
+    <script defer src="js/supabase-client.js?v=10"></script>
+    <script defer src="js/image-compressor.js?v=10"></script>
+    <script defer src="js/parser.js?v=10"></script>
+    <script defer src="js/theory-viewer.js?v=10"></script>
+    <script defer src="js/quiz-engine.js?v=10"></script>
+    <script defer src="js/admin.js?v=10"></script>
+    <script defer src="js/app.js?v=10"></script>
 </body>
 </html>

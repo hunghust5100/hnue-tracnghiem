@@ -550,7 +550,10 @@
             let html = `
                 <div class="question-header">
                     <span class="question-title">Câu ${q.id}</span>
-                    <span class="badge ${badgeClass}">${badgeText}</span>
+                    <div class="question-header-right">
+                        <span class="badge ${badgeClass}">${badgeText}</span>
+                        <button type="button" class="q-report-btn" title="Báo lỗi câu hỏi này" onclick="QuizEngine.reportQuestionError('${q.id}')">${Icons.flag(12)} <span>Báo lỗi</span></button>
+                    </div>
                 </div>
                 <div class="question-text">${escapeHTML(q.question)}</div>
                 ${qImgHtml}
@@ -1126,6 +1129,21 @@
         if (currentTimeLimitMins > 0) startTimer(currentTimeLimitMins);
     }
 
+    function reportQuestionError(qId) {
+        const q = currentQuestions.find(item => String(item.id) === String(qId));
+        const snippet = q && q.question
+            ? String(q.question).replace(/\s+/g, ' ').trim().slice(0, 120)
+            : '';
+        window.AppUI && window.AppUI.openFeedbackModal({
+            category: 'question_error',
+            courseId: currentCourse ? currentCourse.id : null,
+            courseTitle: currentCourse ? cleanLabel(currentCourse.title) : '',
+            lessonId: currentLessonId || null,
+            lessonTitle: currentQuizTitle || '',
+            questionRef: snippet ? `Câu ${qId}: ${snippet}${snippet.length >= 120 ? '...' : ''}` : `Câu ${qId}`
+        });
+    }
+
     window.QuizEngine = {
         loadAndStartLessonQuiz,
         startMockExam,
@@ -1141,6 +1159,7 @@
         resetQuiz,
         setMobileNavVisibility,
         toggleMobileExpand,
+        reportQuestionError,
         getCourseWrongBank,
         getCourseHistory,
         clearCourseWrongBank

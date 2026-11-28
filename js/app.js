@@ -1154,6 +1154,149 @@
         if (d) d.classList.toggle('hidden');
     }
 
+    /* ---------- Feedback & Bug Report Modal ---------- */
+    let feedbackContext = { courseId: null, courseTitle: '', lessonId: null, lessonTitle: '', questionRef: '' };
+    let feedbackCategory = 'bug';
+    let lastFeedbackSentAt = 0;
+
+    function openFeedbackModal(ctx = null) {
+        const modal = document.getElementById('feedback-modal');
+        if (!modal) return;
+
+        const onCourseView = !document.getElementById('view-course')?.classList.contains('hidden');
+        const resolved = ctx || (onCourseView && currentCourseDetail
+            ? { courseId: currentCourseDetail.id, courseTitle: cleanLabel(currentCourseDetail.title) }
+            : {});
+
+        feedbackContext = {
+            courseId: resolved.courseId || null,
+            courseTitle: resolved.courseTitle || '',
+            lessonId: resolved.lessonId || null,
+            lessonTitle: resolved.lessonTitle || '',
+            questionRef: resolved.questionRef || ''
+        };
+
+        const defaultCat = resolved.category || (feedbackContext.questionRef ? 'question_error' : 'bug');
+        selectFeedbackCategory(defaultCat);
+
+        const ctxBox = document.getElementById('fb-context-box');
+        const ctxText = document.getElementById('fb-context-text');
+        const parts = [feedbackContext.courseTitle, feedbackContext.lessonTitle, feedbackContext.questionRef].filter(Boolean);
+        if (ctxBox && ctxText) {
+            if (parts.length) {
+                ctxText.textContent = parts.join(' · ');
+                ctxBox.classList.remove('hidden');
+            } else {
+                ctxText.textContent = '';
+                ctxBox.classList.add('hidden');
+            }
+        }
+
+        const msgEl = document.getElementById('fb-message');
+        if (msgEl) msgEl.value = '';
+
+        const contactGroup = document.getElementById('fb-contact-group');
+        const contactInput = document.getElementById('fb-contact');
+        const isLoggedIn = Boolean(window.AppAuth?.user);
+        if (contactGroup && contactInput) {
+            if (isLoggedIn) {
+                contactInput.value = window.AppAuth.user.email || '';
+                contactGroup.classList.add('hidden');
+            } else {
+                contactInput.value = '';
+                contactGroup.classList.remove('hidden');
+            }
+        }
+
+        const titleEl = document.getElementById('fb-modal-title');
+        if (titleEl) titleEl.textContent = feedbackContext.questionRef ? 'Báo lỗi câu hỏi' : 'Góp ý & Báo lỗi';
+
+        modal.classList.remove('hidden');
+        setTimeout(() => msgEl && msgEl.focus(), 60);
+    }
+
+    function closeFeedbackModal() {
+        const modal = document.getElementById('feedback-modal');
+        if (modal) modal.classList.add('hidden');
+    }
+
+    function selectFeedbackCategory(cat) {
+        feedbackCategory = cat;
+        document.querySelectorAll('#fb-category-pills .pill-opt').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.cat === cat);
+        });
+    }
+
+    function clearFeedbackContext() {
+        feedbackContext = { courseId: null, courseTitle: '', lessonId: null, lessonTitle: '', questionRef: '' };
+        const ctxBox = document.getElementById('fb-context-box');
+        if (ctxBox) ctxBox.classList.add('hidden');
+        const titleEl = document.getElementById('fb-modal-title');
+        if (titleEl) titleEl.textContent = 'Góp ý & Báo lỗi';
+    }
+
+    async function submitFeedbackForm(e) {
+        e.preventDefault();
+        const now = Date.now();
+        if (now - lastFeedbackSentAt < 8000) {
+            window.showToast('Vui lòng đợi vài giây trước khi gửi phản hồi tiếp theo.', 'warning');
+            return;
+        }
+
+        const msg = (document.getElementById('fb-message')?.value || '').trim();
+        if (msg.length < 5) {
+            window.showToast('Vui lòng nhập nội dung ít nhất 5 ký tự.', 'warning');
+            return;
+        }
+
+        const btn = document.getElementById('fb-submit-btn');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Đang gửi...';
+        }
+
+        const user = window.AppAuth?.user || null;
+        const profile = window.AppAuth?.profile || {};
+        const guestContact = (document.getElementById('fb-contact')?.value || '').trim();
+
+        const payload = {
+            user_id: user ? user.id : null,
+            sender_name: user ? (profile.full_name || user.email.split('@')[0]) : (guestContact ? 'Khách' : 'Ẩn danh'),
+            sender_email: user ? (user.email || '') : guestContact,
+            category: feedbackCategory,
+            message: msg,
+            page_url: window.location.hash || '#/',
+            course_id: feedbackContext.courseId || null,
+            course_title: feedbackContext.courseTitle || '',
+            lesson_id: feedbackContext.lessonId || null,
+            lesson_title: feedbackContext.lessonTitle || '',
+            question_ref: feedbackContext.questionRef || '',
+            status: 'new',
+            admin_note: ''
+        };
+
+        try {
+            const { error } = await window.sb.from('feedback_reports').insert(payload);
+            if (error) throw error;
+            lastFeedbackSentAt = Date.now();
+            closeFeedbackModal();
+            window.showToast('Cảm ơn bạn! Phản hồi đã được gửi tới Admin.', 'success');
+        } catch (err) {
+            console.error(err);
+            const emsg = String(err.message || '');
+            if (emsg.includes('feedback_reports') && (emsg.includes('schema cache') || emsg.includes('does not exist'))) {
+                window.showToast('Hệ thống góp ý đang chờ Admin kích hoạt bảng dữ liệu.', 'warning');
+            } else {
+                window.showToast('Không thể gửi phản hồi: ' + emsg, 'error');
+            }
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Gửi cho Admin';
+            }
+        }
+    }
+
     async function boot() {
         setTimeout(dismissSplash, 4000);
         if (window.AppAuth) {
@@ -1204,6 +1347,11 @@
         closeRetakeModal,
         selectRetakeMode,
         confirmRetakeWrong,
-        toggleMobileHeaderDrawer
+        toggleMobileHeaderDrawer,
+        openFeedbackModal,
+        closeFeedbackModal,
+        selectFeedbackCategory,
+        clearFeedbackContext,
+        submitFeedbackForm
     };
 })();
