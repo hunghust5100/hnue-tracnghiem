@@ -648,7 +648,6 @@
                             <div class="lesson-item-info">
                                 <div class="lesson-item-title">
                                     <span>${escapeHTML(lessonTitle)}</span>
-                                    ${isTheory ? '<span class="badge badge-info">Lý thuyết</span>' : ''}
                                 </div>
                                 ${!isTheory && lesson.question_count
                                     ? `<div class="lesson-item-desc">${lesson.question_count} câu hỏi</div>`
