@@ -430,18 +430,18 @@ button, .btn, .option-item, .lesson-item-card, .sbr-chip, .filter-pill, .pill-op
     background: var(--bg-card);
     border: 1px solid var(--border);
     border-radius: var(--radius-xl);
-    padding: 28px 30px 22px;
+    padding: 20px 24px 18px;
     box-shadow: var(--shadow-xs);
-    margin-bottom: 22px;
+    margin-bottom: 20px;
 }
 
 .breakdown-top {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
-    margin-bottom: 22px;
+    margin-bottom: 14px;
 }
 
 .breakdown-intro h1 {

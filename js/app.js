@@ -53,11 +53,10 @@
         return `
             <div class="skeleton-breakdown">
                 <div class="skeleton" style="height:26px; width:36%; margin-bottom:14px;"></div>
-                <div class="skeleton-metrics-grid">
-                    <div class="skeleton" style="height:72px;"></div>
-                    <div class="skeleton" style="height:72px;"></div>
-                    <div class="skeleton" style="height:72px;"></div>
-                    <div class="skeleton" style="height:72px;"></div>
+                <div style="display:flex; gap:8px;">
+                    <div class="skeleton" style="height:34px; width:96px; border-radius:999px;"></div>
+                    <div class="skeleton" style="height:34px; width:82px; border-radius:999px;"></div>
+                    <div class="skeleton" style="height:34px; width:82px; border-radius:999px;"></div>
                 </div>
             </div>
             <div class="courses-square-grid">
@@ -318,19 +317,11 @@
         try {
             const courses = await loadCatalog(forceReload);
             const schoolsMap = {};
-            let totalQuizzes = 0;
-            let totalTheory = 0;
-            let totalQuestions = 0;
-            let freeCount = 0;
             let enrolledCount = 0;
 
             courses.forEach(c => {
                 const sch = (c.school || 'Khác').toUpperCase();
                 schoolsMap[sch] = (schoolsMap[sch] || 0) + 1;
-                totalQuizzes += Number(c.quiz_count || 0);
-                totalTheory += Number(c.theory_count || 0);
-                totalQuestions += Number(c.total_questions || 0);
-                if (c.price_points === 0) freeCount++;
                 if (c.is_enrolled) enrolledCount++;
             });
 
@@ -338,34 +329,11 @@
 
             view.innerHTML = `
                 <section class="home-breakdown">
-                    <div class="breakdown-top" style="margin-bottom: 18px;">
+                    <div class="breakdown-top">
                         <div class="breakdown-intro">
                             <h1>Danh sách khóa học</h1>
                         </div>
                         ${window.AppAuth?.isAdmin ? `<a href="#/admin" class="btn btn-primary btn-sm">${Icons.shield(15)} Quản trị</a>` : ''}
-                    </div>
-
-                    <div class="breakdown-metrics">
-                        <div class="metric-tile">
-                            <span class="metric-label">Khóa học</span>
-                            <strong class="metric-value">${courses.length}</strong>
-                            <span class="metric-sub">${freeCount} miễn phí · ${courses.length - freeCount} có phí</span>
-                        </div>
-                        <div class="metric-tile">
-                            <span class="metric-label">Trường</span>
-                            <strong class="metric-value">${schools.length}</strong>
-                            <span class="metric-sub">${schools.join(', ') || '—'}</span>
-                        </div>
-                        <div class="metric-tile">
-                            <span class="metric-label">Đề thi &amp; Bài đọc</span>
-                            <strong class="metric-value">${(totalQuizzes + totalTheory).toLocaleString('vi-VN')}</strong>
-                            <span class="metric-sub">${totalQuizzes} bộ đề · ${totalTheory} bài đọc</span>
-                        </div>
-                        <div class="metric-tile">
-                            <span class="metric-label">Câu hỏi</span>
-                            <strong class="metric-value">${totalQuestions.toLocaleString('vi-VN')}</strong>
-                            <span class="metric-sub">Trắc nghiệm &amp; Đúng/Sai</span>
-                        </div>
                     </div>
 
                     <div class="school-breakdown-row">
