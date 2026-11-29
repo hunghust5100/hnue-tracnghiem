@@ -488,10 +488,11 @@
                         ${c.description ? `<p class="course-card-desc">${escapeHTML(c.description)}</p>` : '<div style="flex:1"></div>'}
                         <div class="course-card-stats">
                             <span>${c.section_count} phần</span>
-                            <span class="stat-dot">·</span>
-                            <span>${c.quiz_count} đề</span>
-                            <span class="stat-dot">·</span>
-                            <span>${Number(c.total_questions).toLocaleString('vi-VN')} câu</span>
+                            ${Number(c.quiz_count) > 0
+                                ? `<span class="stat-dot">·</span><span>${c.quiz_count} đề</span><span class="stat-dot">·</span><span>${Number(c.total_questions).toLocaleString('vi-VN')} câu</span>`
+                                : (Number(c.theory_count) > 0
+                                    ? `<span class="stat-dot">·</span><span>${c.theory_count} bài đọc lý thuyết</span>`
+                                    : `<span class="stat-dot">·</span><span>0 bài học</span>`)}
                         </div>
                     </div>
                     <div class="course-card-footer">
@@ -608,13 +609,20 @@
             }
 
             if (hasAccess) {
-                sideActionsHtml = `
-                    ${Number(course.quiz_count) > 0 ? `<button class="btn btn-primary" onclick="AppUI.openMockExamModal(null, null)">${Icons.shuffle(15)} Thi thử ngẫu nhiên</button>` : ''}
-                    <button class="btn btn-secondary" ${wrongBank.length === 0 ? 'disabled' : ''} onclick="AppUI.openRetakeModal()">
-                        ${Icons.rotateCcw(14)} Ôn lại câu sai (${wrongBank.length})
-                    </button>
-                    ${wrongBank.length > 0 ? `<button class="btn btn-ghost btn-xs" onclick="AppUI.clearWrongBank('${course.id}')">Xóa kho câu sai</button>` : ''}
-                `;
+                const firstTheory = lessons.find(l => l.type === 'theory');
+                if (Number(course.quiz_count) > 0) {
+                    sideActionsHtml = `
+                        <button class="btn btn-primary" onclick="AppUI.openMockExamModal(null, null)">${Icons.shuffle(15)} Thi thử ngẫu nhiên</button>
+                        <button class="btn btn-secondary" ${wrongBank.length === 0 ? 'disabled' : ''} onclick="AppUI.openRetakeModal()">
+                            ${Icons.rotateCcw(14)} Ôn lại câu sai (${wrongBank.length})
+                        </button>
+                        ${wrongBank.length > 0 ? `<button class="btn btn-ghost btn-xs" onclick="AppUI.clearWrongBank('${course.id}')">Xóa kho câu sai</button>` : ''}
+                    `;
+                } else if (firstTheory) {
+                    sideActionsHtml = `
+                        <a href="#/lesson/${firstTheory.id}" class="btn btn-primary">${Icons.bookOpen(15)} Bắt đầu đọc bài</a>
+                    `;
+                }
             } else if (!isLoggedIn) {
                 sideActionsHtml = `
                     <button class="btn btn-primary" onclick="AppAuth.signInWithGoogle()">Đăng nhập Google</button>
@@ -742,11 +750,9 @@
                             ${course.description ? `<p class="course-hero-desc">${escapeHTML(course.description)}</p>` : ''}
                             <div class="course-hero-stats">
                                 <span><strong>${course.section_count}</strong> phần</span>
-                                <span class="stat-dot">·</span>
-                                <span><strong>${course.quiz_count}</strong> bộ đề</span>
-                                ${Number(course.theory_count) > 0 ? `<span class="stat-dot">·</span><span><strong>${course.theory_count}</strong> bài đọc</span>` : ''}
-                                <span class="stat-dot">·</span>
-                                <span><strong>${Number(course.total_questions).toLocaleString('vi-VN')}</strong> câu hỏi</span>
+                                ${Number(course.quiz_count) > 0 ? `<span class="stat-dot">·</span><span><strong>${course.quiz_count}</strong> bộ đề</span>` : ''}
+                                ${Number(course.theory_count) > 0 ? `<span class="stat-dot">·</span><span><strong>${course.theory_count}</strong> bài đọc lý thuyết</span>` : ''}
+                                ${Number(course.total_questions) > 0 ? `<span class="stat-dot">·</span><span><strong>${Number(course.total_questions).toLocaleString('vi-VN')}</strong> câu hỏi</span>` : ''}
                             </div>
                         </div>
 
@@ -773,9 +779,9 @@
                                 <div class="course-facts-list">
                                     <div class="course-fact-row"><span class="course-fact-label">Trường</span><span class="course-fact-val">${escapeHTML(course.school)}</span></div>
                                     <div class="course-fact-row"><span class="course-fact-label">Số phần</span><span class="course-fact-val">${course.section_count}</span></div>
-                                    <div class="course-fact-row"><span class="course-fact-label">Bộ đề trắc nghiệm</span><span class="course-fact-val">${course.quiz_count}</span></div>
-                                    <div class="course-fact-row"><span class="course-fact-label">Bài đọc lý thuyết</span><span class="course-fact-val">${course.theory_count}</span></div>
-                                    <div class="course-fact-row"><span class="course-fact-label">Tổng câu hỏi</span><span class="course-fact-val">${Number(course.total_questions).toLocaleString('vi-VN')}</span></div>
+                                    ${Number(course.quiz_count) > 0 ? `<div class="course-fact-row"><span class="course-fact-label">Bộ đề trắc nghiệm</span><span class="course-fact-val">${course.quiz_count}</span></div>` : ''}
+                                    ${Number(course.theory_count) > 0 ? `<div class="course-fact-row"><span class="course-fact-label">Bài đọc lý thuyết</span><span class="course-fact-val">${course.theory_count}</span></div>` : ''}
+                                    ${Number(course.total_questions) > 0 ? `<div class="course-fact-row"><span class="course-fact-label">Tổng câu hỏi</span><span class="course-fact-val">${Number(course.total_questions).toLocaleString('vi-VN')}</span></div>` : ''}
                                 </div>
                                 ${lastHist ? `
                                     <div class="course-last-score">
