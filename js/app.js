@@ -451,12 +451,14 @@
             : schoolCode;
 
         let priceBadge = '';
-        if (isFree) priceBadge = `<span class="course-badge badge-free">Miễn phí</span>`;
+        if (isFree) priceBadge = c.is_enrolled
+            ? `<span class="course-badge badge-owned">Đã tham gia</span>`
+            : `<span class="course-badge badge-free">Miễn phí</span>`;
         else if (c.is_enrolled) priceBadge = `<span class="course-badge badge-owned">Đã mở khóa</span>`;
         else priceBadge = `<span class="course-badge badge-paid">${formatPoints(c.price_points)}</span>`;
 
         let trialPill = '';
-        if (!isFree && !c.is_enrolled && trialLimit > 0) {
+        if (!isFree && !c.is_enrolled && !window.AppAuth?.isAdmin && trialLimit > 0) {
             trialPill = window.AppAuth?.user
                 ? `<span class="course-trial-pill">Học thử: còn ${remainingTrials}/${trialLimit}</span>`
                 : `<span class="course-trial-pill">Học thử ${trialLimit} lượt</span>`;
@@ -477,6 +479,10 @@
                    ${trialPill}
                </div>`;
 
+        const ctaLabel = (c.is_enrolled || window.AppAuth?.isAdmin)
+            ? 'Vào học'
+            : (isFree ? 'Tham gia miễn phí' : (trialLimit > 0 ? 'Học thử' : 'Xem khóa học'));
+
         return `
             <a href="#/course/${escapeHTML(c.slug)}" class="course-square-card">
                 ${visualHeader}
@@ -493,7 +499,7 @@
                     </div>
                 </div>
                 <div class="course-card-footer">
-                    <span class="course-card-cta">${c.is_enrolled || isFree ? 'Vào học' : (trialLimit > 0 ? 'Học thử' : 'Xem khóa học')}</span>
+                    <span class="course-card-cta">${ctaLabel}</span>
                     <span class="course-card-arrow">${Icons.arrowRight(15)}</span>
                 </div>
             </a>
@@ -659,12 +665,13 @@
         });
 
         if (!filtered.length) {
+            const isEmptyMine = homeFilter.price === 'MINE' && !q;
             grid.innerHTML = `
                 <div class="empty-card" style="grid-column: 1 / -1;">
-                    <div class="empty-icon-box">${Icons.search(22)}</div>
-                    <h3>Không tìm thấy khóa học phù hợp</h3>
-                    <p>Thử đổi từ khóa hoặc xóa bộ lọc.</p>
-                    <button class="btn btn-secondary" onclick="AppUI.resetHomeFilters()">Xóa bộ lọc</button>
+                    <div class="empty-icon-box">${isEmptyMine ? Icons.book(22) : Icons.search(22)}</div>
+                    <h3>${isEmptyMine ? 'Bạn chưa tham gia khóa học nào' : 'Không tìm thấy khóa học phù hợp'}</h3>
+                    <p>${isEmptyMine ? 'Chọn một khóa học và nhấn "Tham gia khóa học (Miễn phí)" hoặc mở khóa bằng Point để lưu vào danh sách của bạn.' : 'Thử đổi từ khóa hoặc xóa bộ lọc.'}</p>
+                    <button class="btn btn-secondary" onclick="AppUI.resetHomeFilters()">${isEmptyMine ? 'Xem tất cả khóa học' : 'Xóa bộ lọc'}</button>
                 </div>
             `;
             return;
@@ -795,7 +802,7 @@
                         <div class="metric-tile">
                             <span class="metric-label">Phần học</span>
                             <strong class="metric-value">${totalSections.toLocaleString('vi-VN')}</strong>
-                            <span class="metric-sub">${window.AppAuth?.user ? `${enrolledCount}/${schoolCourses.length} khóa đã mở` : 'Theo chương & chuyên đề'}</span>
+                            <span class="metric-sub">${window.AppAuth?.user ? `${enrolledCount}/${schoolCourses.length} khóa đã tham gia` : 'Theo chương & chuyên đề'}</span>
                         </div>
                     </div>
                 </section>
@@ -873,12 +880,13 @@
         }
 
         if (!filtered.length) {
+            const isEmptyMine = schoolPageState.price === 'MINE' && !q;
             grid.innerHTML = `
                 <div class="empty-card" style="grid-column: 1 / -1;">
-                    <div class="empty-icon-box">${Icons.search(22)}</div>
-                    <h3>Không tìm thấy khóa học phù hợp trong ${escapeHTML(school.code)}</h3>
-                    <p>Thử đổi từ khóa hoặc xóa bộ lọc.</p>
-                    <button class="btn btn-secondary" onclick="AppUI.resetSchoolPageFilters()">Xóa bộ lọc</button>
+                    <div class="empty-icon-box">${isEmptyMine ? Icons.book(22) : Icons.search(22)}</div>
+                    <h3>${isEmptyMine ? `Bạn chưa tham gia khóa học nào tại ${escapeHTML(school.code)}` : `Không tìm thấy khóa học phù hợp trong ${escapeHTML(school.code)}`}</h3>
+                    <p>${isEmptyMine ? 'Chọn một khóa học và nhấn "Tham gia khóa học (Miễn phí)" hoặc mở khóa bằng Point để lưu vào danh sách của bạn.' : 'Thử đổi từ khóa hoặc xóa bộ lọc.'}</p>
+                    <button class="btn btn-secondary" onclick="AppUI.resetSchoolPageFilters()">${isEmptyMine ? `Xem tất cả khóa ${escapeHTML(school.code)}` : 'Xóa bộ lọc'}</button>
                 </div>
             `;
             return;
@@ -967,15 +975,29 @@
             let sideNoticeHtml = '';
             let sideActionsHtml = '';
 
-            if (course.price_points === 0) {
-                sidePriceHtml = `
-                    <div class="course-price-value is-free">Miễn phí</div>
-                    <div class="course-price-sub">Truy cập toàn bộ nội dung</div>
-                `;
-            } else if (hasAccess) {
+            const isFreeCourse = course.price_points === 0;
+            const isEnrolled = Boolean(course.is_enrolled);
+            const escapedTitleForJs = escapeHTML(titleClean).replace(/'/g, "\\'");
+
+            if (isFreeCourse) {
+                sidePriceHtml = isEnrolled
+                    ? `
+                        <div class="course-price-value is-free">Đã tham gia</div>
+                        <div class="course-price-sub">Miễn phí · Đã lưu trong Khóa học của tôi</div>
+                    `
+                    : `
+                        <div class="course-price-value is-free">Miễn phí</div>
+                        <div class="course-price-sub">${isLoggedIn ? 'Nhấn tham gia để lưu vào Khóa học của tôi' : 'Truy cập toàn bộ nội dung'}</div>
+                    `;
+            } else if (isEnrolled) {
                 sidePriceHtml = `
                     <div class="course-price-value">Đã mở khóa</div>
                     <div class="course-price-sub">Sở hữu vĩnh viễn</div>
+                `;
+            } else if (hasAccess) {
+                sidePriceHtml = `
+                    <div class="course-price-value">${formatPoints(course.price_points)}</div>
+                    <div class="course-price-sub">Quyền Quản trị · Truy cập toàn bộ</div>
                 `;
             } else {
                 sidePriceHtml = `
@@ -991,19 +1013,35 @@
 
             if (hasAccess) {
                 const firstTheory = lessons.find(l => l.type === 'theory');
+                const needsFreeEnrollBtn = isFreeCourse && isLoggedIn && !isEnrolled;
+                const studyBtnClass = needsFreeEnrollBtn ? 'btn-secondary' : 'btn-primary';
+                const parts = [];
+
+                if (needsFreeEnrollBtn) {
+                    parts.push(`<button class="btn btn-primary" id="btn-enroll-free" onclick="AppUI.enrollFreeCourse('${course.id}', '${escapedTitleForJs}')">${Icons.plus(15)} Tham gia khóa học (Miễn phí)</button>`);
+                }
+
                 if (Number(course.quiz_count) > 0) {
-                    sideActionsHtml = `
-                        <button class="btn btn-primary" onclick="AppUI.openMockExamModal(null, null)">${Icons.shuffle(15)} Thi thử ngẫu nhiên</button>
+                    parts.push(`<button class="btn ${studyBtnClass}" onclick="AppUI.openMockExamModal(null, null)">${Icons.shuffle(15)} Thi thử ngẫu nhiên</button>`);
+                    parts.push(`
                         <button class="btn btn-secondary" ${wrongBank.length === 0 ? 'disabled' : ''} onclick="AppUI.openRetakeModal()">
                             ${Icons.rotateCcw(14)} Ôn lại câu sai (${wrongBank.length})
                         </button>
-                        ${wrongBank.length > 0 ? `<button class="btn btn-ghost btn-xs" onclick="AppUI.clearWrongBank('${course.id}')">Xóa kho câu sai</button>` : ''}
-                    `;
+                    `);
+                    if (wrongBank.length > 0) {
+                        parts.push(`<button class="btn btn-ghost btn-xs" onclick="AppUI.clearWrongBank('${course.id}')">Xóa kho câu sai</button>`);
+                    }
                 } else if (firstTheory) {
-                    sideActionsHtml = `
-                        <a href="#/lesson/${firstTheory.id}" class="btn btn-primary">${Icons.bookOpen(15)} Bắt đầu đọc bài</a>
-                    `;
+                    parts.push(`<a href="#/lesson/${firstTheory.id}" class="btn ${studyBtnClass}">${Icons.bookOpen(15)} Bắt đầu đọc bài</a>`);
                 }
+
+                if (isFreeCourse && !isLoggedIn) {
+                    parts.push(`<button class="btn btn-secondary" onclick="AppAuth.signInWithGoogle()">Đăng nhập để tham gia</button>`);
+                } else if (isFreeCourse && isEnrolled) {
+                    parts.push(`<button class="btn btn-ghost btn-xs" onclick="AppUI.unenrollFreeCourse('${course.id}', '${escapedTitleForJs}')">Rời khỏi khóa học</button>`);
+                }
+
+                sideActionsHtml = parts.join('');
             } else if (!isLoggedIn) {
                 sideActionsHtml = `
                     <button class="btn btn-primary" onclick="AppAuth.signInWithGoogle()">Đăng nhập Google</button>
@@ -1011,7 +1049,7 @@
                 `;
             } else if (userPoints >= course.price_points) {
                 sideActionsHtml = `
-                    <button class="btn btn-primary" onclick="AppUI.unlockCourseWithPoints('${course.id}', '${escapeHTML(titleClean).replace(/'/g, "\\'")}', ${course.price_points})">${Icons.unlock(15)} Mở khóa (${formatPoints(course.price_points)})</button>
+                    <button class="btn btn-primary" onclick="AppUI.unlockCourseWithPoints('${course.id}', '${escapedTitleForJs}', ${course.price_points})">${Icons.unlock(15)} Mở khóa (${formatPoints(course.price_points)})</button>
                     <div class="admin-cell-sub" style="text-align:center;">Số dư của bạn: <strong>${formatPoints(userPoints)}</strong></div>
                 `;
             } else {
@@ -1385,6 +1423,57 @@
         );
     }
 
+    async function enrollFreeCourse(courseId, title) {
+        if (!window.AppAuth?.user) {
+            window.AppAuth?.signInWithGoogle();
+            return;
+        }
+        const btn = document.getElementById('btn-enroll-free');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Đang tham gia...';
+        }
+        TopLoader.start();
+        try {
+            const { error } = await window.sb.rpc('enroll_course_with_points', { p_course_id: courseId });
+            if (error) throw error;
+            window.showToast(`Đã tham gia "${title}" và lưu vào Khóa học của tôi.`, 'success');
+            await loadCatalog(true);
+            if (currentCourseDetail) renderCourseDetailView(currentCourseDetail.slug);
+        } catch (err) {
+            window.showToast('Không thể tham gia khóa học: ' + err.message, 'error');
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = `${Icons.plus(15)} Tham gia khóa học (Miễn phí)`;
+            }
+        } finally {
+            TopLoader.done();
+        }
+    }
+
+    function unenrollFreeCourse(courseId, title) {
+        window.showConfirmModal(
+            'Rời khỏi khóa học',
+            `Xóa "${title}" khỏi danh sách "Khóa học của tôi"? Bạn có thể tham gia lại miễn phí bất cứ lúc nào.`,
+            'Rời khóa học',
+            async (ok) => {
+                if (!ok) return;
+                TopLoader.start();
+                try {
+                    const { error } = await window.sb.rpc('unenroll_free_course', { p_course_id: courseId });
+                    if (error) throw error;
+                    window.showToast(`Đã xóa "${title}" khỏi Khóa học của tôi.`, 'info');
+                    await loadCatalog(true);
+                    if (currentCourseDetail) renderCourseDetailView(currentCourseDetail.slug);
+                } catch (err) {
+                    window.showToast('Lỗi: ' + err.message, 'error');
+                } finally {
+                    TopLoader.done();
+                }
+            }
+        );
+    }
+
     async function clearWrongBank(courseId) {
         window.showConfirmModal('Xóa kho câu sai', 'Xóa toàn bộ câu hỏi sai của khóa học này?', 'Xóa', async (ok) => {
             if (!ok) return;
@@ -1741,6 +1830,8 @@
         openTrialTheory,
         promptLockedCourse,
         unlockCourseWithPoints,
+        enrollFreeCourse,
+        unenrollFreeCourse,
         clearWrongBank,
         openStartQuizModal,
         closeStartQuizModal,
