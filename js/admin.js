@@ -5,7 +5,8 @@
    - Point scale: 1.000 Point = 1.000 VND
 ======================================================== */
 (function () {
-    let activeTab = 'overview'; // 'overview' | 'courses' | 'users' | 'transactions'
+    let activeTab = 'overview'; // 'overview' | 'schools' | 'courses' | 'users' | 'transactions' | 'feedback'
+    let schoolsList = [];
     let coursesList = [];
     let selectedCourse = null;
     let courseSections = [];
@@ -20,6 +21,8 @@
 
     let adminSchoolFilter = 'ALL';
     let adminCourseSearch = '';
+    let adminSchoolSearch = '';
+    let schoolSlugTouched = false;
     let cloneSlugTouched = false;
     let cloneSourceCourse = null;
 
@@ -29,10 +32,54 @@
     let feedbackCategoryFilter = 'ALL';
     let feedbackSearch = '';
 
-    const COMMON_SCHOOLS = ['HNUE', 'HUST', 'NEU', 'VNU', 'FTU', 'PTIT', 'TMU', 'UEH', 'UIT'];
-
     function normalizeSchoolName(val) {
         return String(val || '').trim().toUpperCase() || 'KHÁC';
+    }
+
+    function getSchoolRecord(code) {
+        const key = normalizeSchoolName(code);
+        const found = (schoolsList || []).find(s => normalizeSchoolName(s.code) === key);
+        if (found) return found;
+        return {
+            id: null,
+            code: key,
+            slug: slugifyVN(key) || 'khac',
+            name: key,
+            description: '',
+            sort_order: 999
+        };
+    }
+
+    function getAllKnownSchools() {
+        const byCode = new Map();
+        (schoolsList || []).forEach(s => {
+            const code = normalizeSchoolName(s.code);
+            byCode.set(code, {
+                id: s.id,
+                code,
+                slug: String(s.slug || slugifyVN(code)).toLowerCase(),
+                name: String(s.name || code).trim(),
+                description: String(s.description || '').trim(),
+                sort_order: Number(s.sort_order ?? 0)
+            });
+        });
+        (coursesList || []).forEach(c => {
+            const code = normalizeSchoolName(c.school);
+            if (!byCode.has(code)) {
+                byCode.set(code, {
+                    id: null,
+                    code,
+                    slug: slugifyVN(code) || 'khac',
+                    name: code,
+                    description: '',
+                    sort_order: 999
+                });
+            }
+        });
+        return Array.from(byCode.values()).sort((a, b) => {
+            if (a.sort_order !== b.sort_order) return a.sort_order - b.sort_order;
+            return a.code.localeCompare(b.code, 'vi');
+        });
     }
 
     function getSchoolGroups(list = coursesList) {
@@ -40,7 +87,17 @@
         (list || []).forEach(c => {
             const sch = normalizeSchoolName(c.school);
             if (!map.has(sch)) {
-                map.set(sch, { school: sch, courses: [], quizCount: 0, theoryCount: 0, totalQuestions: 0 });
+                const rec = getSchoolRecord(sch);
+                map.set(sch, {
+                    school: sch,
+                    schoolName: rec.name && rec.name !== sch ? rec.name : '',
+                    slug: rec.slug,
+                    sortOrder: Number(rec.sort_order ?? 999),
+                    courses: [],
+                    quizCount: 0,
+                    theoryCount: 0,
+                    totalQuestions: 0
+                });
             }
             const g = map.get(sch);
             g.courses.push(c);
@@ -48,12 +105,22 @@
             g.theoryCount += Number(c.theory_count || 0);
             g.totalQuestions += Number(c.total_questions || 0);
         });
-        return Array.from(map.values()).sort((a, b) => a.school.localeCompare(b.school, 'vi'));
+        return Array.from(map.values()).sort((a, b) => {
+            if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+            return a.school.localeCompare(b.school, 'vi');
+        });
     }
 
-    function getSuggestedSchools() {
-        const existing = getSchoolGroups().map(g => g.school);
-        return Array.from(new Set([...existing, ...COMMON_SCHOOLS]));
+    function buildSchoolSelectOptions(selectedCode = '') {
+        const known = getAllKnownSchools();
+        const sel = normalizeSchoolName(selectedCode || (known[0]?.code || 'HNUE'));
+        const list = known.some(s => s.code === sel)
+            ? known
+            : [...known, { code: sel, name: sel }];
+        return list.map(s => {
+            const label = s.name && s.name !== s.code ? `${s.code} — ${s.name}` : s.code;
+            return `<option value="${escapeHTML(s.code)}" ${s.code === sel ? 'selected' : ''}>${escapeHTML(label)}</option>`;
+        }).join('');
     }
 
     function buildUniqueCloneSlug(sourceCourse, targetSchool, customTitle = null) {
@@ -77,9 +144,20 @@
         return `${candidate}-${n}`;
     }
 
-    async function renderAdminView() {
+    async function renderAdminView(routeOpts = {}) {
         const container = document.getElementById('view-admin');
         if (!container) return;
+
+        const validTabs = ['overview', 'schools', 'courses', 'users', 'transactions', 'feedback'];
+        if (routeOpts && routeOpts.tab && validTabs.includes(routeOpts.tab)) {
+            activeTab = routeOpts.tab;
+            selectedCourse = null;
+            editingQuizLesson = null;
+            editingTheoryLesson = null;
+        }
+        if (routeOpts && routeOpts.school) {
+            adminSchoolFilter = normalizeSchoolName(routeOpts.school);
+        }
 
         if (!window.AppAuth || !window.AppAuth.user) {
             document.body.classList.remove('admin-mode');
@@ -138,6 +216,9 @@
                     <nav class="admin-sb-nav">
                         <button class="admin-sb-item ${activeTab === 'overview' ? 'active' : ''}" data-tab="overview" onclick="AdminPanel.switchTab('overview')">
                             ${Icons.grid(16)} <span>Tổng quan</span>
+                        </button>
+                        <button class="admin-sb-item ${activeTab === 'schools' ? 'active' : ''}" data-tab="schools" onclick="AdminPanel.switchTab('schools')">
+                            ${Icons.building(16)} <span>Trường đại học</span>
                         </button>
                         <button class="admin-sb-item ${activeTab === 'courses' ? 'active' : ''}" data-tab="courses" onclick="AdminPanel.switchTab('courses')">
                             ${Icons.book(16)} <span>Khóa học &amp; Nội dung</span>
@@ -219,7 +300,8 @@
     }
 
     async function loadOverviewData() {
-        const [cRes, uRes, eRes, tRes, fRes] = await Promise.all([
+        const [sRes, cRes, uRes, eRes, tRes, fRes] = await Promise.all([
+            window.sb.from('schools').select('*').order('sort_order', { ascending: true }).order('code', { ascending: true }),
             window.sb.rpc('get_courses_catalog'),
             window.sb.from('profiles').select('*').order('created_at', { ascending: false }),
             window.sb.from('enrollments').select('user_id, course_id, source, created_at'),
@@ -227,6 +309,7 @@
             window.sb.from('feedback_reports').select('*').order('created_at', { ascending: false }).limit(200)
         ]);
 
+        schoolsList = sRes.error ? [] : (sRes.data || []);
         coursesList = cRes.data || [];
         usersList = uRes.data || [];
         transactionsList = tRes.data || [];
@@ -269,6 +352,9 @@
         if (activeTab === 'overview') {
             setTopbarTitle('Tổng quan hệ thống');
             renderOverviewTab();
+        } else if (activeTab === 'schools') {
+            setTopbarTitle('Quản lý Trường đại học');
+            renderSchoolsTab();
         } else if (activeTab === 'courses') {
             if (editingQuizLesson) {
                 setTopbarTitle(`Khóa học / ${cleanLabel(selectedCourse?.title)} / Soạn Quiz`);
@@ -302,7 +388,8 @@
         const body = document.getElementById('admin-tab-body');
         if (!body) return;
 
-        const schoolGroups = getSchoolGroups();
+        const allSchools = getAllKnownSchools();
+        const groupsByCode = new Map(getSchoolGroups().map(g => [g.school, g]));
         const totalLessons = coursesList.reduce((acc, c) => acc + Number(c.quiz_count || 0) + Number(c.theory_count || 0), 0);
         const totalQuestions = coursesList.reduce((acc, c) => acc + Number(c.total_questions || 0), 0);
         const totalPoints = usersList.reduce((acc, u) => acc + Number(u.points || 0), 0);
@@ -320,7 +407,7 @@
                 <div class="admin-kpi-card">
                     <span class="kpi-label">Tổng khóa học</span>
                     <strong class="kpi-value">${coursesList.length}</strong>
-                    <span class="kpi-sub">${schoolGroups.length} trường · ${coursesList.filter(c => c.price_points === 0).length} miễn phí · ${coursesList.filter(c => c.price_points > 0).length} có phí</span>
+                    <span class="kpi-sub">${allSchools.length} trường · ${coursesList.filter(c => c.price_points === 0).length} miễn phí · ${coursesList.filter(c => c.price_points > 0).length} có phí</span>
                 </div>
                 <div class="admin-kpi-card">
                     <span class="kpi-label">Học liệu &amp; Câu hỏi</span>
@@ -339,18 +426,22 @@
                 </div>
             </div>
 
-            ${schoolGroups.length ? `
+            ${allSchools.length ? `
                 <div class="admin-school-overview-grid">
-                    ${schoolGroups.map(g => `
-                        <button type="button" class="admin-school-stat-card" onclick="AdminPanel.openSchoolCourses('${escapeHTML(g.school)}')">
-                            <div class="admin-school-stat-top">
-                                <span class="admin-school-badge">${escapeHTML(g.school)}</span>
-                                <span class="admin-cell-sub">${g.courses.length} khóa học</span>
-                            </div>
-                            <div class="admin-cell-title">${g.totalQuestions.toLocaleString('vi-VN')} câu hỏi</div>
-                            <div class="admin-cell-sub">${g.quizCount} bộ đề · ${g.theoryCount} bài đọc</div>
-                        </button>
-                    `).join('')}
+                    ${allSchools.map(s => {
+                        const g = groupsByCode.get(s.code) || { courses: [], quizCount: 0, theoryCount: 0, totalQuestions: 0 };
+                        return `
+                            <button type="button" class="admin-school-stat-card" onclick="AdminPanel.openSchoolCourses('${escapeHTML(s.code)}')">
+                                <div class="admin-school-stat-top">
+                                    <span class="admin-school-badge">${escapeHTML(s.code)}</span>
+                                    <span class="admin-cell-sub">${g.courses.length} khóa học</span>
+                                </div>
+                                ${s.name && s.name !== s.code ? `<div class="admin-school-fullname">${escapeHTML(s.name)}</div>` : ''}
+                                <div class="admin-cell-title">${g.totalQuestions.toLocaleString('vi-VN')} câu hỏi</div>
+                                <div class="admin-cell-sub">${g.quizCount} bộ đề · ${g.theoryCount} bài đọc</div>
+                            </button>
+                        `;
+                    }).join('')}
                 </div>
             ` : ''}
 
@@ -417,6 +508,326 @@
     }
 
     /* ========================================================
+       TAB 0B: SCHOOLS DIRECTORY (ADD / EDIT / DELETE SCHOOLS)
+    ======================================================== */
+    function setAdminSchoolSearch(val) {
+        adminSchoolSearch = val;
+        renderSchoolsTableContainer();
+    }
+
+    function renderSchoolsTableContainer() {
+        const host = document.getElementById('admin-schools-table-host');
+        if (!host) return;
+
+        const q = adminSchoolSearch.trim().toLowerCase();
+        const groupsByCode = new Map(getSchoolGroups().map(g => [g.school, g]));
+        const list = (schoolsList || []).filter(s => {
+            if (!q) return true;
+            const hay = `${s.code} ${s.name} ${s.slug} ${s.description || ''}`.toLowerCase();
+            return hay.includes(q);
+        });
+
+        if (!list.length) {
+            host.innerHTML = `
+                <div class="empty-card">
+                    <div class="empty-icon-box">${Icons.building(22)}</div>
+                    <h3>${schoolsList.length ? 'Không tìm thấy trường phù hợp' : 'Chưa có trường đại học nào'}</h3>
+                    <p>${schoolsList.length ? 'Thử đổi từ khóa tìm kiếm.' : 'Thêm trường đại học với tên viết tắt và tên chi tiết để phân loại khóa học.'}</p>
+                    <button class="btn btn-primary btn-sm" onclick="AdminPanel.openSchoolModal()">${Icons.plus(14)} Thêm trường mới</button>
+                </div>
+            `;
+            return;
+        }
+
+        host.innerHTML = `
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Trường đại học</th>
+                            <th>Đường dẫn</th>
+                            <th>Thống kê</th>
+                            <th>Thứ tự</th>
+                            <th style="text-align:right;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${list.map(s => {
+                            const code = normalizeSchoolName(s.code);
+                            const g = groupsByCode.get(code) || { courses: [], quizCount: 0, theoryCount: 0, totalQuestions: 0 };
+                            return `
+                                <tr>
+                                    <td class="td-primary">
+                                        <div class="admin-school-row-cell">
+                                            <span class="admin-school-badge">${escapeHTML(code)}</span>
+                                            <div class="admin-cell-grow">
+                                                <div class="admin-cell-title">${escapeHTML(s.name)}</div>
+                                                ${s.description ? `<div class="admin-cell-sub">${escapeHTML(s.description)}</div>` : ''}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td data-label="Đường dẫn">
+                                        <a href="#/truong/${encodeURIComponent(s.slug)}" class="admin-school-slug-link">#/truong/${escapeHTML(s.slug)}</a>
+                                    </td>
+                                    <td class="admin-cell-sub" data-label="Thống kê">
+                                        <span><strong>${g.courses.length}</strong> khóa · ${g.quizCount} đề · ${g.totalQuestions.toLocaleString('vi-VN')} câu${g.theoryCount > 0 ? ` · ${g.theoryCount} bài đọc` : ''}</span>
+                                    </td>
+                                    <td class="admin-cell-sub" data-label="Thứ tự">${Number(s.sort_order ?? 0)}</td>
+                                    <td class="td-actions" style="text-align:right; white-space:nowrap;">
+                                        <div class="admin-row-actions">
+                                            <button class="btn btn-primary btn-xs" onclick="AdminPanel.openSchoolCourses('${escapeHTML(code)}')">${Icons.book(13)} Khóa học (${g.courses.length})</button>
+                                            <a href="#/truong/${encodeURIComponent(s.slug)}" class="btn btn-secondary btn-xs" title="Xem trang trường">${Icons.external(13)} Xem</a>
+                                            <button class="btn btn-secondary btn-xs" onclick="AdminPanel.openSchoolModal('${s.id}')">${Icons.edit(13)} Sửa</button>
+                                            <button class="btn btn-danger-outline btn-xs" title="Xóa trường" onclick="AdminPanel.deleteSchool('${s.id}')">${Icons.trash(13)}</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    function renderSchoolsTab() {
+        const body = document.getElementById('admin-tab-body');
+        if (!body) return;
+
+        body.innerHTML = `
+            <div class="admin-toolbar">
+                <h2 class="admin-section-heading">Danh sách trường đại học (${schoolsList.length})</h2>
+                <div class="admin-toolbar-right">
+                    <input type="search" class="form-input" style="width:240px;" placeholder="Tìm mã trường, tên trường..." value="${escapeHTML(adminSchoolSearch)}" oninput="AdminPanel.setAdminSchoolSearch(this.value)">
+                    <button class="btn btn-primary btn-sm" onclick="AdminPanel.openSchoolModal()">${Icons.plus(15)} Thêm trường mới</button>
+                </div>
+            </div>
+
+            <div id="admin-schools-table-host"></div>
+        `;
+
+        renderSchoolsTableContainer();
+    }
+
+    function openSchoolModal(schoolId = null) {
+        const school = schoolId ? schoolsList.find(s => s.id === schoolId) : null;
+        const isEdit = Boolean(school);
+        schoolSlugTouched = isEdit;
+        const nextSort = schoolsList.reduce((m, s) => Math.max(m, Number(s.sort_order || 0)), 0) + 1;
+
+        const modalHtml = `
+            <div class="modal-overlay" id="admin-dynamic-modal">
+                <div class="modal-card">
+                    <div class="modal-header-row">
+                        <h3 class="modal-title">${isEdit ? 'Chỉnh sửa trường đại học' : 'Thêm trường đại học mới'}</h3>
+                        <button class="modal-close-btn" onclick="AdminPanel.closeDynamicModal()">${Icons.x(15)}</button>
+                    </div>
+                    <form id="admin-school-form" onsubmit="AdminPanel.saveSchoolForm(event, '${schoolId || ''}')">
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="form-label">Tên viết tắt (Mã trường) *</label>
+                                <input type="text" class="form-input" id="sf-code" required maxlength="32" value="${escapeHTML(school?.code || '')}" placeholder="Ví dụ: NEU, FTU, PTIT..." oninput="AdminPanel.onSchoolCodeInput(this)">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Đường dẫn trang trường (slug) *</label>
+                                <input type="text" class="form-input" id="sf-slug" required maxlength="64" value="${escapeHTML(school?.slug || '')}" placeholder="neu" oninput="AdminPanel.markSchoolSlugTouched()">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Tên chi tiết của trường *</label>
+                            <input type="text" class="form-input" id="sf-name" required maxlength="200" value="${escapeHTML(school?.name || '')}" placeholder="Ví dụ: Đại học Kinh tế Quốc dân">
+                        </div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="form-label">Thứ tự hiển thị</label>
+                                <input type="number" class="form-input" id="sf-sort" value="${school ? Number(school.sort_order ?? 0) : nextSort}">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Xem trước đường dẫn</label>
+                                <div class="form-static-preview" id="sf-url-preview">#/truong/${escapeHTML(school?.slug || 'ma-truong')}</div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Mô tả ngắn (hiển thị ở trang trường)</label>
+                            <textarea class="form-textarea" id="sf-desc" rows="2" placeholder="Tổng hợp khóa học và đề trắc nghiệm dành cho sinh viên...">${escapeHTML(school?.description || '')}</textarea>
+                        </div>
+
+                        <div class="modal-footer-row">
+                            <button type="button" class="btn btn-secondary" onclick="AdminPanel.closeDynamicModal()">Hủy</button>
+                            <button type="submit" class="btn btn-primary" id="sf-submit-btn">${isEdit ? 'Lưu thay đổi' : 'Thêm trường'}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+        setTimeout(() => document.getElementById('sf-code')?.focus(), 40);
+    }
+
+    function onSchoolCodeInput(inputEl) {
+        if (!inputEl) return;
+        const codeVal = inputEl.value.trim();
+        const slugEl = document.getElementById('sf-slug');
+        if (slugEl && !schoolSlugTouched) {
+            slugEl.value = slugifyVN(codeVal);
+        }
+        const preview = document.getElementById('sf-url-preview');
+        if (preview) {
+            preview.textContent = `#/truong/${(slugEl?.value || slugifyVN(codeVal) || 'ma-truong')}`;
+        }
+    }
+
+    function markSchoolSlugTouched() {
+        schoolSlugTouched = true;
+        const slugEl = document.getElementById('sf-slug');
+        const preview = document.getElementById('sf-url-preview');
+        if (preview) {
+            preview.textContent = `#/truong/${slugifyVN(slugEl?.value || '') || 'ma-truong'}`;
+        }
+    }
+
+    async function saveSchoolForm(e, schoolId) {
+        e.preventDefault();
+        const btn = document.getElementById('sf-submit-btn');
+
+        const code = (document.getElementById('sf-code')?.value || '').trim().toUpperCase();
+        const name = (document.getElementById('sf-name')?.value || '').trim();
+        const slug = slugifyVN((document.getElementById('sf-slug')?.value || '').trim() || code);
+        const sortOrder = parseInt(document.getElementById('sf-sort')?.value, 10) || 0;
+        const description = (document.getElementById('sf-desc')?.value || '').trim();
+
+        if (!code || !name || !slug) {
+            window.showToast('Vui lòng nhập đầy đủ tên viết tắt, tên chi tiết và slug.', 'warning');
+            return;
+        }
+
+        const dupCode = schoolsList.find(s => s.id !== schoolId && normalizeSchoolName(s.code) === code);
+        if (dupCode) {
+            window.showToast(`Tên viết tắt "${code}" đã tồn tại.`, 'warning');
+            return;
+        }
+        const dupSlug = schoolsList.find(s => s.id !== schoolId && String(s.slug || '').toLowerCase() === slug);
+        if (dupSlug) {
+            window.showToast(`Đường dẫn "/truong/${slug}" đã tồn tại. Vui lòng chọn slug khác.`, 'warning');
+            return;
+        }
+
+        if (btn) btn.disabled = true;
+
+        const payload = { code, name, slug, sort_order: sortOrder, description };
+        try {
+            if (schoolId) {
+                const { error } = await window.sb.from('schools').update(payload).eq('id', schoolId);
+                if (error) throw error;
+                window.showToast(`Đã cập nhật trường ${code} — ${name}.`, 'success');
+            } else {
+                const { error } = await window.sb.from('schools').insert(payload);
+                if (error) throw error;
+                window.showToast(`Đã thêm trường ${code} — ${name}.`, 'success');
+            }
+            window.AppUI?.invalidateCatalogCache?.();
+            closeDynamicModal();
+            await loadOverviewData();
+            renderActiveTab();
+        } catch (err) {
+            window.showToast('Lỗi lưu trường: ' + err.message, 'error');
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    function deleteSchool(schoolId) {
+        const school = schoolsList.find(s => s.id === schoolId);
+        if (!school) return;
+        const code = normalizeSchoolName(school.code);
+        const linkedCourses = coursesList.filter(c => normalizeSchoolName(c.school) === code);
+
+        if (linkedCourses.length > 0) {
+            window.showToast(`Không thể xóa "${code}" vì đang có ${linkedCourses.length} khóa học thuộc trường này. Hãy chuyển hoặc xóa các khóa học trước.`, 'warning');
+            return;
+        }
+
+        window.showConfirmModal(
+            'Xóa trường đại học',
+            `Xóa trường "${code} — ${school.name}" khỏi hệ thống?`,
+            'Xóa trường',
+            async (ok) => {
+                if (!ok) return;
+                const { error } = await window.sb.from('schools').delete().eq('id', schoolId);
+                if (error) { window.showToast('Lỗi xóa trường: ' + error.message, 'error'); return; }
+                window.AppUI?.invalidateCatalogCache?.();
+                window.showToast(`Đã xóa trường ${code}.`, 'success');
+                await loadOverviewData();
+                renderActiveTab();
+            }
+        );
+    }
+
+    function toggleInlineAddSchool(prefix) {
+        const box = document.getElementById(`${prefix}-inline-school-box`);
+        if (!box) return;
+        const willShow = box.classList.contains('hidden');
+        box.classList.toggle('hidden', !willShow);
+        if (willShow) {
+            setTimeout(() => document.getElementById(`${prefix}-new-school-code`)?.focus(), 30);
+        }
+    }
+
+    async function submitInlineAddSchool(prefix, isEditCourse = false) {
+        const codeEl = document.getElementById(`${prefix}-new-school-code`);
+        const nameEl = document.getElementById(`${prefix}-new-school-name`);
+        const btnEl = document.getElementById(`${prefix}-new-school-btn`);
+
+        const code = (codeEl?.value || '').trim().toUpperCase();
+        const name = (nameEl?.value || '').trim();
+        const slug = slugifyVN(code);
+
+        if (!code || !name || !slug) {
+            window.showToast('Vui lòng nhập cả tên viết tắt và tên chi tiết của trường.', 'warning');
+            return;
+        }
+
+        if (schoolsList.some(s => normalizeSchoolName(s.code) === code || String(s.slug || '').toLowerCase() === slug)) {
+            window.showToast(`Trường "${code}" đã tồn tại trong hệ thống.`, 'warning');
+            return;
+        }
+
+        if (btnEl) btnEl.disabled = true;
+        try {
+            const nextSort = schoolsList.reduce((m, s) => Math.max(m, Number(s.sort_order || 0)), 0) + 1;
+            const { data, error } = await window.sb
+                .from('schools')
+                .insert({ code, slug, name, sort_order: nextSort, description: '' })
+                .select('*')
+                .single();
+            if (error) throw error;
+
+            schoolsList.push(data);
+            window.AppUI?.invalidateCatalogCache?.();
+
+            const selectEl = document.getElementById(`${prefix}-school`);
+            if (selectEl) {
+                selectEl.innerHTML = buildSchoolSelectOptions(code);
+                selectEl.value = code;
+            }
+            if (codeEl) codeEl.value = '';
+            if (nameEl) nameEl.value = '';
+            toggleInlineAddSchool(prefix);
+
+            if (prefix === 'cf' && !isEditCourse) autoFillCourseSlug();
+            if (prefix === 'cl') onCloneMetaChange();
+
+            window.showToast(`Đã thêm nhanh trường ${code} — ${name}.`, 'success');
+        } catch (err) {
+            window.showToast('Lỗi thêm trường: ' + err.message, 'error');
+        } finally {
+            if (btnEl) btnEl.disabled = false;
+        }
+    }
+
+    /* ========================================================
        TAB 1: COURSES LIST (GROUPED BY UNIVERSITY + CLONE)
     ======================================================== */
     function setAdminSchoolFilter(school) {
@@ -479,7 +890,8 @@
         const filtered = coursesList.filter(c => {
             if (adminSchoolFilter !== 'ALL' && normalizeSchoolName(c.school) !== adminSchoolFilter) return false;
             if (q) {
-                const hay = `${c.title} ${c.slug} ${c.school} ${c.description || ''}`.toLowerCase();
+                const rec = getSchoolRecord(c.school);
+                const hay = `${c.title} ${c.slug} ${c.school} ${rec.name || ''} ${c.description || ''}`.toLowerCase();
                 if (!hay.includes(q)) return false;
             }
             return true;
@@ -503,6 +915,7 @@
                 <div class="admin-school-group-head">
                     <div class="admin-school-group-left">
                         <span class="admin-school-badge">${escapeHTML(g.school)}</span>
+                        ${g.schoolName ? `<span class="admin-school-group-fullname">${escapeHTML(g.schoolName)}</span>` : ''}
                         <span class="admin-school-meta">
                             ${g.courses.length} khóa học · ${g.quizCount} bộ đề · ${g.totalQuestions.toLocaleString('vi-VN')} câu hỏi${g.theoryCount > 0 ? ` · ${g.theoryCount} bài đọc` : ''}
                         </span>
@@ -535,8 +948,9 @@
         const body = document.getElementById('admin-tab-body');
         if (!body) return;
 
-        const allGroups = getSchoolGroups();
-        if (adminSchoolFilter !== 'ALL' && !allGroups.some(g => g.school === adminSchoolFilter)) {
+        const allSchools = getAllKnownSchools();
+        const groupsByCode = new Map(getSchoolGroups().map(g => [g.school, g]));
+        if (adminSchoolFilter !== 'ALL' && !allSchools.some(s => s.code === adminSchoolFilter)) {
             adminSchoolFilter = 'ALL';
         }
         const defaultNewSchool = adminSchoolFilter !== 'ALL' ? adminSchoolFilter : '';
@@ -545,7 +959,8 @@
             <div class="admin-toolbar">
                 <h2 class="admin-section-heading">Khóa học theo trường (${coursesList.length})</h2>
                 <div class="admin-toolbar-right">
-                    <input type="search" class="form-input" style="width:240px;" placeholder="Tìm tên khóa, slug, trường..." value="${escapeHTML(adminCourseSearch)}" oninput="AdminPanel.setAdminCourseSearch(this.value)">
+                    <input type="search" class="form-input" style="width:220px;" placeholder="Tìm tên khóa, slug, trường..." value="${escapeHTML(adminCourseSearch)}" oninput="AdminPanel.setAdminCourseSearch(this.value)">
+                    <button class="btn btn-secondary btn-sm" onclick="AdminPanel.openSchoolModal()">${Icons.building(14)} Thêm trường</button>
                     <button class="btn btn-primary btn-sm" onclick="AdminPanel.openCourseModal(null, '${escapeHTML(defaultNewSchool)}')">${Icons.plus(15)} Tạo khóa học</button>
                 </div>
             </div>
@@ -554,11 +969,14 @@
                 <button type="button" class="admin-school-tab ${adminSchoolFilter === 'ALL' ? 'active' : ''}" onclick="AdminPanel.setAdminSchoolFilter('ALL')">
                     Tất cả trường <span class="tab-cnt">${coursesList.length}</span>
                 </button>
-                ${allGroups.map(g => `
-                    <button type="button" class="admin-school-tab ${adminSchoolFilter === g.school ? 'active' : ''}" onclick="AdminPanel.setAdminSchoolFilter('${escapeHTML(g.school)}')">
-                        ${escapeHTML(g.school)} <span class="tab-cnt">${g.courses.length}</span>
-                    </button>
-                `).join('')}
+                ${allSchools.map(s => {
+                    const cnt = groupsByCode.get(s.code)?.courses.length || 0;
+                    return `
+                        <button type="button" class="admin-school-tab ${adminSchoolFilter === s.code ? 'active' : ''}" title="${escapeHTML(s.name)}" onclick="AdminPanel.setAdminSchoolFilter('${escapeHTML(s.code)}')">
+                            ${escapeHTML(s.code)} <span class="tab-cnt">${cnt}</span>
+                        </button>
+                    `;
+                }).join('')}
             </div>
 
             <div id="admin-courses-groups-host"></div>
@@ -570,8 +988,8 @@
     function openCourseModal(courseId = null, defaultSchool = null) {
         const course = courseId ? coursesList.find(c => c.id === courseId) : null;
         const isEdit = Boolean(course);
-        const suggestedSchools = getSuggestedSchools();
-        const initialSchool = course?.school || defaultSchool || 'HNUE';
+        const allSchools = getAllKnownSchools();
+        const initialSchool = normalizeSchoolName(course?.school || defaultSchool || allSchools[0]?.code || 'HNUE');
 
         const modalHtml = `
             <div class="modal-overlay" id="admin-dynamic-modal">
@@ -594,16 +1012,13 @@
 
                         <div class="form-grid-3">
                             <div class="form-group">
-                                <label class="form-label">Trường đại học *</label>
-                                <input type="text" class="form-input" id="cf-school" list="schools-datalist" required value="${escapeHTML(initialSchool)}" placeholder="Nhập hoặc chọn trường..." oninput="${isEdit ? '' : "AdminPanel.autoFillCourseSlug()"}">
-                                <datalist id="schools-datalist">
-                                    ${suggestedSchools.map(s => `<option value="${escapeHTML(s)}">`).join('')}
-                                </datalist>
-                                <div class="school-quick-pills">
-                                    ${suggestedSchools.slice(0, 6).map(s => `
-                                        <button type="button" class="school-quick-pill ${normalizeSchoolName(initialSchool) === s ? 'active' : ''}" onclick="document.getElementById('cf-school').value='${escapeHTML(s)}'; ${isEdit ? '' : 'AdminPanel.autoFillCourseSlug();'}">${escapeHTML(s)}</button>
-                                    `).join('')}
+                                <div class="form-label-row">
+                                    <label class="form-label" for="cf-school" style="margin-bottom:0;">Trường đại học *</label>
+                                    <button type="button" class="form-inline-action" onclick="AdminPanel.toggleInlineAddSchool('cf')">${Icons.plus(12)} Thêm trường</button>
                                 </div>
+                                <select class="form-input" id="cf-school" required onchange="${isEdit ? '' : "AdminPanel.autoFillCourseSlug()"}">
+                                    ${buildSchoolSelectOptions(initialSchool)}
+                                </select>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Giá Point (0 = Miễn phí · 1.000 P = 1.000đ)</label>
@@ -612,6 +1027,18 @@
                             <div class="form-group">
                                 <label class="form-label">Số lượt học thử (0 = không, vd: 3, 5)</label>
                                 <input type="number" class="form-input" id="cf-trial" min="0" max="100" required value="${course ? (course.free_trial_limit || 0) : 3}">
+                            </div>
+                        </div>
+
+                        <div class="inline-add-school-box hidden" id="cf-inline-school-box">
+                            <div class="inline-add-school-head">
+                                <span>Thêm nhanh trường đại học mới</span>
+                                <button type="button" class="btn btn-ghost btn-xs" onclick="AdminPanel.toggleInlineAddSchool('cf')">Đóng</button>
+                            </div>
+                            <div class="inline-add-school-grid">
+                                <input type="text" class="form-input" id="cf-new-school-code" maxlength="32" placeholder="Tên viết tắt (vd: NEU)">
+                                <input type="text" class="form-input" id="cf-new-school-name" maxlength="200" placeholder="Tên chi tiết (vd: Đại học Kinh tế Quốc dân)">
+                                <button type="button" class="btn btn-primary btn-sm" id="cf-new-school-btn" onclick="AdminPanel.submitInlineAddSchool('cf', ${isEdit ? 'true' : 'false'})">Lưu trường</button>
                             </div>
                         </div>
 
@@ -680,9 +1107,9 @@
         cloneSourceCourse = src;
         cloneSlugTouched = false;
 
-        const suggestedSchools = getSuggestedSchools();
+        const allSchools = getAllKnownSchools();
         const srcSchool = normalizeSchoolName(src.school);
-        const defaultTargetSchool = suggestedSchools.find(s => s !== srcSchool) || srcSchool;
+        const defaultTargetSchool = (allSchools.find(s => s.code !== srcSchool)?.code) || srcSchool;
         const defaultSlug = buildUniqueCloneSlug(src, defaultTargetSchool);
         const srcTitleClean = cleanLabel(src.title);
 
@@ -703,15 +1130,24 @@
 
                     <form id="admin-clone-form" onsubmit="AdminPanel.submitCloneCourse(event, '${src.id}')">
                         <div class="form-group">
-                            <label class="form-label">Trường đại học đích * (chọn nhanh hoặc gõ tên trường mới)</label>
-                            <input type="text" class="form-input" id="cl-school" list="clone-schools-datalist" required value="${escapeHTML(defaultTargetSchool)}" placeholder="Ví dụ: HUST, NEU, VNU, HNUE..." oninput="AdminPanel.onCloneMetaChange()">
-                            <datalist id="clone-schools-datalist">
-                                ${suggestedSchools.map(s => `<option value="${escapeHTML(s)}">`).join('')}
-                            </datalist>
-                            <div class="school-quick-pills" id="clone-school-pills">
-                                ${suggestedSchools.map(s => `
-                                    <button type="button" class="school-quick-pill ${defaultTargetSchool === s ? 'active' : ''}" data-school="${escapeHTML(s)}" onclick="AdminPanel.selectCloneSchool('${escapeHTML(s)}')">${escapeHTML(s)}</button>
-                                `).join('')}
+                            <div class="form-label-row">
+                                <label class="form-label" for="cl-school" style="margin-bottom:0;">Trường đại học đích *</label>
+                                <button type="button" class="form-inline-action" onclick="AdminPanel.toggleInlineAddSchool('cl')">${Icons.plus(12)} Thêm trường mới</button>
+                            </div>
+                            <select class="form-input" id="cl-school" required onchange="AdminPanel.onCloneMetaChange()">
+                                ${buildSchoolSelectOptions(defaultTargetSchool)}
+                            </select>
+                        </div>
+
+                        <div class="inline-add-school-box hidden" id="cl-inline-school-box">
+                            <div class="inline-add-school-head">
+                                <span>Thêm nhanh trường đại học mới</span>
+                                <button type="button" class="btn btn-ghost btn-xs" onclick="AdminPanel.toggleInlineAddSchool('cl')">Đóng</button>
+                            </div>
+                            <div class="inline-add-school-grid">
+                                <input type="text" class="form-input" id="cl-new-school-code" maxlength="32" placeholder="Tên viết tắt (vd: NEU)">
+                                <input type="text" class="form-input" id="cl-new-school-name" maxlength="200" placeholder="Tên chi tiết (vd: Đại học Kinh tế Quốc dân)">
+                                <button type="button" class="btn btn-primary btn-sm" id="cl-new-school-btn" onclick="AdminPanel.submitInlineAddSchool('cl', false)">Lưu trường</button>
                             </div>
                         </div>
 
@@ -767,9 +1203,6 @@
     function selectCloneSchool(school) {
         const input = document.getElementById('cl-school');
         if (input) input.value = school;
-        document.querySelectorAll('#clone-school-pills .school-quick-pill').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.school === school);
-        });
         onCloneMetaChange();
     }
 
@@ -982,6 +1415,7 @@
                 result = rpcRes.data;
             }
 
+            window.AppUI?.invalidateCatalogCache?.();
             closeDynamicModal();
             adminSchoolFilter = school;
             selectedCourse = null;
@@ -1050,6 +1484,7 @@
                 if (error) throw error;
                 window.showToast('Đã tạo khóa học mới thành công.', 'success');
             }
+            window.AppUI?.invalidateCatalogCache?.();
             closeDynamicModal();
             await loadOverviewData();
             renderActiveTab();
@@ -1068,6 +1503,7 @@
                 if (!ok) return;
                 const { error } = await window.sb.from('courses').delete().eq('id', courseId);
                 if (error) { window.showToast('Lỗi: ' + error.message, 'error'); return; }
+                window.AppUI?.invalidateCatalogCache?.();
                 window.showToast('Đã xóa khóa học.', 'success');
                 await loadOverviewData();
                 renderActiveTab();
@@ -2285,6 +2721,14 @@
         switchTab,
         openSchoolCourses,
         activeTabCoursesAndOpen,
+        setAdminSchoolSearch,
+        openSchoolModal,
+        onSchoolCodeInput,
+        markSchoolSlugTouched,
+        saveSchoolForm,
+        deleteSchool,
+        toggleInlineAddSchool,
+        submitInlineAddSchool,
         setAdminSchoolFilter,
         setAdminCourseSearch,
         openCourseModal,

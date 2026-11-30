@@ -3,7 +3,9 @@
 ======================================================== */
 (function () {
     let catalogCache = [];
-    let homeFilter = { search: '', school: 'ALL', price: 'ALL' };
+    let schoolsCache = [];
+    let homeFilter = { search: '', price: 'ALL' };
+    let schoolPageState = { schoolParam: null, school: null, search: '', price: 'ALL' };
 
     let confirmCallback = null;
     let pendingQuizLesson = null;
@@ -51,12 +53,41 @@
 
     function renderHomeSkeleton() {
         return `
+            <div style="margin-bottom:18px;">
+                <div class="skeleton" style="height:28px; width:240px; margin-bottom:8px;"></div>
+                <div class="skeleton" style="height:15px; width:190px;"></div>
+            </div>
+            <div class="skeleton-bar">
+                <div class="skeleton" style="height:40px; flex:1; min-width:200px; border-radius:10px;"></div>
+                <div class="skeleton" style="height:40px; width:190px; border-radius:10px;"></div>
+                <div class="skeleton" style="height:40px; width:260px; border-radius:10px;"></div>
+            </div>
+            <div class="courses-square-grid">
+                ${Array(4).fill(0).map(() => `
+                    <div class="skeleton-card">
+                        <div class="skeleton skeleton-card-visual"></div>
+                        <div class="skeleton-card-body">
+                            <div class="skeleton" style="height:18px; width:75%;"></div>
+                            <div class="skeleton" style="height:13px; width:92%;"></div>
+                            <div class="skeleton" style="height:13px; width:55%;"></div>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    }
+
+    function renderSchoolSkeleton() {
+        return `
+            <div class="skeleton" style="height:16px; width:210px; margin-bottom:16px;"></div>
             <div class="skeleton-breakdown">
-                <div class="skeleton" style="height:26px; width:36%; margin-bottom:14px;"></div>
-                <div style="display:flex; gap:8px;">
-                    <div class="skeleton" style="height:34px; width:96px; border-radius:999px;"></div>
-                    <div class="skeleton" style="height:34px; width:82px; border-radius:999px;"></div>
-                    <div class="skeleton" style="height:34px; width:82px; border-radius:999px;"></div>
+                <div class="skeleton" style="height:22px; width:72px; margin-bottom:10px;"></div>
+                <div class="skeleton" style="height:30px; width:48%; margin-bottom:16px;"></div>
+                <div class="skeleton-metrics-grid">
+                    <div class="skeleton" style="height:68px;"></div>
+                    <div class="skeleton" style="height:68px;"></div>
+                    <div class="skeleton" style="height:68px;"></div>
+                    <div class="skeleton" style="height:68px;"></div>
                 </div>
             </div>
             <div class="courses-square-grid">
@@ -224,15 +255,45 @@
         `;
     }
 
-    function toggleUserMenu(e) { e && e.stopPropagation(); const dd = document.getElementById('user-dropdown'); if (dd) dd.classList.toggle('hidden'); }
+    function toggleUserMenu(e) { e && e.stopPropagation(); closeAllSchoolDropdowns(); const dd = document.getElementById('user-dropdown'); if (dd) dd.classList.toggle('hidden'); }
     function closeUserMenu() { const dd = document.getElementById('user-dropdown'); if (dd) dd.classList.add('hidden'); }
+
+    function toggleSchoolDropdown(e, id) {
+        if (e) e.stopPropagation();
+        closeUserMenu();
+        const wrap = document.getElementById(id);
+        if (!wrap) return;
+        const willOpen = !wrap.classList.contains('open');
+        closeAllSchoolDropdowns();
+        if (willOpen) {
+            wrap.classList.add('open');
+            const btn = wrap.querySelector('.school-dd-trigger');
+            if (btn) btn.setAttribute('aria-expanded', 'true');
+        }
+    }
+
+    function closeAllSchoolDropdowns() {
+        document.querySelectorAll('.school-dropdown.open').forEach(el => {
+            el.classList.remove('open');
+            const btn = el.querySelector('.school-dd-trigger');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+        });
+    }
 
     document.addEventListener('click', (e) => {
         const wrap = document.getElementById('user-menu-wrap');
         if (wrap && !wrap.contains(e.target)) closeUserMenu();
+        if (!e.target.closest('.school-dropdown')) closeAllSchoolDropdowns();
     });
 
-    /* ---------- Catalog Data Loader ---------- */
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeUserMenu();
+            closeAllSchoolDropdowns();
+        }
+    });
+
+    /* ---------- Catalog & Schools Data Loaders ---------- */
     async function loadCatalog(force = false) {
         if (!force && catalogCache.length > 0) return catalogCache;
         const { data, error } = await window.sb.rpc('get_courses_catalog');
@@ -241,10 +302,209 @@
         return catalogCache;
     }
 
+    async function loadSchools(force = false) {
+        if (!force && schoolsCache.length > 0) return schoolsCache;
+        try {
+            const { data, error } = await window.sb
+                .from('schools')
+                .select('*')
+                .order('sort_order', { ascending: true })
+                .order('code', { ascending: true });
+            if (error) throw error;
+            schoolsCache = Array.isArray(data) ? data : [];
+        } catch (err) {
+            console.warn('Could not load schools table:', err);
+            schoolsCache = [];
+        }
+        return schoolsCache;
+    }
+
+    function invalidateCatalogCache() {
+        catalogCache = [];
+        schoolsCache = [];
+    }
+
+    function getMergedSchools(courses = catalogCache, rawSchools = schoolsCache) {
+        const countsByCode = new Map();
+        (courses || []).forEach(c => {
+            const code = String(c.school || 'KHÁC').trim().toUpperCase();
+            countsByCode.set(code, (countsByCode.get(code) || 0) + 1);
+        });
+
+        const byCode = new Map();
+        (rawSchools || []).forEach(s => {
+            const code = String(s.code || '').trim().toUpperCase();
+            if (!code) return;
+            const slug = String(s.slug || (window.slugifyVN ? window.slugifyVN(code) : code.toLowerCase())).trim().toLowerCase();
+            byCode.set(code, {
+                id: s.id || null,
+                code,
+                slug,
+                name: String(s.name || code).trim(),
+                description: String(s.description || '').trim(),
+                sort_order: Number(s.sort_order ?? 0),
+                courseCount: countsByCode.get(code) || 0
+            });
+        });
+
+        countsByCode.forEach((count, code) => {
+            if (!byCode.has(code)) {
+                const slug = window.slugifyVN ? window.slugifyVN(code) : code.toLowerCase();
+                byCode.set(code, {
+                    id: null,
+                    code,
+                    slug,
+                    name: code,
+                    description: '',
+                    sort_order: 999,
+                    courseCount: count
+                });
+            }
+        });
+
+        return Array.from(byCode.values()).sort((a, b) => {
+            if (a.sort_order !== b.sort_order) return a.sort_order - b.sort_order;
+            return a.code.localeCompare(b.code, 'vi');
+        });
+    }
+
+    function findSchoolByCode(code, courses = catalogCache, rawSchools = schoolsCache) {
+        const target = String(code || '').trim().toUpperCase();
+        const merged = getMergedSchools(courses, rawSchools);
+        const found = merged.find(s => s.code === target);
+        if (found) return found;
+        const slug = window.slugifyVN ? window.slugifyVN(target || 'khac') : (target || 'khac').toLowerCase();
+        return { id: null, code: target || 'KHÁC', slug, name: target || 'Khác', description: '', sort_order: 999, courseCount: 0 };
+    }
+
+    function findSchoolByParam(param, courses = catalogCache, rawSchools = schoolsCache) {
+        const raw = String(param || '').trim().toLowerCase();
+        if (!raw) return null;
+        const merged = getMergedSchools(courses, rawSchools);
+        return merged.find(s => s.slug.toLowerCase() === raw || s.code.toLowerCase() === raw) || null;
+    }
+
+    function renderSchoolDropdownHtml({ currentCode = 'ALL', courses = [], schools = [], dropdownId = 'home-school-dd' }) {
+        const isAll = !currentCode || currentCode === 'ALL';
+        const activeSchool = isAll ? null : schools.find(s => s.code === String(currentCode).toUpperCase());
+        const triggerLabel = activeSchool ? activeSchool.code : 'Tất cả trường';
+        const triggerTitle = activeSchool ? `${activeSchool.code} — ${activeSchool.name}` : 'Chọn trường đại học';
+        const triggerCount = activeSchool ? activeSchool.courseCount : courses.length;
+
+        return `
+            <div class="school-dropdown" id="${dropdownId}">
+                <button type="button" class="school-dd-trigger ${!isAll ? 'has-selection' : ''}" aria-haspopup="true" aria-expanded="false" title="${escapeHTML(triggerTitle)}" onclick="AppUI.toggleSchoolDropdown(event, '${dropdownId}')">
+                    <span class="school-dd-trigger-left">
+                        ${Icons.building(15)}
+                        <span class="school-dd-trigger-label">${escapeHTML(triggerLabel)}</span>
+                        <span class="school-dd-trigger-cnt">${triggerCount}</span>
+                    </span>
+                    <span class="school-dd-caret">${Icons.chevronDown(14)}</span>
+                </button>
+                <div class="school-dd-menu" role="menu">
+                    <div class="school-dd-head">Chọn trường đại học</div>
+                    <a href="#/" class="school-dd-item ${isAll ? 'active' : ''}" role="menuitem" onclick="AppUI.closeAllSchoolDropdowns()">
+                        <span class="school-dd-code is-all">Tất cả</span>
+                        <span class="school-dd-text">
+                            <span class="school-dd-name">Tất cả trường đại học</span>
+                        </span>
+                        <span class="school-dd-cnt">${courses.length}</span>
+                    </a>
+                    ${schools.length ? '<div class="school-dd-divider"></div>' : ''}
+                    <div class="school-dd-list">
+                        ${schools.map(s => {
+                            const isActive = !isAll && activeSchool && activeSchool.code === s.code;
+                            return `
+                                <a href="#/truong/${encodeURIComponent(s.slug)}" class="school-dd-item ${isActive ? 'active' : ''}" role="menuitem" onclick="AppUI.closeAllSchoolDropdowns()">
+                                    <span class="school-dd-code">${escapeHTML(s.code)}</span>
+                                    <span class="school-dd-text">
+                                        <span class="school-dd-name">${escapeHTML(s.name)}</span>
+                                    </span>
+                                    <span class="school-dd-cnt">${s.courseCount}</span>
+                                </a>
+                            `;
+                        }).join('')}
+                    </div>
+                    ${window.AppAuth?.isAdmin ? `
+                        <div class="school-dd-divider"></div>
+                        <a href="#/admin?tab=schools" class="school-dd-admin-link" onclick="AppUI.closeAllSchoolDropdowns()">
+                            ${Icons.plus(14)} Thêm / Quản lý trường
+                        </a>
+                    ` : ''}
+                </div>
+            </div>
+        `;
+    }
+
+    function renderCourseCardHtml(c, schoolsByCode) {
+        const accent = c.accent_color || '#1d4ed8';
+        const titleClean = cleanLabel(c.title);
+        const mono = courseMonogram(titleClean, c.slug);
+        const isFree = c.price_points === 0;
+        const trialLimit = Number(c.free_trial_limit || 0);
+        const trialUsed = Number(c.trial_used_count || 0);
+        const remainingTrials = Math.max(0, trialLimit - trialUsed);
+        const schoolCode = String(c.school || 'KHÁC').trim().toUpperCase();
+        const schoolInfo = schoolsByCode ? schoolsByCode.get(schoolCode) : null;
+        const schoolTitleAttr = schoolInfo && schoolInfo.name !== schoolCode
+            ? `${schoolCode} — ${schoolInfo.name}`
+            : schoolCode;
+
+        let priceBadge = '';
+        if (isFree) priceBadge = `<span class="course-badge badge-free">Miễn phí</span>`;
+        else if (c.is_enrolled) priceBadge = `<span class="course-badge badge-owned">Đã mở khóa</span>`;
+        else priceBadge = `<span class="course-badge badge-paid">${formatPoints(c.price_points)}</span>`;
+
+        let trialPill = '';
+        if (!isFree && !c.is_enrolled && trialLimit > 0) {
+            trialPill = window.AppAuth?.user
+                ? `<span class="course-trial-pill">Học thử: còn ${remainingTrials}/${trialLimit}</span>`
+                : `<span class="course-trial-pill">Học thử ${trialLimit} lượt</span>`;
+        }
+
+        const visualHeader = c.cover_image_url
+            ? `<div class="course-card-visual has-cover">
+                   <img src="${escapeHTML(c.cover_image_url)}" alt="${escapeHTML(titleClean)}" loading="lazy">
+                   <span class="course-school-tag" title="${escapeHTML(schoolTitleAttr)}">${escapeHTML(schoolCode)}</span>
+                   ${priceBadge}
+                   ${trialPill}
+               </div>`
+            : `<div class="course-card-visual editorial-cover" style="--card-accent: ${escapeHTML(accent)};">
+                   <div class="editorial-accent-bar"></div>
+                   <div class="course-monogram">${escapeHTML(mono)}</div>
+                   <span class="course-school-tag" title="${escapeHTML(schoolTitleAttr)}">${escapeHTML(schoolCode)}</span>
+                   ${priceBadge}
+                   ${trialPill}
+               </div>`;
+
+        return `
+            <a href="#/course/${escapeHTML(c.slug)}" class="course-square-card">
+                ${visualHeader}
+                <div class="course-card-body">
+                    <h2 class="course-card-title">${escapeHTML(titleClean)}</h2>
+                    ${c.description ? `<p class="course-card-desc">${escapeHTML(c.description)}</p>` : '<div style="flex:1"></div>'}
+                    <div class="course-card-stats">
+                        <span>${c.section_count} phần</span>
+                        ${Number(c.quiz_count) > 0
+                            ? `<span class="stat-dot">·</span><span>${c.quiz_count} đề</span><span class="stat-dot">·</span><span>${Number(c.total_questions).toLocaleString('vi-VN')} câu</span>`
+                            : (Number(c.theory_count) > 0
+                                ? `<span class="stat-dot">·</span><span>${c.theory_count} bài đọc lý thuyết</span>`
+                                : `<span class="stat-dot">·</span><span>0 bài học</span>`)}
+                    </div>
+                </div>
+                <div class="course-card-footer">
+                    <span class="course-card-cta">${c.is_enrolled || isFree ? 'Vào học' : (trialLimit > 0 ? 'Học thử' : 'Xem khóa học')}</span>
+                    <span class="course-card-arrow">${Icons.arrowRight(15)}</span>
+                </div>
+            </a>
+        `;
+    }
+
     /* ---------- Router ---------- */
     function showViewOnly(name) {
         if (name !== 'admin') document.body.classList.remove('admin-mode');
-        ['home', 'course', 'support', 'theory', 'quiz', 'admin'].forEach(v => {
+        closeAllSchoolDropdowns();
+        ['home', 'school', 'course', 'support', 'theory', 'quiz', 'admin'].forEach(v => {
             const el = document.getElementById(`view-${v}`);
             if (el) el.classList.toggle('hidden', v !== name);
         });
@@ -252,7 +512,7 @@
 
         document.querySelectorAll('.header-nav-link').forEach(link => {
             const route = link.getAttribute('data-nav');
-            const active = (route === 'home' && (name === 'home' || name === 'course') && homeFilter.price !== 'MINE')
+            const active = (route === 'home' && (name === 'home' || name === 'school' || name === 'course') && !(name === 'home' && homeFilter.price === 'MINE'))
                 || (route === 'mine' && name === 'home' && homeFilter.price === 'MINE')
                 || (route === 'support' && name === 'support')
                 || (route === 'admin' && name === 'admin');
@@ -274,6 +534,9 @@
             if (segments.length === 0) {
                 showViewOnly('home');
                 await renderHomeView();
+            } else if ((segments[0] === 'truong' || segments[0] === 'school') && segments[1]) {
+                showViewOnly('school');
+                await renderSchoolView(decodeURIComponent(segments[1]));
             } else if (segments[0] === 'course' && segments[1]) {
                 showViewOnly('course');
                 await renderCourseDetailView(decodeURIComponent(segments[1]));
@@ -291,7 +554,10 @@
             } else if (segments[0] === 'admin') {
                 showViewOnly('admin');
                 window.AppSEO && window.AppSEO.setAdmin();
-                await window.AdminPanel.renderAdminView();
+                await window.AdminPanel.renderAdminView({
+                    tab: params.get('tab') || null,
+                    school: params.get('school') || null
+                });
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             } else {
                 showViewOnly('home');
@@ -304,7 +570,7 @@
     }
 
     /* ========================================================
-       VIEW 1: HOMEPAGE (Clean, Zero Technical Fluff)
+       VIEW 1: HOMEPAGE (Clean Header + Unified Filter/Dropdown Bar)
     ======================================================== */
     async function renderHomeView(forceReload = false) {
         const view = document.getElementById('view-home');
@@ -315,46 +581,35 @@
         }
 
         try {
-            const courses = await loadCatalog(forceReload);
-            const schoolsMap = {};
+            const [courses, rawSchools] = await Promise.all([
+                loadCatalog(forceReload),
+                loadSchools(forceReload)
+            ]);
+            const schools = getMergedSchools(courses, rawSchools);
             let enrolledCount = 0;
-
-            courses.forEach(c => {
-                const sch = (c.school || 'Khác').toUpperCase();
-                schoolsMap[sch] = (schoolsMap[sch] || 0) + 1;
-                if (c.is_enrolled) enrolledCount++;
-            });
-
-            const schools = Object.keys(schoolsMap).sort();
+            courses.forEach(c => { if (c.is_enrolled) enrolledCount++; });
 
             view.innerHTML = `
-                <section class="home-breakdown">
-                    <div class="breakdown-top">
-                        <div class="breakdown-intro">
-                            <h1>Danh sách khóa học</h1>
-                        </div>
-                        ${window.AppAuth?.isAdmin ? `<a href="#/admin" class="btn btn-primary btn-sm">${Icons.shield(15)} Quản trị</a>` : ''}
+                <section class="home-header-row">
+                    <div class="home-header-left">
+                        <h1 class="home-page-title">Danh sách khóa học</h1>
+                        <p class="home-page-sub">${courses.length} khóa học · ${schools.length} trường đại học</p>
                     </div>
-
-                    <div class="school-breakdown-row">
-                        <span class="sbr-label">Trường</span>
-                        <div class="sbr-chips">
-                            <button class="sbr-chip ${homeFilter.school === 'ALL' ? 'active' : ''}" onclick="AppUI.setSchoolFilter('ALL')">
-                                Tất cả <span class="chip-cnt">${courses.length}</span>
-                            </button>
-                            ${schools.map(sch => `
-                                <button class="sbr-chip ${homeFilter.school === sch ? 'active' : ''}" onclick="AppUI.setSchoolFilter('${escapeHTML(sch)}')">
-                                    ${escapeHTML(sch)} <span class="chip-cnt">${schoolsMap[sch]}</span>
-                                </button>
-                            `).join('')}
+                    ${window.AppAuth?.isAdmin ? `
+                        <div class="home-header-actions">
+                            <a href="#/admin?tab=schools" class="btn btn-secondary btn-sm">${Icons.plus(14)} Thêm trường</a>
+                            <a href="#/admin" class="btn btn-primary btn-sm">${Icons.shield(15)} Quản trị</a>
                         </div>
-                    </div>
+                    ` : ''}
                 </section>
 
-                <section class="catalog-toolbar">
-                    <div class="search-box-wrap">
-                        <span class="search-icon">${Icons.search(16)}</span>
-                        <input type="search" id="home-search-input" class="search-input" placeholder="Tìm khóa học, môn học, trường..." value="${escapeHTML(homeFilter.search)}" oninput="AppUI.setSearchFilter(this.value)">
+                <section class="catalog-bar">
+                    <div class="catalog-bar-inputs">
+                        <div class="search-box-wrap">
+                            <span class="search-icon">${Icons.search(16)}</span>
+                            <input type="search" id="home-search-input" class="search-input" placeholder="Tìm khóa học, môn học, trường..." value="${escapeHTML(homeFilter.search)}" oninput="AppUI.setSearchFilter(this.value)">
+                        </div>
+                        ${renderSchoolDropdownHtml({ currentCode: 'ALL', courses, schools, dropdownId: 'home-school-dd' })}
                     </div>
 
                     <div class="filter-pills-group">
@@ -387,14 +642,17 @@
         const grid = document.getElementById('courses-grid-container');
         if (!grid) return;
 
+        const schools = getMergedSchools(catalogCache, schoolsCache);
+        const schoolsByCode = new Map(schools.map(s => [s.code, s]));
         const q = homeFilter.search.trim().toLowerCase();
+
         const filtered = catalogCache.filter(c => {
-            if (homeFilter.school !== 'ALL' && (c.school || '').toUpperCase() !== homeFilter.school) return false;
             if (homeFilter.price === 'FREE' && c.price_points > 0) return false;
             if (homeFilter.price === 'PAID' && c.price_points === 0) return false;
             if (homeFilter.price === 'MINE' && !c.is_enrolled) return false;
             if (q) {
-                const hay = `${c.title} ${c.description} ${c.school} ${c.slug}`.toLowerCase();
+                const schInfo = schoolsByCode.get(String(c.school || '').trim().toUpperCase());
+                const hay = `${c.title} ${c.description} ${c.school} ${schInfo ? schInfo.name : ''} ${c.slug}`.toLowerCase();
                 if (!hay.includes(q)) return false;
             }
             return true;
@@ -412,75 +670,226 @@
             return;
         }
 
-        grid.innerHTML = filtered.map(c => {
-            const accent = c.accent_color || '#1d4ed8';
-            const titleClean = cleanLabel(c.title);
-            const mono = courseMonogram(titleClean, c.slug);
-            const isFree = c.price_points === 0;
-            const trialLimit = Number(c.free_trial_limit || 0);
-            const trialUsed = Number(c.trial_used_count || 0);
-            const remainingTrials = Math.max(0, trialLimit - trialUsed);
-
-            let priceBadge = '';
-            if (isFree) priceBadge = `<span class="course-badge badge-free">Miễn phí</span>`;
-            else if (c.is_enrolled) priceBadge = `<span class="course-badge badge-owned">Đã mở khóa</span>`;
-            else priceBadge = `<span class="course-badge badge-paid">${formatPoints(c.price_points)}</span>`;
-
-            let trialPill = '';
-            if (!isFree && !c.is_enrolled && trialLimit > 0) {
-                trialPill = window.AppAuth?.user
-                    ? `<span class="course-trial-pill">Học thử: còn ${remainingTrials}/${trialLimit}</span>`
-                    : `<span class="course-trial-pill">Học thử ${trialLimit} lượt</span>`;
-            }
-
-            const visualHeader = c.cover_image_url
-                ? `<div class="course-card-visual has-cover">
-                       <img src="${escapeHTML(c.cover_image_url)}" alt="${escapeHTML(titleClean)}" loading="lazy">
-                       <span class="course-school-tag">${escapeHTML(c.school)}</span>
-                       ${priceBadge}
-                       ${trialPill}
-                   </div>`
-                : `<div class="course-card-visual editorial-cover" style="--card-accent: ${escapeHTML(accent)};">
-                       <div class="editorial-accent-bar"></div>
-                       <div class="course-monogram">${escapeHTML(mono)}</div>
-                       <span class="course-school-tag">${escapeHTML(c.school)}</span>
-                       ${priceBadge}
-                       ${trialPill}
-                   </div>`;
-
-            return `
-                <a href="#/course/${escapeHTML(c.slug)}" class="course-square-card">
-                    ${visualHeader}
-                    <div class="course-card-body">
-                        <h2 class="course-card-title">${escapeHTML(titleClean)}</h2>
-                        ${c.description ? `<p class="course-card-desc">${escapeHTML(c.description)}</p>` : '<div style="flex:1"></div>'}
-                        <div class="course-card-stats">
-                            <span>${c.section_count} phần</span>
-                            ${Number(c.quiz_count) > 0
-                                ? `<span class="stat-dot">·</span><span>${c.quiz_count} đề</span><span class="stat-dot">·</span><span>${Number(c.total_questions).toLocaleString('vi-VN')} câu</span>`
-                                : (Number(c.theory_count) > 0
-                                    ? `<span class="stat-dot">·</span><span>${c.theory_count} bài đọc lý thuyết</span>`
-                                    : `<span class="stat-dot">·</span><span>0 bài học</span>`)}
-                        </div>
-                    </div>
-                    <div class="course-card-footer">
-                        <span class="course-card-cta">${c.is_enrolled || isFree ? 'Vào học' : (trialLimit > 0 ? 'Học thử' : 'Xem khóa học')}</span>
-                        <span class="course-card-arrow">${Icons.arrowRight(15)}</span>
-                    </div>
-                </a>
-            `;
-        }).join('');
+        grid.innerHTML = filtered.map(c => renderCourseCardHtml(c, schoolsByCode)).join('');
     }
 
-    function setSchoolFilter(school) { homeFilter.school = school; renderHomeView(false); }
+    function setSchoolFilter(school) {
+        if (!school || school === 'ALL') {
+            window.location.hash = '#/';
+            return;
+        }
+        const schObj = findSchoolByCode(school);
+        window.location.hash = `#/truong/${encodeURIComponent(schObj.slug)}`;
+    }
     function setPriceFilter(price) { homeFilter.price = price; renderHomeView(false); }
     function setSearchFilter(val) { homeFilter.search = val; renderCourseCardsGrid(); }
-    function resetHomeFilters() { homeFilter = { search: '', school: 'ALL', price: 'ALL' }; renderHomeView(false); }
+    function resetHomeFilters() { homeFilter = { search: '', price: 'ALL' }; renderHomeView(false); }
     function filterMyCourses() {
         homeFilter.price = 'MINE';
         if (window.location.hash !== '#/' && window.location.hash !== '') window.location.hash = '#/';
         else { showViewOnly('home'); renderHomeView(false); }
     }
+
+    /* ========================================================
+       VIEW 1B: DEDICATED SCHOOL PAGE (#/truong/:slug) WITH BREAKDOWN
+    ======================================================== */
+    async function renderSchoolView(schoolParam, forceReload = false) {
+        const view = document.getElementById('view-school');
+        if (!view) return;
+
+        const paramClean = String(schoolParam || '').trim();
+        if (schoolPageState.schoolParam !== paramClean) {
+            schoolPageState = { schoolParam: paramClean, school: null, search: '', price: 'ALL' };
+        }
+
+        if (!catalogCache.length || !schoolsCache.length || forceReload) {
+            view.innerHTML = renderSchoolSkeleton();
+        }
+
+        try {
+            const [courses, rawSchools] = await Promise.all([
+                loadCatalog(forceReload),
+                loadSchools(forceReload)
+            ]);
+
+            const schools = getMergedSchools(courses, rawSchools);
+            const school = findSchoolByParam(paramClean, courses, rawSchools);
+
+            if (!school) {
+                view.innerHTML = `
+                    <nav class="breadcrumb" aria-label="Đường dẫn">
+                        <a href="#/">Khóa học</a>
+                        <span class="crumb-sep">/</span>
+                        <span class="crumb-current">Không tìm thấy trường</span>
+                    </nav>
+                    <div class="empty-card">
+                        <div class="empty-icon-box">${Icons.building(22)}</div>
+                        <h3>Không tìm thấy trường đại học này</h3>
+                        <p>Trường có thể chưa được tạo hoặc đường dẫn không chính xác.</p>
+                        <a href="#/" class="btn btn-primary">${Icons.arrowLeft(15)} Về danh sách khóa học</a>
+                    </div>
+                `;
+                return;
+            }
+
+            schoolPageState.school = school;
+            const schoolCourses = courses.filter(c => String(c.school || '').trim().toUpperCase() === school.code);
+
+            let freeCount = 0;
+            let paidCount = 0;
+            let enrolledCount = 0;
+            let totalSections = 0;
+            let totalQuizzes = 0;
+            let totalTheory = 0;
+            let totalQuestions = 0;
+
+            schoolCourses.forEach(c => {
+                if (Number(c.price_points || 0) === 0) freeCount++;
+                else paidCount++;
+                if (c.is_enrolled) enrolledCount++;
+                totalSections += Number(c.section_count || 0);
+                totalQuizzes += Number(c.quiz_count || 0);
+                totalTheory += Number(c.theory_count || 0);
+                totalQuestions += Number(c.total_questions || 0);
+            });
+
+            view.innerHTML = `
+                <nav class="breadcrumb" aria-label="Đường dẫn">
+                    <a href="#/">Khóa học</a>
+                    <span class="crumb-sep">/</span>
+                    <span class="crumb-current">${escapeHTML(school.code)}${school.name && school.name !== school.code ? ` — ${escapeHTML(school.name)}` : ''}</span>
+                </nav>
+
+                <section class="school-breakdown-card">
+                    <div class="school-breakdown-top">
+                        <div class="school-breakdown-identity">
+                            <div class="school-breakdown-eyebrow">
+                                <span class="school-code-pill">${escapeHTML(school.code)}</span>
+                                <span class="school-eyebrow-label">Khóa học theo trường</span>
+                            </div>
+                            <h1 class="school-breakdown-title">${escapeHTML(school.name)}</h1>
+                            ${school.description ? `<p class="school-breakdown-desc">${escapeHTML(school.description)}</p>` : ''}
+                        </div>
+                        <div class="school-breakdown-actions">
+                            <a href="#/" class="btn btn-secondary btn-sm">${Icons.arrowLeft(14)} Tất cả trường</a>
+                            ${window.AppAuth?.isAdmin ? `<a href="#/admin?tab=courses&school=${encodeURIComponent(school.code)}" class="btn btn-primary btn-sm">${Icons.plus(14)} Quản lý khóa ${escapeHTML(school.code)}</a>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="breakdown-metrics school-breakdown-metrics">
+                        <div class="metric-tile">
+                            <span class="metric-label">Khóa học</span>
+                            <strong class="metric-value">${schoolCourses.length}</strong>
+                            <span class="metric-sub">${freeCount} miễn phí · ${paidCount} có phí</span>
+                        </div>
+                        <div class="metric-tile">
+                            <span class="metric-label">Học liệu</span>
+                            <strong class="metric-value">${(totalQuizzes + totalTheory).toLocaleString('vi-VN')}</strong>
+                            <span class="metric-sub">${totalQuizzes} bộ đề · ${totalTheory} bài đọc</span>
+                        </div>
+                        <div class="metric-tile">
+                            <span class="metric-label">Câu hỏi</span>
+                            <strong class="metric-value">${totalQuestions.toLocaleString('vi-VN')}</strong>
+                            <span class="metric-sub">Trắc nghiệm &amp; Đúng/Sai</span>
+                        </div>
+                        <div class="metric-tile">
+                            <span class="metric-label">Phần học</span>
+                            <strong class="metric-value">${totalSections.toLocaleString('vi-VN')}</strong>
+                            <span class="metric-sub">${window.AppAuth?.user ? `${enrolledCount}/${schoolCourses.length} khóa đã mở` : 'Theo chương & chuyên đề'}</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="catalog-bar">
+                    <div class="catalog-bar-inputs">
+                        <div class="search-box-wrap">
+                            <span class="search-icon">${Icons.search(16)}</span>
+                            <input type="search" id="school-search-input" class="search-input" placeholder="Tìm khóa học tại ${escapeHTML(school.code)}..." value="${escapeHTML(schoolPageState.search)}" oninput="AppUI.setSchoolPageSearch(this.value)">
+                        </div>
+                        ${renderSchoolDropdownHtml({ currentCode: school.code, courses, schools, dropdownId: 'school-page-dd' })}
+                    </div>
+
+                    <div class="filter-pills-group">
+                        <button class="filter-pill ${schoolPageState.price === 'ALL' ? 'active' : ''}" onclick="AppUI.setSchoolPagePrice('ALL')">Tất cả</button>
+                        <button class="filter-pill ${schoolPageState.price === 'FREE' ? 'active' : ''}" onclick="AppUI.setSchoolPagePrice('FREE')">Miễn phí</button>
+                        <button class="filter-pill ${schoolPageState.price === 'PAID' ? 'active' : ''}" onclick="AppUI.setSchoolPagePrice('PAID')">Có phí</button>
+                        ${window.AppAuth?.user ? `<button class="filter-pill ${schoolPageState.price === 'MINE' ? 'active' : ''}" onclick="AppUI.setSchoolPagePrice('MINE')">Của tôi (${enrolledCount})</button>` : ''}
+                    </div>
+                </section>
+
+                <section id="school-courses-grid-container" class="courses-square-grid"></section>
+            `;
+
+            renderSchoolCourseCardsGrid();
+            window.AppSEO && window.AppSEO.setSchool(school, schoolCourses);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (err) {
+            console.error(err);
+            view.innerHTML = `
+                <div class="empty-card">
+                    <div class="empty-icon-box">${Icons.x(22)}</div>
+                    <h3>Không thể tải trang trường</h3>
+                    <p>${escapeHTML(err.message)}</p>
+                    <a href="#/" class="btn btn-primary">${Icons.arrowLeft(14)} Về trang chủ</a>
+                </div>
+            `;
+        }
+    }
+
+    function renderSchoolCourseCardsGrid() {
+        const grid = document.getElementById('school-courses-grid-container');
+        const school = schoolPageState.school;
+        if (!grid || !school) return;
+
+        const schools = getMergedSchools(catalogCache, schoolsCache);
+        const schoolsByCode = new Map(schools.map(s => [s.code, s]));
+        const q = schoolPageState.search.trim().toLowerCase();
+
+        const schoolCourses = catalogCache.filter(c => String(c.school || '').trim().toUpperCase() === school.code);
+        const filtered = schoolCourses.filter(c => {
+            if (schoolPageState.price === 'FREE' && c.price_points > 0) return false;
+            if (schoolPageState.price === 'PAID' && c.price_points === 0) return false;
+            if (schoolPageState.price === 'MINE' && !c.is_enrolled) return false;
+            if (q) {
+                const hay = `${c.title} ${c.description} ${c.slug}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+
+        if (!schoolCourses.length) {
+            grid.innerHTML = `
+                <div class="empty-card" style="grid-column: 1 / -1;">
+                    <div class="empty-icon-box">${Icons.book(22)}</div>
+                    <h3>Chưa có khóa học nào cho ${escapeHTML(school.code)}</h3>
+                    <p>${escapeHTML(school.name)} hiện chưa có khóa học công khai. Bạn có thể quay lại xem tất cả khóa học khác.</p>
+                    <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                        <a href="#/" class="btn btn-secondary">Xem tất cả khóa học</a>
+                        ${window.AppAuth?.isAdmin ? `<a href="#/admin?tab=courses&school=${encodeURIComponent(school.code)}" class="btn btn-primary">${Icons.plus(14)} Tạo khóa ${escapeHTML(school.code)}</a>` : ''}
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        if (!filtered.length) {
+            grid.innerHTML = `
+                <div class="empty-card" style="grid-column: 1 / -1;">
+                    <div class="empty-icon-box">${Icons.search(22)}</div>
+                    <h3>Không tìm thấy khóa học phù hợp trong ${escapeHTML(school.code)}</h3>
+                    <p>Thử đổi từ khóa hoặc xóa bộ lọc.</p>
+                    <button class="btn btn-secondary" onclick="AppUI.resetSchoolPageFilters()">Xóa bộ lọc</button>
+                </div>
+            `;
+            return;
+        }
+
+        grid.innerHTML = filtered.map(c => renderCourseCardHtml(c, schoolsByCode)).join('');
+    }
+
+    function setSchoolPageSearch(val) { schoolPageState.search = val; renderSchoolCourseCardsGrid(); }
+    function setSchoolPagePrice(price) { schoolPageState.price = price; renderSchoolView(schoolPageState.schoolParam, false); }
+    function resetSchoolPageFilters() { schoolPageState.search = ''; schoolPageState.price = 'ALL'; renderSchoolView(schoolPageState.schoolParam, false); }
 
     /* ========================================================
        VIEW 2: PROFESSIONAL 2-COLUMN COURSE DETAIL PAGE
@@ -492,7 +901,10 @@
         view.innerHTML = renderCourseSkeleton();
 
         try {
-            const courses = await loadCatalog(true);
+            const [courses, rawSchools] = await Promise.all([
+                loadCatalog(true),
+                loadSchools(false)
+            ]);
             const course = courses.find(c => c.slug === slug);
             if (!course) {
                 view.innerHTML = `
@@ -506,7 +918,8 @@
             }
 
             currentCourseDetail = course;
-            window.AppSEO && window.AppSEO.setCourse(course);
+            const schoolObj = findSchoolByCode(course.school, courses, rawSchools);
+            window.AppSEO && window.AppSEO.setCourse(course, schoolObj);
             const titleClean = cleanLabel(course.title);
             const mono = courseMonogram(titleClean, course.slug);
             const accent = course.accent_color || '#1d4ed8';
@@ -695,21 +1108,26 @@
                 </div>
             ` : '';
 
+            const schoolHref = `#/truong/${encodeURIComponent(schoolObj.slug)}`;
+            const schoolFullLabel = schoolObj.name && schoolObj.name !== schoolObj.code
+                ? `${schoolObj.code} — ${schoolObj.name}`
+                : schoolObj.code;
+
             view.innerHTML = `
-                <div class="breadcrumb">
+                <nav class="breadcrumb" aria-label="Đường dẫn">
                     <a href="#/">Khóa học</a>
                     <span class="crumb-sep">/</span>
-                    <a href="#/" onclick="AppUI.setSchoolFilter('${escapeHTML(course.school)}')">${escapeHTML(course.school)}</a>
+                    <a href="${schoolHref}" title="${escapeHTML(schoolFullLabel)}">${escapeHTML(schoolObj.code)}</a>
                     <span class="crumb-sep">/</span>
                     <span class="crumb-current">${escapeHTML(titleClean)}</span>
-                </div>
+                </nav>
 
                 <div class="course-detail-layout">
                     <!-- Left: Header + Curriculum -->
                     <div class="course-main-col">
                         <div class="course-header-block">
                             <div class="course-hero-badges">
-                                <span class="badge badge-neutral">${escapeHTML(course.school)}</span>
+                                <a href="${schoolHref}" class="badge badge-neutral badge-link" title="${escapeHTML(schoolFullLabel)}">${escapeHTML(schoolObj.code)}</a>
                                 ${course.price_points === 0 ? '<span class="badge badge-success">Miễn phí</span>' : ''}
                                 ${!hasAccess && trialLimit > 0 ? `<span class="badge badge-primary">Học thử ${trialLimit} lượt</span>` : ''}
                             </div>
@@ -744,7 +1162,7 @@
                                 ${sideNoticeHtml}
                                 <div class="course-side-actions">${sideActionsHtml}</div>
                                 <div class="course-facts-list">
-                                    <div class="course-fact-row"><span class="course-fact-label">Trường</span><span class="course-fact-val">${escapeHTML(course.school)}</span></div>
+                                    <div class="course-fact-row"><span class="course-fact-label">Trường</span><a href="${schoolHref}" class="course-fact-val course-fact-link" title="${escapeHTML(schoolFullLabel)}">${escapeHTML(schoolObj.code)}</a></div>
                                     <div class="course-fact-row"><span class="course-fact-label">Số phần</span><span class="course-fact-val">${course.section_count}</span></div>
                                     ${Number(course.quiz_count) > 0 ? `<div class="course-fact-row"><span class="course-fact-label">Bộ đề trắc nghiệm</span><span class="course-fact-val">${course.quiz_count}</span></div>` : ''}
                                     ${Number(course.theory_count) > 0 ? `<div class="course-fact-row"><span class="course-fact-label">Bài đọc lý thuyết</span><span class="course-fact-val">${course.theory_count}</span></div>` : ''}
@@ -1289,7 +1707,7 @@
         if (window.AppAuth) {
             window.AppAuth.onChange(() => {
                 renderHeaderAuth();
-                catalogCache = [];
+                invalidateCatalogCache();
                 handleRoute();
             });
             await window.AppAuth.init();
@@ -1305,11 +1723,17 @@
     window.AppRouter = { showViewOnly, handleRoute };
     window.AppUI = {
         reloadHome: () => renderHomeView(true),
+        invalidateCatalogCache,
         setSchoolFilter,
         setPriceFilter,
         setSearchFilter,
         resetHomeFilters,
         filterMyCourses,
+        toggleSchoolDropdown,
+        closeAllSchoolDropdowns,
+        setSchoolPageSearch,
+        setSchoolPagePrice,
+        resetSchoolPageFilters,
         toggleUserMenu,
         closeUserMenu,
         toggleCourseSection,

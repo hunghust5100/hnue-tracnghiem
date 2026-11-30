@@ -458,6 +458,104 @@ body.admin-sidebar-open { overflow: hidden; }
     gap: 8px;
 }
 
+.admin-school-fullname {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    line-height: 1.35;
+}
+
+.admin-school-group-fullname {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.admin-school-row-cell {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    min-width: 0;
+}
+
+.admin-school-slug-link {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.form-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.form-inline-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: none;
+    background: transparent;
+    color: var(--primary);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 6px;
+    transition: background 0.14s;
+}
+
+.form-inline-action:hover {
+    background: var(--primary-soft);
+}
+
+.inline-add-school-box {
+    background: var(--bg-subtle);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    margin-bottom: 14px;
+}
+
+.inline-add-school-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.inline-add-school-grid {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+}
+
+.form-static-preview {
+    height: 41px;
+    padding: 0 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .clone-source-banner {
     background: var(--bg-subtle);
     border: 1px solid var(--border);
@@ -999,9 +1097,17 @@ body.admin-sidebar-open { overflow: hidden; }
 :root[data-theme="dark"] .theory-preview-pane,
 :root[data-theme="dark"] .admin-import-box,
 :root[data-theme="dark"] .admin-q-card,
+:root[data-theme="dark"] .inline-add-school-box,
+:root[data-theme="dark"] .form-static-preview,
 :root[data-theme="dark"] .admin-table tbody tr:hover,
 :root[data-theme="dark"] .admin-compact-row:hover {
     background: var(--bg-subtle);
+}
+
+@media (max-width: 720px) {
+    .inline-add-school-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 :root[data-theme="dark"] .admin-school-tab.active,

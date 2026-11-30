@@ -112,10 +112,55 @@
         });
     }
 
-    function setCourse(course) {
+    function setSchool(school, courses = []) {
+        if (!school) return;
+        const code = String(school.code || '').toUpperCase();
+        const name = school.name || code;
+        const totalQ = courses.reduce((acc, c) => acc + Number(c.total_questions || 0), 0);
+        const courseList = courses.map((c, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            url: `${SITE_URL}/khoa-hoc/${encodeURIComponent(c.slug)}`,
+            name: `${window.cleanLabel ? window.cleanLabel(c.title) : c.title} (${code})`
+        }));
+        const schoolUrl = `${SITE_URL}/#/truong/${encodeURIComponent(school.slug || code.toLowerCase())}`;
+        const title = `${code} — ${name} | Khóa học & Ôn thi Trắc nghiệm | ${SITE_NAME}`;
+        const description = school.description
+            ? `${school.description} Hiện có ${courses.length} khóa học và ${totalQ.toLocaleString('vi-VN')}+ câu hỏi ôn tập.`
+            : `Danh sách ${courses.length} khóa học và ${totalQ.toLocaleString('vi-VN')}+ câu hỏi ôn thi trắc nghiệm dành cho sinh viên ${name} (${code}) trên ${SITE_NAME}.`;
+
+        const graph = [
+            {
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                    { '@type': 'ListItem', position: 1, name: 'Khóa học', item: `${SITE_URL}/` },
+                    { '@type': 'ListItem', position: 2, name: `${code} — ${name}`, item: schoolUrl }
+                ]
+            }
+        ];
+        if (courseList.length) {
+            graph.push({
+                '@type': 'ItemList',
+                name: `Danh sách khóa học ${name} (${code})`,
+                numberOfItems: courseList.length,
+                itemListElement: courseList
+            });
+        }
+
+        updateMeta({
+            title,
+            description,
+            canonical: `${SITE_URL}/`,
+            jsonLd: graph
+        });
+    }
+
+    function setCourse(course, schoolObj = null) {
         if (!course) return;
         const cleanTitle = window.cleanLabel ? window.cleanLabel(course.title) : course.title;
         const school = course.school || 'HNUE';
+        const schoolFullName = schoolObj && schoolObj.name ? `${school} — ${schoolObj.name}` : school;
+        const schoolUrl = `${SITE_URL}/#/truong/${encodeURIComponent((schoolObj && schoolObj.slug) || String(school).toLowerCase())}`;
         const qCount = Number(course.total_questions || 0).toLocaleString('vi-VN');
         const quizCount = Number(course.quiz_count || 0);
         const canonical = `${SITE_URL}/khoa-hoc/${encodeURIComponent(course.slug)}`;
@@ -153,7 +198,8 @@
                     '@type': 'BreadcrumbList',
                     itemListElement: [
                         { '@type': 'ListItem', position: 1, name: 'Khóa học', item: `${SITE_URL}/` },
-                        { '@type': 'ListItem', position: 2, name: `${cleanTitle} (${school})`, item: canonical }
+                        { '@type': 'ListItem', position: 2, name: schoolFullName, item: schoolUrl },
+                        { '@type': 'ListItem', position: 3, name: cleanTitle, item: canonical }
                     ]
                 }
             ]
@@ -207,6 +253,7 @@
         SITE_URL,
         updateMeta,
         setHome,
+        setSchool,
         setCourse,
         setQuiz,
         setTheory,
