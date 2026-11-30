@@ -34,9 +34,9 @@
             return () => listeners.delete(fn);
         },
 
-        _notify() {
+        _notify(meta = {}) {
             listeners.forEach(fn => {
-                try { fn(this); } catch (e) { console.error(e); }
+                try { fn(this, meta); } catch (e) { console.error(e); }
             });
         },
 
@@ -52,19 +52,25 @@
             }
 
             this.ready = true;
-            this._notify();
+            this._notify({ event: 'INIT', userChanged: false, roleChanged: false, profileUpdated: true });
 
             sb.auth.onAuthStateChange(async (event, session) => {
                 const prevId = this.user ? this.user.id : null;
+                const prevIsAdmin = Boolean(this.isAdmin);
                 this.user = session ? session.user : null;
                 const nextId = this.user ? this.user.id : null;
+                const userChanged = prevId !== nextId;
 
                 if (this.user) {
-                    await this.refreshProfile(false);
+                    if (userChanged || !this.profile || event === 'USER_UPDATED') {
+                        await this.refreshProfile(false);
+                    }
                 } else {
                     this.profile = null;
                     this.isAdmin = false;
                 }
+
+                const roleChanged = prevIsAdmin !== Boolean(this.isAdmin);
 
                 // Clean OAuth query/hash params if present
                 if (event === 'SIGNED_IN' && (window.location.search.includes('code=') || window.location.hash.includes('access_token='))) {
@@ -72,17 +78,30 @@
                     window.history.replaceState({}, document.title, cleanUrl);
                 }
 
-                if (prevId !== nextId || event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
-                    this._notify();
+                // Only trigger full auth-change notifications when the user/role actually changed.
+                // Tab focus / visibilitychange causes Supabase v2 to re-emit SIGNED_IN or TOKEN_REFRESHED
+                // for the exact same user; treating that as a route reload would wipe active quizzes & editors.
+                if (userChanged || roleChanged || event === 'SIGNED_OUT') {
+                    this._notify({ event, userChanged: userChanged || event === 'SIGNED_OUT', roleChanged, profileUpdated: true });
+                } else if (event === 'USER_UPDATED') {
+                    this._notify({ event, userChanged: false, roleChanged: false, profileUpdated: true });
                 }
             });
         },
 
         async refreshProfile(notify = true) {
+            const prevIsAdmin = Boolean(this.isAdmin);
             if (!this.user) {
                 this.profile = null;
                 this.isAdmin = false;
-                if (notify) this._notify();
+                if (notify) {
+                    this._notify({
+                        event: 'PROFILE_REFRESHED',
+                        userChanged: false,
+                        roleChanged: prevIsAdmin !== false,
+                        profileUpdated: true
+                    });
+                }
                 return null;
             }
             try {
@@ -112,7 +131,14 @@
             } catch (e) {
                 console.warn('Could not load profile:', e);
             }
-            if (notify) this._notify();
+            if (notify) {
+                this._notify({
+                    event: 'PROFILE_REFRESHED',
+                    userChanged: false,
+                    roleChanged: prevIsAdmin !== Boolean(this.isAdmin),
+                    profileUpdated: true
+                });
+            }
             return this.profile;
         },
 
@@ -131,11 +157,13 @@
         },
 
         async signOut() {
+            const hadUser = Boolean(this.user);
+            const prevIsAdmin = Boolean(this.isAdmin);
             await sb.auth.signOut();
             this.user = null;
             this.profile = null;
             this.isAdmin = false;
-            this._notify();
+            this._notify({ event: 'SIGNED_OUT', userChanged: hadUser, roleChanged: prevIsAdmin, profileUpdated: true });
             window.showToast && window.showToast('Đã đăng xuất thành công.', 'info');
         }
     };

@@ -294,11 +294,55 @@
     });
 
     /* ---------- Catalog & Schools Data Loaders ---------- */
+    let catalogLoadSeq = 0;
+    let catalogLoadedAt = 0;
+    let catalogLoadedUserId = undefined;
+    const CATALOG_TTL_MS = 15000;
+
+    function hasCourseAccess(course) {
+        if (!course) return false;
+        return Boolean(course.is_enrolled || Number(course.price_points || 0) === 0 || window.AppAuth?.isAdmin);
+    }
+
     async function loadCatalog(force = false) {
-        if (!force && catalogCache.length > 0) return catalogCache;
-        const { data, error } = await window.sb.rpc('get_courses_catalog');
-        if (error) throw error;
-        catalogCache = Array.isArray(data) ? data : [];
+        const currentUserId = window.AppAuth?.user?.id || null;
+        const isStale = !catalogLoadedAt || (Date.now() - catalogLoadedAt > CATALOG_TTL_MS);
+        const userMismatch = catalogLoadedUserId !== currentUserId;
+        if (!force && catalogCache.length > 0 && !isStale && !userMismatch) {
+            return catalogCache;
+        }
+
+        const seq = ++catalogLoadSeq;
+        const [catalogRes, enrollRes] = await Promise.all([
+            window.sb.rpc('get_courses_catalog'),
+            currentUserId
+                ? window.sb.from('enrollments').select('course_id').eq('user_id', currentUserId)
+                : Promise.resolve({ data: [], error: null })
+        ]);
+
+        if (catalogRes.error) throw catalogRes.error;
+        if (seq !== catalogLoadSeq) return catalogCache;
+
+        const enrolledIds = new Set(
+            (!enrollRes.error && Array.isArray(enrollRes.data))
+                ? enrollRes.data.map(r => r.course_id)
+                : []
+        );
+
+        const rawList = Array.isArray(catalogRes.data) ? catalogRes.data : [];
+        catalogCache = rawList.map(c => {
+            const pricePoints = Number(c.price_points || 0);
+            const isEnrolled = Boolean(c.is_enrolled || enrolledIds.has(c.id));
+            return {
+                ...c,
+                price_points: pricePoints,
+                free_trial_limit: Number(c.free_trial_limit || 0),
+                is_enrolled: isEnrolled,
+                trial_used_count: isEnrolled ? 0 : Number(c.trial_used_count || 0)
+            };
+        });
+        catalogLoadedAt = Date.now();
+        catalogLoadedUserId = currentUserId;
         return catalogCache;
     }
 
@@ -322,6 +366,8 @@
     function invalidateCatalogCache() {
         catalogCache = [];
         schoolsCache = [];
+        catalogLoadedAt = 0;
+        catalogLoadedUserId = undefined;
     }
 
     function getMergedSchools(courses = catalogCache, rawSchools = schoolsCache) {
@@ -440,9 +486,11 @@
         const accent = c.accent_color || '#1d4ed8';
         const titleClean = cleanLabel(c.title);
         const mono = courseMonogram(titleClean, c.slug);
-        const isFree = c.price_points === 0;
+        const isFree = Number(c.price_points || 0) === 0;
+        const isEnrolled = Boolean(c.is_enrolled);
+        const hasAccess = hasCourseAccess(c);
         const trialLimit = Number(c.free_trial_limit || 0);
-        const trialUsed = Number(c.trial_used_count || 0);
+        const trialUsed = isEnrolled ? 0 : Number(c.trial_used_count || 0);
         const remainingTrials = Math.max(0, trialLimit - trialUsed);
         const schoolCode = String(c.school || 'KHÁC').trim().toUpperCase();
         const schoolInfo = schoolsByCode ? schoolsByCode.get(schoolCode) : null;
@@ -451,14 +499,14 @@
             : schoolCode;
 
         let priceBadge = '';
-        if (isFree) priceBadge = c.is_enrolled
+        if (isFree) priceBadge = isEnrolled
             ? `<span class="course-badge badge-owned">Đã tham gia</span>`
             : `<span class="course-badge badge-free">Miễn phí</span>`;
-        else if (c.is_enrolled) priceBadge = `<span class="course-badge badge-owned">Đã mở khóa</span>`;
+        else if (isEnrolled) priceBadge = `<span class="course-badge badge-owned">Đã mở khóa</span>`;
         else priceBadge = `<span class="course-badge badge-paid">${formatPoints(c.price_points)}</span>`;
 
         let trialPill = '';
-        if (!isFree && !c.is_enrolled && !window.AppAuth?.isAdmin && trialLimit > 0) {
+        if (!hasAccess && trialLimit > 0) {
             trialPill = window.AppAuth?.user
                 ? `<span class="course-trial-pill">Học thử: còn ${remainingTrials}/${trialLimit}</span>`
                 : `<span class="course-trial-pill">Học thử ${trialLimit} lượt</span>`;
@@ -479,7 +527,7 @@
                    ${trialPill}
                </div>`;
 
-        const ctaLabel = (c.is_enrolled || window.AppAuth?.isAdmin)
+        const ctaLabel = (isEnrolled || window.AppAuth?.isAdmin)
             ? 'Vào học'
             : (isFree ? 'Tham gia miễn phí' : (trialLimit > 0 ? 'Học thử' : 'Xem khóa học'));
 
@@ -508,7 +556,10 @@
 
     /* ---------- Router ---------- */
     function showViewOnly(name) {
-        if (name !== 'admin') document.body.classList.remove('admin-mode');
+        if (name !== 'admin') {
+            window.AdminPanel && window.AdminPanel.flushActiveDraft && window.AdminPanel.flushActiveDraft();
+            document.body.classList.remove('admin-mode');
+        }
         closeAllSchoolDropdowns();
         ['home', 'school', 'course', 'support', 'theory', 'quiz', 'admin'].forEach(v => {
             const el = document.getElementById(`view-${v}`);
@@ -553,9 +604,12 @@
                 showViewOnly('theory');
                 await window.TheoryViewer.renderTheoryView(segments[1]);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else if (segments[0] === 'quiz' && (segments[1] === 'mock' || segments[1] === 'retake') && segments[2]) {
+                showViewOnly('quiz');
+                window.QuizEngine.resumeSavedSession(segments[1], decodeURIComponent(segments[2]));
             } else if (segments[0] === 'quiz' && segments[1]) {
                 showViewOnly('quiz');
-                const mode = params.get('mode') || 'instant';
+                const mode = params.get('mode') || null;
                 await window.QuizEngine.loadAndStartLessonQuiz(segments[1], mode);
             } else if (segments[0] === 'admin') {
                 showViewOnly('admin');
@@ -931,7 +985,9 @@
             const titleClean = cleanLabel(course.title);
             const mono = courseMonogram(titleClean, course.slug);
             const accent = course.accent_color || '#1d4ed8';
-            const hasAccess = Boolean(course.is_enrolled || course.price_points === 0 || window.AppAuth?.isAdmin);
+            const isFreeCourse = Number(course.price_points || 0) === 0;
+            const isEnrolled = Boolean(course.is_enrolled);
+            const hasAccess = hasCourseAccess(course);
             const isLoggedIn = Boolean(window.AppAuth?.user);
             const trialLimit = Number(course.free_trial_limit || 0);
 
@@ -947,9 +1003,11 @@
 
             const sections = secRes.data || [];
             const lessons = outRes.data || [];
-            const unlockedTrialIds = new Set((trialRes.data || []).map(r => r.lesson_id));
-            const trialUsed = unlockedTrialIds.size;
-            const remainingTrials = Math.max(0, trialLimit - trialUsed);
+            const unlockedTrialIds = hasAccess
+                ? new Set()
+                : new Set((trialRes.data || []).map(r => r.lesson_id));
+            const trialUsed = hasAccess ? 0 : unlockedTrialIds.size;
+            const remainingTrials = hasAccess ? 0 : Math.max(0, trialLimit - trialUsed);
 
             const bySection = new Map();
             sections.forEach(s => bySection.set(s.id, []));
@@ -962,6 +1020,9 @@
             const userPoints = Number(window.AppAuth?.profile?.points || 0);
             const zaloPhone = window.APP_CONFIG.ZALO_PHONE;
             const lastHist = historyList && historyList[0];
+            const savedSessions = hasAccess && window.QuizEngine?.getCourseSavedSessions
+                ? window.QuizEngine.getCourseSavedSessions(course.slug)
+                : [];
 
             // Build sticky sidebar card
             const sideVisualHtml = course.cover_image_url
@@ -975,8 +1036,6 @@
             let sideNoticeHtml = '';
             let sideActionsHtml = '';
 
-            const isFreeCourse = course.price_points === 0;
-            const isEnrolled = Boolean(course.is_enrolled);
             const escapedTitleForJs = escapeHTML(titleClean).replace(/'/g, "\\'");
 
             if (isFreeCourse) {
@@ -1017,12 +1076,22 @@
                 const studyBtnClass = needsFreeEnrollBtn ? 'btn-secondary' : 'btn-primary';
                 const parts = [];
 
+                if (savedSessions.length > 0) {
+                    const topSess = savedSessions[0];
+                    const resumeHref = `#/quiz/${topSess.kind}/${encodeURIComponent(course.slug)}`;
+                    parts.push(`
+                        <a href="${resumeHref}" class="btn btn-primary" title="${escapeHTML(topSess.title)}">
+                            ${Icons.arrowRight(15)} Tiếp tục bài làm dở (${topSess.answeredCount}/${topSess.totalCount})
+                        </a>
+                    `);
+                }
+
                 if (needsFreeEnrollBtn) {
                     parts.push(`<button class="btn btn-primary" id="btn-enroll-free" onclick="AppUI.enrollFreeCourse('${course.id}', '${escapedTitleForJs}')">${Icons.plus(15)} Tham gia khóa học (Miễn phí)</button>`);
                 }
 
                 if (Number(course.quiz_count) > 0) {
-                    parts.push(`<button class="btn ${studyBtnClass}" onclick="AppUI.openMockExamModal(null, null)">${Icons.shuffle(15)} Thi thử ngẫu nhiên</button>`);
+                    parts.push(`<button class="btn ${savedSessions.length > 0 ? 'btn-secondary' : studyBtnClass}" onclick="AppUI.openMockExamModal(null, null)">${Icons.shuffle(15)} Thi thử ngẫu nhiên</button>`);
                     parts.push(`
                         <button class="btn btn-secondary" ${wrongBank.length === 0 ? 'disabled' : ''} onclick="AppUI.openRetakeModal()">
                             ${Icons.rotateCcw(14)} Ôn lại câu sai (${wrongBank.length})
@@ -1064,9 +1133,12 @@
                 const isTheory = lesson.type === 'theory';
                 const lessonTitle = cleanLabel(lesson.title);
                 const numStr = String(idx + 1).padStart(2, '0');
-                const isTrialUnlocked = unlockedTrialIds.has(lesson.id);
+                const isTrialUnlocked = !hasAccess && unlockedTrialIds.has(lesson.id);
                 const canTryNew = !hasAccess && !isTrialUnlocked && trialLimit > 0 && (remainingTrials > 0 || !isLoggedIn);
                 const isLocked = !hasAccess && !isTrialUnlocked && !canTryNew;
+                const savedProg = (!isTheory && (hasAccess || isTrialUnlocked) && window.QuizEngine?.getLessonProgressSummary)
+                    ? window.QuizEngine.getLessonProgressSummary(lesson.id)
+                    : null;
 
                 let clickHandler = '';
                 let rightStatusHtml = '';
@@ -1076,9 +1148,13 @@
                         ? `window.location.hash='#/lesson/${lesson.id}'`
                         : `AppUI.openStartQuizModal('${lesson.id}', '${escapeHTML(lessonTitle).replace(/'/g, "\\'")}', false, 0, 0)`;
 
-                    rightStatusHtml = isTrialUnlocked && !hasAccess
-                        ? `<span class="lesson-trial-done-tag">${Icons.check(13)} Đã mở thử</span>`
-                        : `<span class="lesson-cta"><span class="lesson-cta-text">${isTheory ? 'Đọc bài' : 'Làm bài'}</span> ${Icons.arrowRight(14)}</span>`;
+                    if (savedProg) {
+                        rightStatusHtml = `<span class="lesson-trial-tag">Đang làm ${savedProg.answeredCount}/${savedProg.totalCount || lesson.question_count || '?'}</span>`;
+                    } else {
+                        rightStatusHtml = isTrialUnlocked && !hasAccess
+                            ? `<span class="lesson-trial-done-tag">${Icons.check(13)} Đã mở thử</span>`
+                            : `<span class="lesson-cta"><span class="lesson-cta-text">${isTheory ? 'Đọc bài' : 'Làm bài'}</span> ${Icons.arrowRight(14)}</span>`;
+                    }
                 } else if (canTryNew) {
                     if (!isLoggedIn) clickHandler = `AppUI.promptLoginForTrial(${trialLimit})`;
                     else if (isTheory) clickHandler = `AppUI.openTrialTheory('${lesson.id}', '${escapeHTML(lessonTitle).replace(/'/g, "\\'")}', ${remainingTrials}, ${trialLimit})`;
@@ -1166,7 +1242,8 @@
                         <div class="course-header-block">
                             <div class="course-hero-badges">
                                 <a href="${schoolHref}" class="badge badge-neutral badge-link" title="${escapeHTML(schoolFullLabel)}">${escapeHTML(schoolObj.code)}</a>
-                                ${course.price_points === 0 ? '<span class="badge badge-success">Miễn phí</span>' : ''}
+                                ${isFreeCourse ? '<span class="badge badge-success">Miễn phí</span>' : ''}
+                                ${!isFreeCourse && isEnrolled ? '<span class="badge badge-success">Đã mở khóa</span>' : ''}
                                 ${!hasAccess && trialLimit > 0 ? `<span class="badge badge-primary">Học thử ${trialLimit} lượt</span>` : ''}
                             </div>
                             <h1 class="course-hero-title">${escapeHTML(titleClean)}</h1>
@@ -1368,6 +1445,10 @@
     }
 
     function openTrialTheory(lessonId, title, remaining, limit) {
+        if (hasCourseAccess(currentCourseDetail)) {
+            window.location.hash = `#/lesson/${lessonId}`;
+            return;
+        }
         window.showConfirmModal(
             'Mở bài đọc học thử',
             `Mở "${title}" bằng 1 lượt học thử? (Còn ${remaining}/${limit} lượt).`,
@@ -1378,7 +1459,7 @@
                 try {
                     const { error } = await window.sb.rpc('use_course_trial', { p_lesson_id: lessonId });
                     if (error) throw error;
-                    catalogCache = [];
+                    invalidateCatalogCache();
                     window.location.hash = `#/lesson/${lessonId}`;
                 } catch (err) {
                     window.showToast(err.message, 'error');
@@ -1410,10 +1491,18 @@
                 try {
                     const { data, error } = await window.sb.rpc('enroll_course_with_points', { p_course_id: courseId });
                     if (error) throw error;
-                    await window.AppAuth.refreshProfile();
+
+                    // Optimistically update local cache & current detail before forcing server refresh
+                    catalogCache = catalogCache.map(c => c.id === courseId ? { ...c, is_enrolled: true, trial_used_count: 0 } : c);
+                    if (currentCourseDetail && currentCourseDetail.id === courseId) {
+                        currentCourseDetail = { ...currentCourseDetail, is_enrolled: true, trial_used_count: 0 };
+                    }
+
+                    await window.AppAuth.refreshProfile(false);
+                    renderHeaderAuth();
                     window.showToast(`Mở khóa thành công. Còn lại ${formatPoints(data.points)}.`, 'success');
                     await loadCatalog(true);
-                    if (currentCourseDetail) renderCourseDetailView(currentCourseDetail.slug);
+                    if (currentCourseDetail) await renderCourseDetailView(currentCourseDetail.slug);
                 } catch (err) {
                     window.showToast('Lỗi: ' + err.message, 'error');
                 } finally {
@@ -1439,7 +1528,7 @@
             if (error) throw error;
             window.showToast(`Đã tham gia "${title}" và lưu vào Khóa học của tôi.`, 'success');
             await loadCatalog(true);
-            if (currentCourseDetail) renderCourseDetailView(currentCourseDetail.slug);
+            if (currentCourseDetail) await renderCourseDetailView(currentCourseDetail.slug);
         } catch (err) {
             window.showToast('Không thể tham gia khóa học: ' + err.message, 'error');
             if (btn) {
@@ -1464,7 +1553,7 @@
                     if (error) throw error;
                     window.showToast(`Đã xóa "${title}" khỏi Khóa học của tôi.`, 'info');
                     await loadCatalog(true);
-                    if (currentCourseDetail) renderCourseDetailView(currentCourseDetail.slug);
+                    if (currentCourseDetail) await renderCourseDetailView(currentCourseDetail.slug);
                 } catch (err) {
                     window.showToast('Lỗi: ' + err.message, 'error');
                 } finally {
@@ -1485,21 +1574,30 @@
 
     /* ---------- Quiz Start Modal ---------- */
     function openStartQuizModal(lessonId, title, requiresTrial = false, remainingTrials = 0, trialLimit = 0) {
-        pendingQuizLesson = { id: lessonId, title, requiresTrial, remainingTrials, trialLimit };
-        selectedStartMode = 'instant';
+        const ownedOrFree = hasCourseAccess(currentCourseDetail);
+        const needsTrial = Boolean(requiresTrial && !ownedOrFree);
+        const savedProg = (!needsTrial && window.QuizEngine?.getLessonProgressSummary)
+            ? window.QuizEngine.getLessonProgressSummary(lessonId)
+            : null;
+
+        pendingQuizLesson = { id: lessonId, title, requiresTrial: needsTrial, remainingTrials, trialLimit };
+        selectedStartMode = (savedProg && savedProg.mode) || 'instant';
         document.getElementById('start-modal-title').textContent = title;
 
         const noteEl = document.getElementById('start-modal-trial-note');
         const btnEl = document.getElementById('start-modal-confirm-btn');
-        if (requiresTrial) {
+        if (needsTrial) {
             if (noteEl) noteEl.innerHTML = `Sử dụng <strong>1 lượt học thử</strong> (còn ${remainingTrials}/${trialLimit} lượt). Chọn chế độ làm bài:`;
             if (btnEl) btnEl.textContent = 'Dùng 1 lượt & Bắt đầu';
+        } else if (savedProg) {
+            if (noteEl) noteEl.innerHTML = `Bạn đang làm dở <strong>${savedProg.answeredCount}/${savedProg.totalCount || '?'}</strong> câu — tiến độ sẽ tự động khôi phục.`;
+            if (btnEl) btnEl.textContent = 'Tiếp tục làm bài';
         } else {
             if (noteEl) noteEl.textContent = 'Chọn chế độ làm bài:';
             if (btnEl) btnEl.textContent = 'Bắt đầu';
         }
 
-        selectModalQuizMode('instant');
+        selectModalQuizMode(selectedStartMode);
         document.getElementById('start-quiz-modal').classList.remove('hidden');
     }
 
@@ -1516,14 +1614,14 @@
         if (!pendingQuizLesson) return;
         const target = { ...pendingQuizLesson };
 
-        if (target.requiresTrial) {
+        if (target.requiresTrial && !hasCourseAccess(currentCourseDetail)) {
             const btn = document.getElementById('start-modal-confirm-btn');
             if (btn) btn.disabled = true;
             TopLoader.start();
             try {
                 const { data, error } = await window.sb.rpc('use_course_trial', { p_lesson_id: target.id });
                 if (error) throw error;
-                catalogCache = [];
+                invalidateCatalogCache();
                 if (data && data.mode === 'trial_new') {
                     window.showToast(`Đã dùng 1 lượt học thử (còn ${data.remaining}/${data.limit}).`, 'info');
                 }
@@ -1790,19 +1888,47 @@
         applyTheme(next);
     }
 
+    function getActiveViewName() {
+        const names = ['home', 'school', 'course', 'support', 'theory', 'quiz', 'admin'];
+        for (const n of names) {
+            const el = document.getElementById(`view-${n}`);
+            if (el && !el.classList.contains('hidden')) return n;
+        }
+        return null;
+    }
+
     async function boot() {
         applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
         setTimeout(dismissSplash, 4000);
         if (window.AppAuth) {
-            window.AppAuth.onChange(() => {
-                renderHeaderAuth();
-                invalidateCatalogCache();
-                handleRoute();
-            });
             await window.AppAuth.init();
+            window.AppAuth.onChange((_auth, meta = {}) => {
+                renderHeaderAuth();
+                if (meta.userChanged || meta.roleChanged) {
+                    invalidateCatalogCache();
+                    handleRoute();
+                }
+            });
         }
         renderHeaderAuth();
         window.addEventListener('hashchange', handleRoute);
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState !== 'visible') return;
+            const activeView = getActiveViewName();
+            // Never interrupt active quiz taking or admin composing on tab return
+            if (activeView === 'quiz' || activeView === 'admin') return;
+            if (!window.AppAuth?.user) return;
+
+            try {
+                await window.AppAuth.refreshProfile(false);
+                renderHeaderAuth();
+                if ((activeView === 'home' || activeView === 'school') && (!catalogLoadedAt || Date.now() - catalogLoadedAt > CATALOG_TTL_MS)) {
+                    await loadCatalog(true);
+                    if (activeView === 'home') renderCourseCardsGrid();
+                    else if (activeView === 'school') renderSchoolCourseCardsGrid();
+                }
+            } catch {}
+        });
         await handleRoute();
     }
 

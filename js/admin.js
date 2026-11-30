@@ -17,7 +17,204 @@
 
     let editingQuizLesson = null;
     let editingQuestions = [];
+    let editingQuizRawImport = '';
     let editingTheoryLesson = null;
+
+    const DRAFT_THEORY_PREFIX = 'lcmd_admin_draft_theory_v1_';
+    const DRAFT_QUIZ_PREFIX = 'lcmd_admin_draft_quiz_v1_';
+    const ACTIVE_EDITOR_KEY = 'lcmd_admin_active_editor_v1';
+    const DRAFT_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+    let draftSaveTimer = null;
+    let lastDraftSavedAt = 0;
+
+    function getDraftKey(type, courseId, lessonId) {
+        if (!courseId) return null;
+        const prefix = type === 'theory' ? DRAFT_THEORY_PREFIX : DRAFT_QUIZ_PREFIX;
+        return `${prefix}${courseId}_${lessonId || 'new'}`;
+    }
+
+    function readDraft(type, courseId, lessonId) {
+        const key = getDraftKey(type, courseId, lessonId);
+        if (!key) return null;
+        try {
+            const raw = localStorage.getItem(key);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object') return null;
+            if (parsed.updatedAt && (Date.now() - parsed.updatedAt > DRAFT_TTL_MS)) {
+                localStorage.removeItem(key);
+                return null;
+            }
+            return parsed;
+        } catch {
+            return null;
+        }
+    }
+
+    function hasSavedDraft(type, courseId, lessonId) {
+        return Boolean(readDraft(type, courseId, lessonId));
+    }
+
+    function clearSavedDraft(type, courseId, lessonId) {
+        const key = getDraftKey(type, courseId, lessonId);
+        if (!key) return;
+        try { localStorage.removeItem(key); } catch {}
+    }
+
+    function setActiveEditorMeta(meta) {
+        try {
+            if (!meta) localStorage.removeItem(ACTIVE_EDITOR_KEY);
+            else localStorage.setItem(ACTIVE_EDITOR_KEY, JSON.stringify({ ...meta, updatedAt: Date.now() }));
+        } catch {}
+    }
+
+    function getActiveEditorMeta() {
+        try {
+            const raw = localStorage.getItem(ACTIVE_EDITOR_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || !parsed.courseId || !parsed.type) return null;
+            if (parsed.updatedAt && (Date.now() - parsed.updatedAt > DRAFT_TTL_MS)) {
+                localStorage.removeItem(ACTIVE_EDITOR_KEY);
+                return null;
+            }
+            return parsed;
+        } catch {
+            return null;
+        }
+    }
+
+    function formatDraftTime(ts) {
+        if (!ts) return '';
+        try {
+            const d = new Date(ts);
+            return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        } catch {
+            return '';
+        }
+    }
+
+    function updateDraftStatusUI(ts = lastDraftSavedAt) {
+        const el = document.getElementById('editor-draft-status');
+        if (!el) return;
+        if (ts) {
+            el.textContent = `Đã lưu nháp lúc ${formatDraftTime(ts)}`;
+            el.classList.remove('hidden');
+        } else {
+            el.textContent = '';
+            el.classList.add('hidden');
+        }
+        const discardBtn = document.getElementById('btn-discard-draft');
+        if (discardBtn) {
+            const hasDraft = editingTheoryLesson
+                ? hasSavedDraft('theory', selectedCourse?.id, editingTheoryLesson.id)
+                : (editingQuizLesson ? hasSavedDraft('quiz', selectedCourse?.id, editingQuizLesson.id) : false);
+            discardBtn.classList.toggle('hidden', !hasDraft);
+        }
+    }
+
+    function syncTheoryDomToState() {
+        if (!editingTheoryLesson) return false;
+        const titleEl = document.getElementById('th-title');
+        const secEl = document.getElementById('th-section');
+        const sortEl = document.getElementById('th-sort');
+        const descEl = document.getElementById('th-desc');
+        const contentEl = document.getElementById('th-content');
+        if (!titleEl && !contentEl) return false;
+        if (titleEl) editingTheoryLesson.title = titleEl.value;
+        if (secEl) editingTheoryLesson.section_id = secEl.value || '';
+        if (sortEl) editingTheoryLesson.sort_order = parseInt(sortEl.value, 10) || 1;
+        if (descEl) editingTheoryLesson.description = descEl.value;
+        if (contentEl) editingTheoryLesson.theory_content = contentEl.value;
+        return true;
+    }
+
+    function syncQuizDomToState() {
+        if (!editingQuizLesson) return false;
+        const titleEl = document.getElementById('qz-title');
+        const secEl = document.getElementById('qz-section');
+        const sortEl = document.getElementById('qz-sort');
+        const descEl = document.getElementById('qz-desc');
+        const rawEl = document.getElementById('qz-raw-import');
+        if (!titleEl && !rawEl) return false;
+        if (titleEl) editingQuizLesson.title = titleEl.value;
+        if (secEl) editingQuizLesson.section_id = secEl.value || '';
+        if (sortEl) editingQuizLesson.sort_order = parseInt(sortEl.value, 10) || 1;
+        if (descEl) editingQuizLesson.description = descEl.value;
+        if (rawEl) editingQuizRawImport = rawEl.value;
+        return true;
+    }
+
+    function saveActiveDraftNow() {
+        if (draftSaveTimer) {
+            clearTimeout(draftSaveTimer);
+            draftSaveTimer = null;
+        }
+        if (!selectedCourse) return;
+        const now = Date.now();
+
+        if (editingTheoryLesson) {
+            syncTheoryDomToState();
+            const key = getDraftKey('theory', selectedCourse.id, editingTheoryLesson.id);
+            const hasAnyContent = Boolean(
+                editingTheoryLesson.id ||
+                String(editingTheoryLesson.title || '').trim() ||
+                String(editingTheoryLesson.description || '').trim() ||
+                String(editingTheoryLesson.theory_content || '').trim()
+            );
+            if (!hasAnyContent) return;
+            try {
+                localStorage.setItem(key, JSON.stringify({
+                    type: 'theory',
+                    courseId: selectedCourse.id,
+                    lessonId: editingTheoryLesson.id || null,
+                    lesson: editingTheoryLesson,
+                    updatedAt: now
+                }));
+                setActiveEditorMeta({ type: 'theory', courseId: selectedCourse.id, lessonId: editingTheoryLesson.id || null });
+                lastDraftSavedAt = now;
+                updateDraftStatusUI(now);
+            } catch {}
+        } else if (editingQuizLesson) {
+            syncQuizDomToState();
+            const key = getDraftKey('quiz', selectedCourse.id, editingQuizLesson.id);
+            const hasAnyContent = Boolean(
+                editingQuizLesson.id ||
+                String(editingQuizLesson.title || '').trim() ||
+                String(editingQuizLesson.description || '').trim() ||
+                String(editingQuizRawImport || '').trim() ||
+                editingQuestions.length > 0
+            );
+            if (!hasAnyContent) return;
+            try {
+                localStorage.setItem(key, JSON.stringify({
+                    type: 'quiz',
+                    courseId: selectedCourse.id,
+                    lessonId: editingQuizLesson.id || null,
+                    lesson: editingQuizLesson,
+                    questions: editingQuestions,
+                    rawImport: editingQuizRawImport,
+                    updatedAt: now
+                }));
+                setActiveEditorMeta({ type: 'quiz', courseId: selectedCourse.id, lessonId: editingQuizLesson.id || null });
+                lastDraftSavedAt = now;
+                updateDraftStatusUI(now);
+            } catch {}
+        }
+    }
+
+    function scheduleDraftSave() {
+        if (editingTheoryLesson) syncTheoryDomToState();
+        else if (editingQuizLesson) syncQuizDomToState();
+        if (draftSaveTimer) clearTimeout(draftSaveTimer);
+        draftSaveTimer = setTimeout(saveActiveDraftNow, 250);
+    }
+
+    function flushActiveDraft() {
+        if (editingTheoryLesson || editingQuizLesson) {
+            saveActiveDraftNow();
+        }
+    }
 
     let adminSchoolFilter = 'ALL';
     let adminCourseSearch = '';
@@ -148,12 +345,17 @@
         const container = document.getElementById('view-admin');
         if (!container) return;
 
+        flushActiveDraft();
+
         const validTabs = ['overview', 'schools', 'courses', 'users', 'transactions', 'feedback'];
-        if (routeOpts && routeOpts.tab && validTabs.includes(routeOpts.tab)) {
+        const hasExplicitTab = Boolean(routeOpts && routeOpts.tab && validTabs.includes(routeOpts.tab));
+        if (hasExplicitTab) {
             activeTab = routeOpts.tab;
             selectedCourse = null;
             editingQuizLesson = null;
             editingTheoryLesson = null;
+            editingQuizRawImport = '';
+            setActiveEditorMeta(null);
         }
         if (routeOpts && routeOpts.school) {
             adminSchoolFilter = normalizeSchoolName(routeOpts.school);
@@ -279,6 +481,33 @@
         `;
 
         await loadOverviewData();
+
+        // Restore an unfinished editor after page reload or navigation back to #/admin
+        if (!hasExplicitTab && !editingTheoryLesson && !editingQuizLesson) {
+            const pendingMeta = getActiveEditorMeta();
+            if (pendingMeta && pendingMeta.courseId) {
+                const course = coursesList.find(c => c.id === pendingMeta.courseId);
+                const draft = course ? readDraft(pendingMeta.type, pendingMeta.courseId, pendingMeta.lessonId) : null;
+                if (course && draft) {
+                    activeTab = 'courses';
+                    selectedCourse = course;
+                    document.querySelectorAll('.admin-sb-item[data-tab]').forEach(btn => {
+                        btn.classList.toggle('active', btn.dataset.tab === 'courses');
+                    });
+                    await loadCourseContentData(course.id);
+                    if (pendingMeta.type === 'theory') {
+                        openTheoryEditor(pendingMeta.lessonId || null);
+                        return;
+                    } else if (pendingMeta.type === 'quiz') {
+                        await openQuizEditor(pendingMeta.lessonId || null);
+                        return;
+                    }
+                } else {
+                    setActiveEditorMeta(null);
+                }
+            }
+        }
+
         renderActiveTab();
     }
 
@@ -332,10 +561,13 @@
     }
 
     function switchTab(tab) {
+        flushActiveDraft();
+        setActiveEditorMeta(null);
         activeTab = tab;
         selectedCourse = null;
         editingQuizLesson = null;
         editingTheoryLesson = null;
+        editingQuizRawImport = '';
         toggleSidebar(false);
         document.querySelectorAll('.admin-sb-item[data-tab]').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.tab === tab);
@@ -1517,6 +1749,10 @@
     async function openCourseContent(courseId) {
         selectedCourse = coursesList.find(c => c.id === courseId);
         if (!selectedCourse) return;
+        activeTab = 'courses';
+        document.querySelectorAll('.admin-sb-item[data-tab]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tab === 'courses');
+        });
         editingQuizLesson = null;
         editingTheoryLesson = null;
         await loadCourseContentData(courseId);
@@ -1544,25 +1780,34 @@
             else ungrouped.push(l);
         });
 
-        const renderLessonRow = (l) => `
+        const hasNewTheoryDraft = hasSavedDraft('theory', selectedCourse.id, null);
+        const hasNewQuizDraft = hasSavedDraft('quiz', selectedCourse.id, null);
+
+        const renderLessonRow = (l) => {
+            const lessonHasDraft = hasSavedDraft(l.type === 'theory' ? 'theory' : 'quiz', selectedCourse.id, l.id);
+            return `
             <div class="admin-lesson-row">
                 <div class="admin-lesson-left">
                     <span class="badge ${l.type === 'theory' ? 'badge-info' : 'badge-neutral'}">
                         ${l.type === 'theory' ? 'Lý thuyết' : `Quiz · ${Number(l.question_count ?? (Array.isArray(l.questions) ? l.questions.length : 0))} câu`}
                     </span>
                     <div>
-                        <div class="admin-lesson-title">${escapeHTML(cleanLabel(l.title))}</div>
+                        <div class="admin-lesson-title">
+                            ${escapeHTML(cleanLabel(l.title))}
+                            ${lessonHasDraft ? `<span class="badge badge-warning" style="margin-left:6px;">Có bản nháp</span>` : ''}
+                        </div>
                         ${l.description ? `<div class="admin-cell-sub">${escapeHTML(l.description)}</div>` : ''}
                     </div>
                 </div>
                 <div class="admin-lesson-actions">
                     ${l.type === 'theory'
-                        ? `<button class="btn btn-secondary btn-xs" onclick="AdminPanel.openTheoryEditor('${l.id}')">${Icons.edit(13)} Soạn bài</button>`
-                        : `<button class="btn btn-secondary btn-xs" onclick="AdminPanel.openQuizEditor('${l.id}')">${Icons.edit(13)} Câu hỏi &amp; Ảnh</button>`}
+                        ? `<button class="btn btn-secondary btn-xs" onclick="AdminPanel.openTheoryEditor('${l.id}')">${Icons.edit(13)} ${lessonHasDraft ? 'Tiếp tục soạn' : 'Soạn bài'}</button>`
+                        : `<button class="btn btn-secondary btn-xs" onclick="AdminPanel.openQuizEditor('${l.id}')">${Icons.edit(13)} ${lessonHasDraft ? 'Tiếp tục soạn' : 'Câu hỏi &amp; Ảnh'}</button>`}
                     <button class="btn btn-danger-outline btn-xs" title="Xóa" onclick="AdminPanel.deleteLesson('${l.id}', '${escapeHTML(cleanLabel(l.title)).replace(/'/g, "\\'")}')">${Icons.trash(13)}</button>
                 </div>
             </div>
         `;
+        };
 
         body.innerHTML = `
             <div class="admin-sub-header">
@@ -1579,8 +1824,8 @@
                 <div class="admin-sub-actions">
                     <button class="btn btn-secondary btn-sm" onclick="AdminPanel.openCloneCourseModal('${selectedCourse.id}')">${Icons.copy(14)} Sao chép khóa</button>
                     <button class="btn btn-secondary btn-sm" onclick="AdminPanel.openSectionModal()">${Icons.plus(14)} Thêm Phần</button>
-                    <button class="btn btn-secondary btn-sm" onclick="AdminPanel.openTheoryEditor(null)">${Icons.bookOpen(14)} Thêm Lý thuyết</button>
-                    <button class="btn btn-primary btn-sm" onclick="AdminPanel.openQuizEditor(null)">${Icons.plus(14)} Thêm Đề thi Quiz</button>
+                    <button class="btn btn-secondary btn-sm" onclick="AdminPanel.openTheoryEditor(null)">${Icons.bookOpen(14)} ${hasNewTheoryDraft ? 'Tiếp tục bài đọc nháp' : 'Thêm Lý thuyết'}</button>
+                    <button class="btn btn-primary btn-sm" onclick="AdminPanel.openQuizEditor(null)">${Icons.plus(14)} ${hasNewQuizDraft ? 'Tiếp tục đề thi nháp' : 'Thêm Đề thi Quiz'}</button>
                 </div>
             </div>
 
@@ -1623,9 +1868,12 @@
     }
 
     function backToCoursesList() {
+        flushActiveDraft();
+        setActiveEditorMeta(null);
         selectedCourse = null;
         editingQuizLesson = null;
         editingTheoryLesson = null;
+        editingQuizRawImport = '';
         loadOverviewData().then(() => renderActiveTab());
     }
 
@@ -1691,6 +1939,8 @@
             if (!ok) return;
             const { error } = await window.sb.from('lessons').delete().eq('id', lessonId);
             if (error) { window.showToast('Lỗi: ' + error.message, 'error'); return; }
+            clearSavedDraft('theory', selectedCourse?.id, lessonId);
+            clearSavedDraft('quiz', selectedCourse?.id, lessonId);
             window.showToast('Đã xóa thành công.', 'success');
             await loadCourseContentData(selectedCourse.id);
             renderActiveTab();
@@ -1700,9 +1950,9 @@
     /* ========================================================
        THEORY ARTICLE EDITOR
     ======================================================== */
-    function openTheoryEditor(lessonId) {
+    function openTheoryEditor(lessonId, skipDraft = false) {
         const existing = lessonId ? courseLessons.find(l => l.id === lessonId) : null;
-        editingTheoryLesson = existing ? { ...existing } : {
+        const base = existing ? { ...existing } : {
             id: null,
             course_id: selectedCourse.id,
             section_id: courseSections[0]?.id || '',
@@ -1714,6 +1964,17 @@
             sort_order: courseLessons.length + 1,
             is_published: true
         };
+
+        const draft = !skipDraft ? readDraft('theory', selectedCourse.id, lessonId || null) : null;
+        if (draft && draft.lesson) {
+            editingTheoryLesson = { ...base, ...draft.lesson, id: base.id, course_id: selectedCourse.id };
+            lastDraftSavedAt = draft.updatedAt || Date.now();
+            window.showToast('Đã khôi phục bản nháp bài đọc đang soạn.', 'info');
+        } else {
+            editingTheoryLesson = base;
+            lastDraftSavedAt = 0;
+        }
+        setActiveEditorMeta({ type: 'theory', courseId: selectedCourse.id, lessonId: editingTheoryLesson.id || null });
         renderActiveTab();
     }
 
@@ -1726,32 +1987,40 @@
             ...courseSections.map(s => `<option value="${s.id}" ${editingTheoryLesson.section_id === s.id ? 'selected' : ''}>${escapeHTML(cleanLabel(s.title))}</option>`)
         ].join('');
 
+        const hasDraft = hasSavedDraft('theory', selectedCourse?.id, editingTheoryLesson.id);
+
         body.innerHTML = `
             <div class="admin-sub-header">
                 <button class="btn btn-ghost btn-sm" onclick="AdminPanel.closeLessonEditor()">${Icons.arrowLeft(14)} Quay lại khóa học</button>
-                <h2 style="margin:0; font-size:1.05rem;">${editingTheoryLesson.id ? 'Chỉnh sửa bài đọc lý thuyết' : 'Tạo bài đọc lý thuyết mới'}</h2>
-                <button class="btn btn-primary btn-sm" onclick="AdminPanel.saveTheoryLesson()">${Icons.check(14)} Lưu bài đọc</button>
+                <div class="admin-sub-title">
+                    <h2 style="margin:0; font-size:1.05rem;">${editingTheoryLesson.id ? 'Chỉnh sửa bài đọc lý thuyết' : 'Tạo bài đọc lý thuyết mới'}</h2>
+                    <span id="editor-draft-status" class="admin-cell-sub ${lastDraftSavedAt ? '' : 'hidden'}">${lastDraftSavedAt ? `Đã lưu nháp lúc ${formatDraftTime(lastDraftSavedAt)}` : ''}</span>
+                </div>
+                <div class="admin-sub-actions">
+                    <button type="button" id="btn-discard-draft" class="btn btn-ghost btn-sm ${hasDraft ? '' : 'hidden'}" onclick="AdminPanel.discardActiveDraft()">Hủy nháp</button>
+                    <button class="btn btn-primary btn-sm" onclick="AdminPanel.saveTheoryLesson()">${Icons.check(14)} Lưu bài đọc</button>
+                </div>
             </div>
 
             <div class="admin-editor-card">
                 <div class="form-grid-3">
                     <div class="form-group">
                         <label class="form-label">Tiêu đề bài đọc *</label>
-                        <input type="text" class="form-input" id="th-title" value="${escapeHTML(cleanLabel(editingTheoryLesson.title))}" placeholder="Ví dụ: Tổng hợp công thức Xác suất cổ điển">
+                        <input type="text" class="form-input" id="th-title" value="${escapeHTML(cleanLabel(editingTheoryLesson.title))}" placeholder="Ví dụ: Tổng hợp công thức Xác suất cổ điển" oninput="AdminPanel.onTheoryFieldChange()">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Thuộc Phần / Chương</label>
-                        <select class="form-input" id="th-section">${sectionOpts}</select>
+                        <select class="form-input" id="th-section" onchange="AdminPanel.onTheoryFieldChange()">${sectionOpts}</select>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Thứ tự</label>
-                        <input type="number" class="form-input" id="th-sort" value="${editingTheoryLesson.sort_order || 1}">
+                        <input type="number" class="form-input" id="th-sort" value="${editingTheoryLesson.sort_order || 1}" oninput="AdminPanel.onTheoryFieldChange()">
                     </div>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label">Mô tả ngắn</label>
-                    <input type="text" class="form-input" id="th-desc" value="${escapeHTML(editingTheoryLesson.description || '')}" placeholder="Tóm tắt nội dung bài đọc...">
+                    <input type="text" class="form-input" id="th-desc" value="${escapeHTML(editingTheoryLesson.description || '')}" placeholder="Tóm tắt nội dung bài đọc..." oninput="AdminPanel.onTheoryFieldChange()">
                 </div>
 
                 <div class="editor-toolbar">
@@ -1766,7 +2035,7 @@
                 </div>
 
                 <div class="theory-split-editor">
-                    <textarea id="th-content" class="form-textarea theory-code-area" rows="16" placeholder="# Tiêu đề mục&#10;&#10;Công thức xác suất cổ điển:&#10;$$P(A) = \\frac{n(A)}{n(\\Omega)}$$" oninput="AdminPanel.refreshTheoryPreview()">${escapeHTML(editingTheoryLesson.theory_content || '')}</textarea>
+                    <textarea id="th-content" class="form-textarea theory-code-area" rows="16" placeholder="# Tiêu đề mục&#10;&#10;Công thức xác suất cổ điển:&#10;$$P(A) = \\frac{n(A)}{n(\\Omega)}$$" oninput="AdminPanel.refreshTheoryPreview(); AdminPanel.onTheoryFieldChange();">${escapeHTML(editingTheoryLesson.theory_content || '')}</textarea>
                     <div class="theory-preview-pane">
                         <div class="preview-pane-label">Xem trước trực tiếp</div>
                         <div class="theory-prose" id="th-preview-box"></div>
@@ -1777,10 +2046,15 @@
         refreshTheoryPreview();
     }
 
+    function onTheoryFieldChange() {
+        scheduleDraftSave();
+    }
+
     function refreshTheoryPreview() {
         const ta = document.getElementById('th-content');
         const box = document.getElementById('th-preview-box');
         if (!ta || !box) return;
+        if (editingTheoryLesson) editingTheoryLesson.theory_content = ta.value;
         box.innerHTML = renderMarkdownWithMath(ta.value);
         renderMathInElementSafe(box);
     }
@@ -1796,6 +2070,7 @@
             const start = ta.selectionStart || ta.value.length;
             ta.value = ta.value.slice(0, start) + mdImg + ta.value.slice(start);
             refreshTheoryPreview();
+            saveActiveDraftNow();
             window.showToast(`Đã chèn ảnh nén (${res.summary})`, 'success');
         } catch (err) {
             window.showToast('Lỗi: ' + err.message, 'error');
@@ -1820,12 +2095,16 @@
         };
 
         try {
-            const res = editingTheoryLesson.id
-                ? await window.sb.from('lessons').update(payload).eq('id', editingTheoryLesson.id)
+            const draftLessonId = editingTheoryLesson.id || null;
+            const res = draftLessonId
+                ? await window.sb.from('lessons').update(payload).eq('id', draftLessonId)
                 : await window.sb.from('lessons').insert(payload);
             if (res.error) throw res.error;
+            clearSavedDraft('theory', selectedCourse.id, draftLessonId);
+            setActiveEditorMeta(null);
+            window.AppUI?.invalidateCatalogCache?.();
             window.showToast('Đã lưu bài đọc lý thuyết.', 'success');
-            closeLessonEditor();
+            closeLessonEditor(true);
         } catch (err) {
             window.showToast('Lỗi lưu bài đọc: ' + err.message, 'error');
         }
@@ -1834,17 +2113,29 @@
     /* ========================================================
        QUIZ EDITOR (.txt Bulk Import + Visual Editor + Images)
     ======================================================== */
-    async function openQuizEditor(lessonId) {
+    async function openQuizEditor(lessonId, skipDraft = false) {
+        let baseLesson = null;
+        let baseQuestions = [];
         if (lessonId) {
             const existing = courseLessons.find(l => l.id === lessonId);
-            editingQuizLesson = { ...existing };
+            baseLesson = existing ? { ...existing } : {
+                id: lessonId,
+                course_id: selectedCourse.id,
+                section_id: courseSections[0]?.id || '',
+                type: 'quiz',
+                title: '',
+                description: '',
+                icon: '',
+                sort_order: courseLessons.length + 1,
+                is_published: true
+            };
             const { data: qRows } = await window.sb
                 .from('questions')
                 .select('*')
                 .eq('lesson_id', lessonId)
                 .order('sort_order', { ascending: true });
 
-            editingQuestions = (qRows || []).map(r => ({
+            baseQuestions = (qRows || []).map(r => ({
                 question_type: r.question_type || 'single',
                 question_text: r.question_text || '',
                 image_url: r.image_url || '',
@@ -1854,7 +2145,7 @@
                 explanation_image_url: r.explanation_image_url || ''
             }));
         } else {
-            editingQuizLesson = {
+            baseLesson = {
                 id: null,
                 course_id: selectedCourse.id,
                 section_id: courseSections[0]?.id || '',
@@ -1865,8 +2156,23 @@
                 sort_order: courseLessons.length + 1,
                 is_published: true
             };
-            editingQuestions = [];
+            baseQuestions = [];
         }
+
+        const draft = !skipDraft ? readDraft('quiz', selectedCourse.id, lessonId || null) : null;
+        if (draft && draft.lesson) {
+            editingQuizLesson = { ...baseLesson, ...draft.lesson, id: baseLesson.id, course_id: selectedCourse.id };
+            editingQuestions = Array.isArray(draft.questions) ? draft.questions : baseQuestions;
+            editingQuizRawImport = typeof draft.rawImport === 'string' ? draft.rawImport : '';
+            lastDraftSavedAt = draft.updatedAt || Date.now();
+            window.showToast('Đã khôi phục bản nháp đề thi đang soạn.', 'info');
+        } else {
+            editingQuizLesson = baseLesson;
+            editingQuestions = baseQuestions;
+            editingQuizRawImport = '';
+            lastDraftSavedAt = 0;
+        }
+        setActiveEditorMeta({ type: 'quiz', courseId: selectedCourse.id, lessonId: editingQuizLesson.id || null });
         renderActiveTab();
     }
 
@@ -1879,34 +2185,42 @@
             ...courseSections.map(s => `<option value="${s.id}" ${editingQuizLesson.section_id === s.id ? 'selected' : ''}>${escapeHTML(cleanLabel(s.title))}</option>`)
         ].join('');
 
+        const hasDraft = hasSavedDraft('quiz', selectedCourse?.id, editingQuizLesson.id);
+
         body.innerHTML = `
             <div class="admin-sub-header">
                 <button class="btn btn-ghost btn-sm" onclick="AdminPanel.closeLessonEditor()">${Icons.arrowLeft(14)} Quay lại khóa học</button>
-                <h2 style="margin:0; font-size:1.05rem;">${editingQuizLesson.id ? 'Chỉnh sửa Đề thi Quiz' : 'Tạo Đề thi Quiz mới'}</h2>
-                <button class="btn btn-primary btn-sm" id="btn-save-quiz" onclick="AdminPanel.saveQuizLesson()">${Icons.check(14)} Lưu đề thi (${editingQuestions.length} câu)</button>
+                <div class="admin-sub-title">
+                    <h2 style="margin:0; font-size:1.05rem;">${editingQuizLesson.id ? 'Chỉnh sửa Đề thi Quiz' : 'Tạo Đề thi Quiz mới'}</h2>
+                    <span id="editor-draft-status" class="admin-cell-sub ${lastDraftSavedAt ? '' : 'hidden'}">${lastDraftSavedAt ? `Đã lưu nháp lúc ${formatDraftTime(lastDraftSavedAt)}` : ''}</span>
+                </div>
+                <div class="admin-sub-actions">
+                    <button type="button" id="btn-discard-draft" class="btn btn-ghost btn-sm ${hasDraft ? '' : 'hidden'}" onclick="AdminPanel.discardActiveDraft()">Hủy nháp</button>
+                    <button class="btn btn-primary btn-sm" id="btn-save-quiz" onclick="AdminPanel.saveQuizLesson()">${Icons.check(14)} Lưu đề thi (${editingQuestions.length} câu)</button>
+                </div>
             </div>
 
             <div class="admin-editor-card">
                 <div class="form-grid-3">
                     <div class="form-group">
                         <label class="form-label">Tên đề thi *</label>
-                        <input type="text" class="form-input" id="qz-title" value="${escapeHTML(cleanLabel(editingQuizLesson.title))}" placeholder="Ví dụ: Chương 1: Xác suất cổ điển">
+                        <input type="text" class="form-input" id="qz-title" value="${escapeHTML(cleanLabel(editingQuizLesson.title))}" placeholder="Ví dụ: Chương 1: Xác suất cổ điển" oninput="AdminPanel.onQuizMetaChange()">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Thuộc Phần / Chương</label>
-                        <select class="form-input" id="qz-section">${sectionOpts}</select>
+                        <select class="form-input" id="qz-section" onchange="AdminPanel.onQuizMetaChange()">${sectionOpts}</select>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Thứ tự</label>
-                        <input type="number" class="form-input" id="qz-sort" value="${editingQuizLesson.sort_order || 1}">
+                        <input type="number" class="form-input" id="qz-sort" value="${editingQuizLesson.sort_order || 1}" oninput="AdminPanel.onQuizMetaChange()">
                     </div>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Mô tả ngắn</label>
-                    <input type="text" class="form-input" id="qz-desc" value="${escapeHTML(editingQuizLesson.description || '')}" placeholder="Mô tả số câu hỏi, nội dung trọng tâm...">
+                    <input type="text" class="form-input" id="qz-desc" value="${escapeHTML(editingQuizLesson.description || '')}" placeholder="Mô tả số câu hỏi, nội dung trọng tâm..." oninput="AdminPanel.onQuizMetaChange()">
                 </div>
 
-                <details class="admin-import-box" ${editingQuestions.length === 0 ? 'open' : ''}>
+                <details class="admin-import-box" ${editingQuestions.length === 0 || editingQuizRawImport ? 'open' : ''}>
                     <summary>Nhập nhanh hàng loạt từ file .txt hoặc văn bản (hỗ trợ LaTeX &amp; Đúng/Sai)</summary>
                     <div class="admin-import-inner">
                         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
@@ -1916,7 +2230,7 @@
                             </label>
                             <span class="admin-cell-sub">Cấu trúc: <code>Câu 1: ...</code> · <code>A. ...</code> · <code>*B. Đáp án đúng</code> · <code>Giải thích: ...</code></span>
                         </div>
-                        <textarea id="qz-raw-import" class="form-textarea" rows="6" placeholder="Dán văn bản đề thi vào đây..."></textarea>
+                        <textarea id="qz-raw-import" class="form-textarea" rows="6" placeholder="Dán văn bản đề thi vào đây..." oninput="AdminPanel.onQuizMetaChange()">${escapeHTML(editingQuizRawImport || '')}</textarea>
                         <div style="display:flex; gap:8px; margin-top:10px;">
                             <button type="button" class="btn btn-primary btn-xs" onclick="AdminPanel.importFromRawText('append')">${Icons.plus(13)} Thêm vào cuối danh sách</button>
                             <button type="button" class="btn btn-secondary btn-xs" onclick="AdminPanel.importFromRawText('replace')">Thay thế toàn bộ</button>
@@ -1938,6 +2252,10 @@
         renderQuestionsEditorList();
     }
 
+    function onQuizMetaChange() {
+        scheduleDraftSave();
+    }
+
     function loadTxtFileToImporter(input) {
         const file = input.files && input.files[0];
         if (!file) return;
@@ -1945,6 +2263,8 @@
         reader.onload = (e) => {
             const ta = document.getElementById('qz-raw-import');
             if (ta) ta.value = e.target.result || '';
+            editingQuizRawImport = e.target.result || '';
+            saveActiveDraftNow();
             window.showToast(`Đã nạp file ${file.name}. Nhấn "Thêm vào cuối" hoặc "Thay thế" để phân tích.`, 'info');
         };
         reader.readAsText(file, 'UTF-8');
@@ -1972,6 +2292,7 @@
 
         editingQuestions = mode === 'replace' ? mapped : editingQuestions.concat(mapped);
         renderQuestionsEditorList();
+        saveActiveDraftNow();
         window.showToast(`Đã phân tích ${mapped.length} câu hỏi.`, 'success');
     }
 
@@ -1991,6 +2312,7 @@
             explanation_image_url: ''
         });
         renderQuestionsEditorList();
+        saveActiveDraftNow();
         const list = document.getElementById('qz-questions-list');
         if (list && list.lastElementChild) list.lastElementChild.scrollIntoView({ behavior: 'smooth' });
     }
@@ -2094,14 +2416,25 @@
         }).join('');
     }
 
-    function updateQField(idx, field, val) { if (editingQuestions[idx]) editingQuestions[idx][field] = val; }
-    function updateQOptionText(idx, oIdx, val) { if (editingQuestions[idx]?.options?.[oIdx]) editingQuestions[idx].options[oIdx].text = val; }
+    function updateQField(idx, field, val) {
+        if (editingQuestions[idx]) {
+            editingQuestions[idx][field] = val;
+            scheduleDraftSave();
+        }
+    }
+    function updateQOptionText(idx, oIdx, val) {
+        if (editingQuestions[idx]?.options?.[oIdx]) {
+            editingQuestions[idx].options[oIdx].text = val;
+            scheduleDraftSave();
+        }
+    }
     function toggleQOptionCorrect(idx, oIdx, checked) {
         const q = editingQuestions[idx];
         if (!q || !q.options) return;
         if (q.question_type === 'truefalse') q.options[oIdx].isDung = checked;
         else if (q.question_type === 'single') q.options.forEach((o, i) => { o.isCorrect = i === oIdx; });
         else q.options[oIdx].isCorrect = checked;
+        scheduleDraftSave();
     }
     function changeQType(idx, newType) {
         const q = editingQuestions[idx];
@@ -2116,16 +2449,19 @@
             ];
         }
         renderQuestionsEditorList();
+        saveActiveDraftNow();
     }
     function moveQuestion(idx, dir) {
         const target = idx + dir;
         if (target < 0 || target >= editingQuestions.length) return;
         [editingQuestions[idx], editingQuestions[target]] = [editingQuestions[target], editingQuestions[idx]];
         renderQuestionsEditorList();
+        saveActiveDraftNow();
     }
     function removeQuestion(idx) {
         editingQuestions.splice(idx, 1);
         renderQuestionsEditorList();
+        saveActiveDraftNow();
     }
 
     async function uploadQuestionImage(input, idx, field) {
@@ -2136,6 +2472,7 @@
             const res = await window.ImageCompressor.uploadCompressedImage(file, 'questions', { maxWidth: 1280, quality: 0.78 });
             editingQuestions[idx][field] = res.url;
             renderQuestionsEditorList();
+            saveActiveDraftNow();
             window.showToast(`Đã nén & tải ảnh (${res.summary})`, 'success');
         } catch (err) {
             window.showToast('Lỗi: ' + err.message, 'error');
@@ -2147,6 +2484,7 @@
         if (editingQuestions[idx]) {
             editingQuestions[idx][field] = '';
             renderQuestionsEditorList();
+            saveActiveDraftNow();
         }
     }
 
@@ -2196,7 +2534,8 @@
         };
 
         try {
-            let lessonId = editingQuizLesson.id;
+            const draftLessonId = editingQuizLesson.id || null;
+            let lessonId = draftLessonId;
             if (lessonId) {
                 const { error } = await window.sb.from('lessons').update(payload).eq('id', lessonId);
                 if (error) throw error;
@@ -2212,18 +2551,49 @@
             });
             if (rpcErr) throw rpcErr;
 
+            clearSavedDraft('quiz', selectedCourse.id, draftLessonId);
+            setActiveEditorMeta(null);
+            window.AppUI?.invalidateCatalogCache?.();
             window.showToast(`Đã lưu đề thi "${title}" (${editingQuestions.length} câu).`, 'success');
-            closeLessonEditor();
+            closeLessonEditor(true);
         } catch (err) {
             window.showToast('Lỗi lưu đề thi: ' + err.message, 'error');
             if (btn) btn.disabled = false;
         }
     }
 
-    async function closeLessonEditor() {
+    function discardActiveDraft() {
+        if (!selectedCourse) return;
+        const isTheory = Boolean(editingTheoryLesson);
+        const isQuiz = Boolean(editingQuizLesson);
+        if (!isTheory && !isQuiz) return;
+        const lessonId = isTheory ? (editingTheoryLesson.id || null) : (editingQuizLesson.id || null);
+
+        window.showConfirmModal(
+            'Hủy bản nháp',
+            'Xóa bản nháp đã lưu trên trình duyệt và tải lại nội dung gốc chưa chỉnh sửa?',
+            'Hủy bản nháp',
+            async (ok) => {
+                if (!ok) return;
+                clearSavedDraft(isTheory ? 'theory' : 'quiz', selectedCourse.id, lessonId);
+                lastDraftSavedAt = 0;
+                if (isTheory) openTheoryEditor(lessonId, true);
+                else await openQuizEditor(lessonId, true);
+                window.showToast('Đã hủy bản nháp.', 'info');
+            }
+        );
+    }
+
+    async function closeLessonEditor(alreadySaved = false) {
+        if (!alreadySaved) {
+            flushActiveDraft();
+        }
+        setActiveEditorMeta(null);
         editingQuizLesson = null;
         editingTheoryLesson = null;
         editingQuestions = [];
+        editingQuizRawImport = '';
+        lastDraftSavedAt = 0;
         await loadCourseContentData(selectedCourse.id);
         renderActiveTab();
     }
@@ -2410,6 +2780,7 @@
         const rpcName = currentlyHas ? 'admin_revoke_course' : 'admin_grant_course';
         const { error } = await window.sb.rpc(rpcName, { p_user_id: userId, p_course_id: courseId });
         if (error) { window.showToast('Lỗi: ' + error.message, 'error'); return; }
+        window.AppUI?.invalidateCatalogCache?.();
         window.showToast(currentlyHas ? 'Đã gỡ học viên khỏi khóa học.' : 'Đã thêm học viên vào khóa học.', 'success');
         await loadOverviewData();
         closeDynamicModal();
@@ -2705,6 +3076,7 @@
     }
 
     async function reloadAll() {
+        flushActiveDraft();
         await loadOverviewData();
         renderActiveTab();
         window.showToast('Đã làm mới dữ liệu.', 'info');
@@ -2715,8 +3087,14 @@
         if (m) m.remove();
     }
 
+    window.addEventListener('pagehide', flushActiveDraft);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') flushActiveDraft();
+    });
+
     window.AdminPanel = {
         renderAdminView,
+        flushActiveDraft,
         toggleSidebar,
         switchTab,
         openSchoolCourses,
@@ -2748,10 +3126,12 @@
         deleteSection,
         deleteLesson,
         openTheoryEditor,
+        onTheoryFieldChange,
         refreshTheoryPreview,
         insertTheoryImage,
         saveTheoryLesson,
         openQuizEditor,
+        onQuizMetaChange,
         loadTxtFileToImporter,
         importFromRawText,
         addBlankQuestion,
@@ -2765,6 +3145,7 @@
         clearQImage,
         previewAllQuestionsLatex,
         saveQuizLesson,
+        discardActiveDraft,
         closeLessonEditor,
         renderUsersTab,
         openPointModal,

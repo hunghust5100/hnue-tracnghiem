@@ -6,17 +6,187 @@
 (function () {
     const LOCAL_HISTORY_KEY = 'hnue_v3_history';
     const LOCAL_WRONG_KEY = 'hnue_v3_wrong_bank';
+    const PROGRESS_PREFIX = 'lcmd_quiz_prog_v1_';
+    const PROGRESS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
     let currentQuestions = [];
     let currentQuizMode = 'instant';
     let isQuizSubmitted = false;
     let currentCourse = null;
     let currentLessonId = null;
+    let currentSessionKind = 'lesson'; // 'lesson' | 'mock' | 'retake'
     let currentQuizTitle = 'Bài trắc nghiệm';
     let currentTimeLimitMins = 0;
 
     let timerInterval = null;
     let totalSecondsLeft = 0;
+
+    function getUserScopeKey() {
+        return (window.AppAuth && window.AppAuth.user && window.AppAuth.user.id) ? window.AppAuth.user.id : 'guest';
+    }
+
+    function getLessonProgressKey(lessonId) {
+        return `${PROGRESS_PREFIX}${getUserScopeKey()}_lesson_${lessonId}`;
+    }
+
+    function getSessionProgressKey(kind, courseSlug) {
+        return `${PROGRESS_PREFIX}${getUserScopeKey()}_${kind}_${courseSlug}`;
+    }
+
+    function isQuestionAnswered(q) {
+        if (!q) return false;
+        if (q.isGraded) return true;
+        if (q.type === 'truefalse') return Object.keys(q.userTFAnswers || {}).length > 0;
+        if (q.type === 'fill') return Boolean(q.userAnswers && q.userAnswers[0] && String(q.userAnswers[0]).trim());
+        return Boolean(q.userAnswers && q.userAnswers.length > 0);
+    }
+
+    function countAnsweredQuestions(questions = currentQuestions) {
+        let count = 0;
+        (questions || []).forEach(q => { if (isQuestionAnswered(q)) count++; });
+        return count;
+    }
+
+    function readProgressItem(key) {
+        if (!key) return null;
+        try {
+            const raw = localStorage.getItem(key);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object') return null;
+            if (parsed.savedAt && (Date.now() - parsed.savedAt > PROGRESS_TTL_MS)) {
+                localStorage.removeItem(key);
+                return null;
+            }
+            return parsed;
+        } catch {
+            return null;
+        }
+    }
+
+    function writeProgressItem(key, data) {
+        if (!key) return;
+        try { localStorage.setItem(key, JSON.stringify(data)); } catch {}
+    }
+
+    function removeProgressItem(key) {
+        if (!key) return;
+        try { localStorage.removeItem(key); } catch {}
+    }
+
+    function getActiveProgressKey() {
+        if (currentSessionKind === 'lesson' && currentLessonId) {
+            return getLessonProgressKey(currentLessonId);
+        }
+        if ((currentSessionKind === 'mock' || currentSessionKind === 'retake') && currentCourse && currentCourse.slug) {
+            return getSessionProgressKey(currentSessionKind, currentCourse.slug);
+        }
+        return null;
+    }
+
+    function saveCurrentProgress() {
+        if (isQuizSubmitted || !currentQuestions.length) return;
+        const key = getActiveProgressKey();
+        if (!key) return;
+
+        const answeredCount = countAnsweredQuestions(currentQuestions);
+
+        if (currentSessionKind === 'lesson') {
+            if (answeredCount === 0) {
+                removeProgressItem(key);
+                return;
+            }
+            const answers = {};
+            currentQuestions.forEach(q => {
+                if (!isQuestionAnswered(q)) return;
+                const qKey = q.dbId || q.id;
+                answers[qKey] = {
+                    userAnswers: Array.isArray(q.userAnswers) ? q.userAnswers : [],
+                    userTFAnswers: q.userTFAnswers && typeof q.userTFAnswers === 'object' ? q.userTFAnswers : {},
+                    isGraded: Boolean(q.isGraded),
+                    isCorrect: Boolean(q.isCorrect),
+                    pointsEarned: typeof q.pointsEarned === 'number' ? q.pointsEarned : 0,
+                    tfCorrectCount: typeof q.tfCorrectCount === 'number' ? q.tfCorrectCount : 0
+                };
+            });
+            writeProgressItem(key, {
+                kind: 'lesson',
+                lessonId: currentLessonId,
+                courseId: currentCourse ? currentCourse.id : null,
+                courseSlug: currentCourse ? currentCourse.slug : '',
+                title: currentQuizTitle,
+                mode: currentQuizMode,
+                answeredCount,
+                totalCount: currentQuestions.length,
+                savedAt: Date.now(),
+                answers
+            });
+        } else {
+            writeProgressItem(key, {
+                kind: currentSessionKind,
+                course: currentCourse,
+                title: currentQuizTitle,
+                mode: currentQuizMode,
+                timeLimitMins: currentTimeLimitMins,
+                totalSecondsLeft,
+                answeredCount,
+                totalCount: currentQuestions.length,
+                savedAt: Date.now(),
+                questions: currentQuestions
+            });
+        }
+    }
+
+    function clearCurrentProgress() {
+        removeProgressItem(getActiveProgressKey());
+    }
+
+    function getLessonProgressSummary(lessonId) {
+        if (!lessonId) return null;
+        const saved = readProgressItem(getLessonProgressKey(lessonId));
+        if (!saved || !saved.answeredCount) return null;
+        return {
+            answeredCount: Number(saved.answeredCount || 0),
+            totalCount: Number(saved.totalCount || 0),
+            mode: saved.mode || 'instant',
+            savedAt: saved.savedAt || 0
+        };
+    }
+
+    function getCourseSavedSessions(courseSlug) {
+        if (!courseSlug) return [];
+        const list = [];
+        ['mock', 'retake'].forEach(kind => {
+            const saved = readProgressItem(getSessionProgressKey(kind, courseSlug));
+            if (saved && Array.isArray(saved.questions) && saved.questions.length > 0) {
+                list.push({
+                    kind,
+                    title: saved.title || (kind === 'mock' ? 'Thi thử ngẫu nhiên' : 'Ôn lại câu làm sai'),
+                    answeredCount: Number(saved.answeredCount || 0),
+                    totalCount: Number(saved.totalCount || saved.questions.length),
+                    timeLimitMins: Number(saved.timeLimitMins || 0),
+                    totalSecondsLeft: Number(saved.totalSecondsLeft || 0),
+                    mode: saved.mode || 'instant',
+                    savedAt: saved.savedAt || 0
+                });
+            }
+        });
+        return list.sort((a, b) => b.savedAt - a.savedAt);
+    }
+
+    function clearSavedSession(kind, courseSlug) {
+        if (!kind || !courseSlug) return;
+        removeProgressItem(getSessionProgressKey(kind, courseSlug));
+    }
+
+    function isQuizViewVisible() {
+        const v = document.getElementById('view-quiz');
+        return Boolean(v && !v.classList.contains('hidden'));
+    }
+
+    function hasActiveQuiz() {
+        return isQuizViewVisible() && !isQuizSubmitted && currentQuestions.length > 0;
+    }
 
     function getLocalHistory() {
         try { return JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY) || '[]'); } catch { return []; }
@@ -190,16 +360,20 @@
         display.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
     }
 
-    function startTimer(minutes) {
+    function startTimerFromSeconds(seconds) {
         stopTimer();
         const badge = document.getElementById('quiz-timer-badge');
-        if (!minutes || minutes <= 0) {
+        const secs = Math.max(0, Math.floor(Number(seconds) || 0));
+        if (secs <= 0) {
             if (badge) badge.classList.add('hidden');
             totalSecondsLeft = 0;
             return;
         }
-        totalSecondsLeft = minutes * 60;
-        if (badge) badge.classList.remove('hidden', 'warning-timer');
+        totalSecondsLeft = secs;
+        if (badge) {
+            badge.classList.remove('hidden');
+            badge.classList.toggle('warning-timer', totalSecondsLeft <= 120);
+        }
         updateTimerDisplay();
         timerInterval = setInterval(() => {
             totalSecondsLeft--;
@@ -208,19 +382,33 @@
                 stopTimer();
                 window.showToast && window.showToast('Đã hết thời gian làm bài. Hệ thống tự động nộp bài.', 'warning');
                 executeSubmitQuiz();
+            } else if (totalSecondsLeft % 5 === 0) {
+                saveCurrentProgress();
             }
             updateTimerDisplay();
         }, 1000);
     }
 
+    function startTimer(minutes) {
+        if (!minutes || minutes <= 0) {
+            stopTimer();
+            const badge = document.getElementById('quiz-timer-badge');
+            if (badge) badge.classList.add('hidden');
+            totalSecondsLeft = 0;
+            return;
+        }
+        startTimerFromSeconds(minutes * 60);
+    }
+
     function cleanup() {
+        saveCurrentProgress();
         stopTimer();
         setMobileNavVisibility(false);
         const floatingBar = document.getElementById('mobile-floating-bar');
         if (floatingBar) floatingBar.classList.add('hidden');
     }
 
-    async function loadAndStartLessonQuiz(lessonId, mode = 'instant') {
+    async function loadAndStartLessonQuiz(lessonId, mode = null) {
         const view = document.getElementById('view-quiz');
         if (!view) return;
         cleanup();
@@ -272,15 +460,39 @@
                 return;
             }
 
+            const saved = readProgressItem(getLessonProgressKey(lesson.id));
+            const resolvedMode = mode || (saved && saved.mode) || 'instant';
+
             currentCourse = lesson.courses || null;
             currentLessonId = lesson.id;
+            currentSessionKind = 'lesson';
             currentQuizTitle = cleanLabel(lesson.title);
-            currentQuizMode = mode;
+            currentQuizMode = resolvedMode;
             currentTimeLimitMins = 0;
             isQuizSubmitted = false;
             currentQuestions = qRows.map((row, idx) => dbQuestionToRuntime(row, idx));
 
+            let restoredCount = 0;
+            if (saved && saved.answers && typeof saved.answers === 'object') {
+                currentQuestions.forEach(q => {
+                    const savedQ = saved.answers[q.dbId] || saved.answers[q.id];
+                    if (!savedQ) return;
+                    q.userAnswers = Array.isArray(savedQ.userAnswers) ? savedQ.userAnswers : [];
+                    q.userTFAnswers = savedQ.userTFAnswers && typeof savedQ.userTFAnswers === 'object' ? savedQ.userTFAnswers : {};
+                    if (savedQ.isGraded) {
+                        q.isGraded = true;
+                        q.isCorrect = Boolean(savedQ.isCorrect);
+                        q.pointsEarned = typeof savedQ.pointsEarned === 'number' ? savedQ.pointsEarned : 0;
+                        q.tfCorrectCount = typeof savedQ.tfCorrectCount === 'number' ? savedQ.tfCorrectCount : 0;
+                    }
+                    if (isQuestionAnswered(q)) restoredCount++;
+                });
+            }
+
             renderQuizShell();
+            if (restoredCount > 0) {
+                window.showToast && window.showToast(`Đã khôi phục tiến độ bài làm (${restoredCount}/${currentQuestions.length} câu).`, 'info');
+            }
         } catch (err) {
             console.error(err);
             view.innerHTML = `
@@ -382,15 +594,25 @@
 
             currentCourse = course;
             currentLessonId = null;
+            currentSessionKind = 'mock';
             const scopeLabel = sectionTitle ? ` (${cleanLabel(sectionTitle)})` : '';
             currentQuizTitle = `Thi thử ngẫu nhiên${scopeLabel} · ${selected.length} câu`;
             currentQuizMode = mode;
             currentTimeLimitMins = Number(timeMins) || 0;
+            totalSecondsLeft = currentTimeLimitMins > 0 ? currentTimeLimitMins * 60 : 0;
             isQuizSubmitted = false;
             currentQuestions = selected;
 
+            if (course.slug) {
+                const targetHash = `#/quiz/mock/${encodeURIComponent(course.slug)}`;
+                if (window.location.hash !== targetHash) {
+                    window.history.pushState(null, '', targetHash);
+                }
+            }
+
             renderQuizShell();
             if (currentTimeLimitMins > 0) startTimer(currentTimeLimitMins);
+            saveCurrentProgress();
         } catch (err) {
             console.error(err);
             window.showToast('Lỗi tạo đề thi thử: ' + err.message, 'error');
@@ -410,9 +632,11 @@
 
         currentCourse = course;
         currentLessonId = null;
+        currentSessionKind = 'retake';
         currentQuizTitle = `Ôn lại câu làm sai (${bank.length} câu)`;
         currentQuizMode = mode;
         currentTimeLimitMins = 0;
+        totalSecondsLeft = 0;
         isQuizSubmitted = false;
         currentQuestions = JSON.parse(JSON.stringify(bank)).map((q, idx) => ({
             ...q,
@@ -423,7 +647,47 @@
             isCorrect: false
         }));
 
+        if (course.slug) {
+            const targetHash = `#/quiz/retake/${encodeURIComponent(course.slug)}`;
+            if (window.location.hash !== targetHash) {
+                window.history.pushState(null, '', targetHash);
+            }
+        }
+
         renderQuizShell();
+        saveCurrentProgress();
+    }
+
+    function resumeSavedSession(kind, courseSlug) {
+        const view = document.getElementById('view-quiz');
+        if (!view || !courseSlug) return false;
+        const saved = readProgressItem(getSessionProgressKey(kind, courseSlug));
+        if (!saved || !Array.isArray(saved.questions) || saved.questions.length === 0) {
+            window.showToast && window.showToast('Không tìm thấy bài làm dở để khôi phục.', 'info');
+            window.location.hash = `#/course/${encodeURIComponent(courseSlug)}`;
+            return false;
+        }
+
+        cleanup();
+        window.AppRouter && window.AppRouter.showViewOnly('quiz');
+
+        currentCourse = saved.course || { slug: courseSlug, title: courseSlug };
+        currentLessonId = null;
+        currentSessionKind = kind;
+        currentQuizTitle = saved.title || (kind === 'mock' ? 'Thi thử ngẫu nhiên' : 'Ôn lại câu làm sai');
+        currentQuizMode = saved.mode || 'instant';
+        currentTimeLimitMins = Number(saved.timeLimitMins || 0);
+        totalSecondsLeft = Number(saved.totalSecondsLeft || 0);
+        isQuizSubmitted = false;
+        currentQuestions = saved.questions;
+
+        renderQuizShell();
+        if (currentTimeLimitMins > 0 && totalSecondsLeft > 0) {
+            startTimerFromSeconds(totalSecondsLeft);
+        }
+        const answeredCount = countAnsweredQuestions(currentQuestions);
+        window.showToast && window.showToast(`Đã khôi phục "${currentQuizTitle}" (${answeredCount}/${currentQuestions.length} câu).`, 'info');
+        return true;
     }
 
     function renderQuizShell() {
@@ -535,7 +799,10 @@
         currentQuestions.forEach(q => {
             const card = document.createElement('div');
             card.id = `card-${q.id}`;
-            card.className = `question-card ${q.isGraded ? (q.isCorrect ? 'correct' : 'incorrect') : ''}`;
+            const gradedClass = q.isGraded
+                ? ((q.isCorrect || (q.type === 'truefalse' && (q.pointsEarned || 0) > 0)) ? 'correct' : 'incorrect')
+                : '';
+            card.className = `question-card ${gradedClass}`.trim();
 
             let badgeText = 'Một đáp án';
             let badgeClass = 'badge-neutral';
@@ -560,9 +827,21 @@
             `;
 
             if (q.isGraded) {
-                html += q.isCorrect
-                    ? `<div class="feedback-badge feedback-correct">${Icons.check(14)} Chính xác</div>`
-                    : `<div class="feedback-badge feedback-incorrect">${Icons.x(14)} Chưa chính xác</div>`;
+                if (q.type === 'truefalse') {
+                    const cnt = typeof q.tfCorrectCount === 'number' ? q.tfCorrectCount : (q.isCorrect ? 4 : 0);
+                    const pts = typeof q.pointsEarned === 'number' ? q.pointsEarned : (cnt === 4 ? 1.0 : cnt === 3 ? 0.5 : cnt === 2 ? 0.2 : cnt === 1 ? 0.1 : 0);
+                    if (cnt === 4) {
+                        html += `<div class="feedback-badge feedback-correct">${Icons.check(14)} Đúng cả 4/4 ý (+1.0 điểm)</div>`;
+                    } else if (cnt > 0) {
+                        html += `<div class="feedback-badge feedback-partial">${Icons.check(14)} Đúng ${cnt}/4 ý (+${pts} điểm)</div>`;
+                    } else {
+                        html += `<div class="feedback-badge feedback-incorrect">${Icons.x(14)} Chưa chính xác ý nào (0 điểm)</div>`;
+                    }
+                } else {
+                    html += q.isCorrect
+                        ? `<div class="feedback-badge feedback-correct">${Icons.check(14)} Chính xác</div>`
+                        : `<div class="feedback-badge feedback-incorrect">${Icons.x(14)} Chưa chính xác</div>`;
+                }
             }
 
             if (q.type === 'truefalse') {
@@ -723,6 +1002,7 @@
             gradeIndividualQuestion(qId);
             renderSidebarNav();
         }
+        saveCurrentProgress();
     }
 
     function handleMultipleSelection(qId) {
@@ -736,6 +1016,7 @@
                 updateInstantActionZone(qId);
                 renderSidebarNav();
             }
+            saveCurrentProgress();
         }, 0);
     }
 
@@ -749,6 +1030,7 @@
             updateInstantActionZone(qId);
             renderSidebarNav();
         }
+        saveCurrentProgress();
     }
 
     function handleFillKeyPress(e, qId) {
@@ -769,6 +1051,7 @@
             updateInstantActionZone(qId);
             renderSidebarNav();
         }
+        saveCurrentProgress();
     }
 
     function calculateScore10System(questions) {
@@ -956,11 +1239,12 @@
         }
 
         updateProgress();
+        saveCurrentProgress();
     }
 
     function submitQuiz() {
         if (!currentQuestions.length || isQuizSubmitted) return;
-        const unanswered = currentQuestions.filter(q => !q.isGraded && q.userAnswers.length === 0).length;
+        const unanswered = currentQuestions.filter(q => !isQuestionAnswered(q)).length;
         if (unanswered > 0) {
             window.showConfirmModal(
                 'Xác nhận nộp bài',
@@ -977,6 +1261,7 @@
         stopTimer();
         currentQuestions.forEach(q => { if (!q.isGraded) gradeIndividualQuestion(q.id); });
         isQuizSubmitted = true;
+        clearCurrentProgress();
 
         const res = calculateScore10System(currentQuestions);
         const total = currentQuestions.length;
@@ -1037,10 +1322,13 @@
         currentQuestions.forEach(q => {
             const btn = document.getElementById(`nav-btn-${q.id}`);
             const mBtn = document.getElementById(`mobile-nav-btn-${q.id}`);
-            const state = q.isGraded ? (q.isCorrect ? 'correct' : 'incorrect') : (q.userAnswers.length > 0 ? 'answered' : '');
+            const answered = isQuestionAnswered(q);
+            const state = q.isGraded
+                ? ((q.isCorrect || (q.type === 'truefalse' && (q.pointsEarned || 0) > 0)) ? 'correct' : 'incorrect')
+                : (answered ? 'answered' : '');
             if (btn) btn.className = `q-nav-btn ${state}`.trim();
             if (mBtn) mBtn.className = `q-nav-btn ${state}`.trim();
-            if (q.isGraded || q.userAnswers.length > 0) answeredCount++;
+            if (answered) answeredCount++;
         });
 
         const pct = total > 0 ? Math.round((answeredCount / total) * 100) : 0;
@@ -1119,14 +1407,20 @@
             q.userTFAnswers = {};
             q.isGraded = false;
             q.isCorrect = false;
+            q.pointsEarned = 0;
+            q.tfCorrectCount = 0;
         });
         isQuizSubmitted = false;
+        clearCurrentProgress();
         const summary = document.getElementById('score-summary');
         if (summary) summary.classList.add('hidden');
         renderQuestions();
         renderSidebarNav();
         window.scrollTo({ top: 0, behavior: 'smooth' });
         if (currentTimeLimitMins > 0) startTimer(currentTimeLimitMins);
+        if (currentSessionKind === 'mock' || currentSessionKind === 'retake') {
+            saveCurrentProgress();
+        }
     }
 
     function reportQuestionError(qId) {
@@ -1144,11 +1438,24 @@
         });
     }
 
+    window.addEventListener('pagehide', () => {
+        if (hasActiveQuiz()) saveCurrentProgress();
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden' && hasActiveQuiz()) saveCurrentProgress();
+    });
+
     window.QuizEngine = {
         loadAndStartLessonQuiz,
         startMockExam,
         startRetakeWrong,
+        resumeSavedSession,
         cleanup,
+        saveCurrentProgress,
+        getLessonProgressSummary,
+        getCourseSavedSessions,
+        clearSavedSession,
+        hasActiveQuiz,
         handleUserSelection,
         handleMultipleSelection,
         handleFillInput,
