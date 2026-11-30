@@ -738,6 +738,8 @@ body.admin-sidebar-open { overflow: hidden; }
 .admin-opt-check { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; }
 
 .preview-q-item { padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.preview-q-text { white-space: pre-wrap; line-height: 1.6; }
+.preview-q-exp { margin-top: 8px; padding: 10px 12px; background: var(--info-soft); border: 1px solid var(--info-border); border-left: 3px solid var(--info); border-radius: var(--radius-sm); }
 .admin-grant-list { display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow-y: auto; }
 .admin-grant-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
 

@@ -197,18 +197,48 @@ function slugifyVN(text) {
         .slice(0, 80) || ('course-' + Date.now());
 }
 
-function formatExplanationHTML(expText) {
-    if (!expText) return '<div class="exp-plain-text">Không có giải thích cụ thể.</div>';
+function formatTextWithLineBreaks(rawText) {
+    const normalized = String(rawText || '')
+        .replace(/\r\n?/g, '\n')
+        .replace(/<br\s*\/?>/gi, '\n');
 
-    const hasItems = /(?:^|\s-\s*|\n\s*)[a-d]\)/m.test(expText);
+    // Protect multi-line display math blocks ($$...$$ and \[...\]) so KaTeX parses them intact
+    const mathTokens = [];
+    const withPlaceholders = normalized.replace(/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]/g, (match) => {
+        const idx = mathTokens.length;
+        mathTokens.push(escapeHTML(match));
+        return `@@EXP_MATH_${idx}@@`;
+    });
+
+    const escaped = escapeHTML(withPlaceholders).replace(/\n/g, '<br>');
+    return escaped.replace(/@@EXP_MATH_(\d+)@@/g, (_, idx) => mathTokens[Number(idx)] || '');
+}
+
+function formatExplanationHTML(expText) {
+    if (!expText || !String(expText).trim()) {
+        return '<div class="exp-plain-text">Không có giải thích cụ thể.</div>';
+    }
+
+    const cleaned = String(expText)
+        .replace(/\r\n?/g, '\n')
+        .replace(/\n+\s*---\s*$/, '')
+        .trim();
+
+    if (!cleaned) {
+        return '<div class="exp-plain-text">Không có giải thích cụ thể.</div>';
+    }
+
+    const hasItems = /(?:^|\n)\s*(?:-\s*)?[a-d]\)|\s+-\s*[a-d]\)/i.test(cleaned);
 
     if (hasItems) {
-        const parts = expText.split(/(?=\s*-\s*[a-d]\)|\s*^[a-d]\))/m).filter(p => p && p.trim());
+        const parts = cleaned
+            .split(/(?=(?:^|\n)\s*(?:-\s*)?[a-d]\)|\s+-\s*[a-d]\))/i)
+            .filter(p => p && p.trim());
         let html = '<div class="exp-structured-list">';
 
         parts.forEach(part => {
-            const cleanPart = part.replace(/^-\s*/, '').trim();
-            const itemMatch = cleanPart.match(/^([a-d]\))\s*(ĐÚNG|SAI)?\.?\s*([\s\S]*)$/i);
+            const cleanPart = part.replace(/^\s*-\s*/, '').trim();
+            const itemMatch = cleanPart.match(/^([a-d]\))\s*(ĐÚNG|SAI)?[.:]?\s*([\s\S]*)$/i);
 
             if (itemMatch) {
                 const letter = itemMatch[1].toLowerCase();
@@ -228,10 +258,10 @@ function formatExplanationHTML(expText) {
                             <span class="exp-item-letter">${letter}</span>
                             ${keyBadge}
                         </div>
-                        <div class="exp-item-text">${escapeHTML(detail)}</div>
+                        <div class="exp-item-text">${formatTextWithLineBreaks(detail)}</div>
                     </div>`;
             } else {
-                html += `<div class="exp-plain-text">${escapeHTML(cleanPart)}</div>`;
+                html += `<div class="exp-plain-text">${formatTextWithLineBreaks(cleanPart)}</div>`;
             }
         });
 
@@ -239,7 +269,7 @@ function formatExplanationHTML(expText) {
         return html;
     }
 
-    return `<div class="exp-plain-text">${escapeHTML(expText)}</div>`;
+    return `<div class="exp-plain-text">${formatTextWithLineBreaks(cleaned)}</div>`;
 }
 
 /* Safe KaTeX rendering helper */

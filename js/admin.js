@@ -2075,8 +2075,8 @@
                     ${optionsEditorHtml}
 
                     <div class="form-group" style="margin-top:10px; margin-bottom:6px;">
-                        <label class="form-label">Giải thích (hỗ trợ LaTeX)</label>
-                        <textarea class="form-textarea" rows="2" placeholder="Giải thích đáp án..." oninput="AdminPanel.updateQField(${idx}, 'explanation', this.value)">${escapeHTML(q.explanation || '')}</textarea>
+                        <label class="form-label">Giải thích (hỗ trợ LaTeX &amp; xuống dòng)</label>
+                        <textarea class="form-textarea" rows="4" placeholder="Giải thích đáp án..." oninput="AdminPanel.updateQField(${idx}, 'explanation', this.value)">${escapeHTML(q.explanation || '')}</textarea>
                     </div>
 
                     <div class="admin-img-bar">
@@ -2161,12 +2161,12 @@
                     <div id="admin-latex-preview-body" style="max-height:70vh; overflow-y:auto;">
                         ${editingQuestions.map((q, i) => `
                             <div class="preview-q-item">
-                                <strong>Câu ${i + 1}:</strong> ${escapeHTML(q.question_text)}
+                                <div class="preview-q-text"><strong>Câu ${i + 1}:</strong> ${typeof formatTextWithLineBreaks === 'function' ? formatTextWithLineBreaks(q.question_text) : escapeHTML(q.question_text)}</div>
                                 ${q.image_url ? `<div><img src="${escapeHTML(q.image_url)}" class="q-media-img" style="max-height:180px;"></div>` : ''}
                                 ${q.question_type === 'fill'
                                     ? `<div style="margin-top:4px;"><em>Đáp số:</em> ${escapeHTML(q.fill_answer)}</div>`
                                     : `<ul style="margin:6px 0 6px 20px;">${(q.options || []).map(o => `<li style="${(q.question_type === 'truefalse' ? o.isDung : o.isCorrect) ? 'color:#047857;font-weight:700;' : ''}">${escapeHTML(o.letter)}. ${escapeHTML(o.text)}</li>`).join('')}</ul>`}
-                                ${q.explanation ? `<div class="admin-cell-sub"><strong>Giải thích:</strong> ${escapeHTML(q.explanation)}</div>` : ''}
+                                ${q.explanation ? `<div class="preview-q-exp"><div class="explanation-title" style="margin-bottom:4px;">Giải thích chi tiết</div>${formatExplanationHTML(q.explanation)}</div>` : ''}
                             </div>
                         `).join('')}
                     </div>

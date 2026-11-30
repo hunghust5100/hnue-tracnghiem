@@ -1796,11 +1796,12 @@ button, .btn, .option-item, .lesson-item-card, .sbr-chip, .filter-pill, .pill-op
 }
 
 .explanation-title { font-size: 0.82rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; color: var(--info); margin-bottom: 6px; }
-.exp-plain-text { font-size: 0.91rem; color: var(--text-main); white-space: pre-wrap; line-height: 1.65; }
+.exp-plain-text { font-size: 0.91rem; color: var(--text-main); white-space: pre-wrap; word-break: break-word; line-height: 1.65; }
 .exp-structured-list { display: flex; flex-direction: column; gap: 8px; }
 .exp-structured-item { background: #fff; border: 1px solid var(--info-border); border-radius: var(--radius-sm); padding: 10px 12px; }
 .exp-item-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .exp-item-letter { font-weight: 800; }
+.exp-item-text { font-size: 0.9rem; color: var(--text-main); white-space: pre-wrap; word-break: break-word; line-height: 1.65; }
 .exp-key-badge { font-size: 0.72rem; font-weight: 800; padding: 2px 7px; border-radius: 5px; }
 .exp-badge-dung { background: var(--success-soft); color: var(--success-text); }
 .exp-badge-sai { background: var(--danger-soft); color: var(--danger-text); }
@@ -2403,7 +2404,7 @@ button, .btn, .option-item, .lesson-item-card, .sbr-chip, .filter-pill, .pill-op
     .btn-action-zone .btn { width: 100%; min-height: 42px; }
 
     .explanation-box { padding: 13px 14px; margin-top: 12px; }
-    .exp-plain-text { font-size: 0.88rem; }
+    .exp-plain-text, .exp-item-text { font-size: 0.88rem; }
 
     .summary-card { padding: 20px 16px; border-radius: var(--radius-lg); }
     .summary-score-badge { font-size: 1.9rem; }
