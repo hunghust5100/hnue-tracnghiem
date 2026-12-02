@@ -56,6 +56,69 @@ function parseViettelPaySms(rawMessage: string): {
   return { parsedAmount, parsedOrderCode };
 }
 
+function extractPayloadFromRaw(rawBody: string, contentType: string): {
+  sender: string;
+  message: string;
+  receivedAt: string;
+} {
+  const trimmed = rawBody.trim();
+  if (!trimmed) return { sender: '', message: '', receivedAt: '' };
+
+  // 1. Try standard JSON (also handle raw newlines injected inside SMS templates)
+  if (trimmed.startsWith('{') || contentType.includes('application/json')) {
+    const candidates = [trimmed, trimmed.replace(/\r?\n/g, ' ')];
+    for (const candidate of candidates) {
+      try {
+        const obj = JSON.parse(candidate);
+        if (obj && typeof obj === 'object') {
+          const sender = String(obj.sender ?? obj.from ?? obj.phone ?? obj.pni ?? '').trim();
+          const message = String(obj.message ?? obj.msg ?? obj.text ?? obj.content ?? obj.body ?? '').trim();
+          const receivedAt = String(obj.receivedAt ?? obj.received_at ?? obj.time ?? obj.timestamp ?? obj.rt ?? '').trim();
+          return { sender, message, receivedAt };
+        }
+      } catch {
+        // try next candidate
+      }
+    }
+  }
+
+  // 2. Try x-www-form-urlencoded (e.g. sender=...&message=...)
+  if (contentType.includes('application/x-www-form-urlencoded') || (!trimmed.startsWith('{') && /(?:^|&)(message|msg|text|body)=/i.test(trimmed))) {
+    const params = new URLSearchParams(trimmed);
+    const msgParam = params.get('message') ?? params.get('msg') ?? params.get('text') ?? params.get('body') ?? '';
+    if (msgParam) {
+      return {
+        sender: (params.get('sender') ?? params.get('from') ?? params.get('pni') ?? '').trim(),
+        message: msgParam.trim(),
+        receivedAt: (params.get('receivedAt') ?? params.get('time') ?? params.get('rt') ?? '').trim(),
+      };
+    }
+  }
+
+  // 3. Fallback: plain-text SMS Forwarder template (e.g. "From : VIETTELPAY(...)\nTime : ...\nTK ViettelPay ...")
+  const lines = trimmed.split(/\r?\n/);
+  let sender = '';
+  let receivedAt = '';
+  const bodyLines: string[] = [];
+  for (const line of lines) {
+    const fromM = line.match(/^From\s*:\s*(.+)$/i);
+    const timeM = line.match(/^(?:Time|Received|Date)\s*:\s*(.+)$/i);
+    if (fromM && !sender && bodyLines.length === 0) {
+      sender = fromM[1].trim();
+    } else if (timeM && !receivedAt && bodyLines.length === 0) {
+      receivedAt = timeM[1].trim();
+    } else {
+      bodyLines.push(line);
+    }
+  }
+
+  return {
+    sender,
+    message: (bodyLines.join('\n').trim() || trimmed),
+    receivedAt,
+  };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -65,23 +128,17 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Method not allowed' }, 405);
   }
 
+  const urlObj = new URL(req.url);
   const expectedApiKey = (Deno.env.get('SMS_WEBHOOK_API_KEY') || '').trim();
-  const providedApiKey = (req.headers.get('x-api-key') || '').trim();
+  const providedApiKey = (req.headers.get('x-api-key') || urlObj.searchParams.get('key') || '').trim();
 
   if (!expectedApiKey || !providedApiKey || providedApiKey !== expectedApiKey) {
     return jsonResponse({ error: 'Invalid API Key' }, 401);
   }
 
-  let payload: { sender?: unknown; message?: unknown; receivedAt?: unknown } = {};
-  try {
-    payload = await req.json();
-  } catch {
-    return jsonResponse({ error: 'Invalid JSON body' }, 400);
-  }
-
-  const sender = String(payload.sender ?? '').trim();
-  const rawMessage = String(payload.message ?? '').trim();
-  const receivedAt = String(payload.receivedAt ?? '').trim();
+  const contentType = (req.headers.get('content-type') || '').toLowerCase();
+  const rawBody = await req.text();
+  const { sender, message: rawMessage, receivedAt } = extractPayloadFromRaw(rawBody, contentType);
 
   if (!rawMessage) {
     return jsonResponse({ status: 'ignored_empty', note: 'Empty SMS message' }, 200);
