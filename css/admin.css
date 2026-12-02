@@ -1127,3 +1127,39 @@ body.admin-sidebar-open { overflow: hidden; }
     color: #09090b;
 }
 
+.cfg-quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+}
+
+.cfg-chip-btn {
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.cfg-chip-btn:hover {
+    border-color: var(--text-main);
+    color: var(--text-main);
+}
+
+.admin-coupon-code {
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    letter-spacing: 0.03em;
+}
+
+

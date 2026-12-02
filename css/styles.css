@@ -2975,4 +2975,138 @@ button, .btn, .option-item, .lesson-item-card, .sbr-chip, .filter-pill, .pill-op
     background: rgba(0, 0, 0, 0.72);
 }
 
+/* ========================================================
+   SITE-WIDE PROMO BANNER, DISCOUNTS & CHECKOUT COUPON BOX
+======================================================== */
+.site-promo-bar {
+    background: #18181b;
+    color: #fafafa;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 0.84rem;
+}
+.site-promo-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 9px;
+    padding-bottom: 9px;
+}
+.site-promo-content {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+.site-promo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(251, 191, 36, 0.16);
+    color: #fde68a;
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    font-size: 0.71rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    flex-shrink: 0;
+}
+.site-promo-text {
+    font-weight: 600;
+    line-height: 1.4;
+}
+.site-promo-code-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    border: 1px dashed rgba(255, 255, 255, 0.38);
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: background 0.14s ease;
+}
+.site-promo-code-btn:hover { background: rgba(255, 255, 255, 0.22); }
+.site-promo-code-btn strong { font-family: var(--font-mono); letter-spacing: 0.03em; }
+.site-promo-close {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #a1a1aa;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.site-promo-close:hover { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
+
+.price-strike { opacity: 0.72; font-weight: 500; text-decoration: line-through; }
+.course-price-orig-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 3px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+}
+.course-discount-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--warning-soft);
+    color: var(--warning-text);
+    border: 1px solid var(--warning-border);
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+.course-coupon-box {
+    margin: 2px 0 12px;
+}
+.course-coupon-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+.course-coupon-row .form-input { flex: 1; min-width: 0; }
+.course-coupon-err {
+    margin-top: 6px;
+    font-size: 0.78rem;
+    color: var(--danger-text);
+    font-weight: 600;
+}
+.course-coupon-applied {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--success-soft);
+    border: 1px solid var(--success-border);
+    color: var(--success-text);
+    font-size: 0.8rem;
+}
+.course-coupon-applied-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.course-coupon-applied-info strong { font-family: var(--font-mono); }
+
+:root[data-theme="dark"] .site-promo-bar {
+    background: #141418;
+    border-bottom-color: var(--border);
+}
+
+
 

@@ -15,6 +15,125 @@
     let currentCourseDetail = null;
     let splashDismissed = false;
 
+    let siteSettings = {
+        welcome_bonus_points: 0,
+        global_discount_percent: 0,
+        global_promo_enabled: false,
+        global_promo_text: '',
+        featured_coupon_code: ''
+    };
+    let siteSettingsLoadedAt = 0;
+    let courseCheckoutCoupon = { courseId: null, code: '', preview: null, errorMsg: '' };
+    const PROMO_DISMISS_KEY = 'lcmd_promo_dismissed_v1';
+
+    function getPromoSignature() {
+        return JSON.stringify({
+            pct: Number(siteSettings.global_discount_percent || 0),
+            txt: String(siteSettings.global_promo_text || ''),
+            code: String(siteSettings.featured_coupon_code || '')
+        });
+    }
+
+    function getEffectiveCoursePricing(course) {
+        const originalPrice = Math.max(0, Number(course?.price_points || 0));
+        if (originalPrice <= 0) {
+            return { originalPrice: 0, globalPct: 0, globalDiscount: 0, finalPrice: 0 };
+        }
+        const globalPct = Math.max(0, Math.min(100, Number(siteSettings.global_discount_percent || 0)));
+        const globalDiscount = Math.min(originalPrice, Math.round((originalPrice * globalPct) / 100));
+        const finalPrice = Math.max(0, originalPrice - globalDiscount);
+        return { originalPrice, globalPct, globalDiscount, finalPrice };
+    }
+
+    function renderPromoBanner(viewName = null) {
+        const bar = document.getElementById('site-promo-bar');
+        if (!bar) return;
+        const activeView = viewName || getActiveViewName();
+        const enabled = Boolean(siteSettings.global_promo_enabled);
+        const txt = String(siteSettings.global_promo_text || '').trim();
+        const code = String(siteSettings.featured_coupon_code || '').trim().toUpperCase();
+        const pct = Number(siteSettings.global_discount_percent || 0);
+
+        if (!enabled || activeView === 'admin' || (!txt && !code && pct <= 0)) {
+            bar.classList.add('hidden');
+            bar.innerHTML = '';
+            return;
+        }
+
+        try {
+            if (sessionStorage.getItem(PROMO_DISMISS_KEY) === getPromoSignature()) {
+                bar.classList.add('hidden');
+                return;
+            }
+        } catch {}
+
+        const displayMsg = txt || (pct > 0 ? `Ưu đãi toàn trang: Giảm ${pct}% tất cả khóa học có phí!` : `Nhập mã ${code} để được giảm giá khóa học!`);
+        bar.innerHTML = `
+            <div class="container site-promo-inner">
+                <div class="site-promo-content">
+                    <span class="site-promo-badge">${Icons.tag(13)} KHUYẾN MÃI</span>
+                    <span class="site-promo-text">${escapeHTML(displayMsg)}</span>
+                    ${code ? `
+                        <button type="button" class="site-promo-code-btn" onclick="AppUI.copyFeaturedCoupon('${escapeHTML(code)}')" title="Bấm để sao chép mã giảm giá">
+                            <span>Mã: <strong>${escapeHTML(code)}</strong></span>
+                            ${Icons.copy(12)}
+                        </button>
+                    ` : ''}
+                </div>
+                <button type="button" class="site-promo-close" onclick="AppUI.dismissPromoBanner()" aria-label="Đóng thông báo">${Icons.x(14)}</button>
+            </div>
+        `;
+        bar.classList.remove('hidden');
+    }
+
+    function dismissPromoBanner() {
+        try { sessionStorage.setItem(PROMO_DISMISS_KEY, getPromoSignature()); } catch {}
+        const bar = document.getElementById('site-promo-bar');
+        if (bar) bar.classList.add('hidden');
+    }
+
+    function copyFeaturedCoupon(code) {
+        if (!code) return;
+        navigator.clipboard?.writeText(code).then(() => {
+            window.showToast(`Đã sao chép mã ${code}. Dán vào ô Mã giảm giá khi mở khóa học!`, 'success');
+        }).catch(() => {
+            window.showToast(`Mã giảm giá: ${code}`, 'info');
+        });
+    }
+
+    async function loadSiteSettings(force = false) {
+        if (!force && siteSettingsLoadedAt && Date.now() - siteSettingsLoadedAt < 60 * 1000) {
+            return siteSettings;
+        }
+        try {
+            const { data, error } = await window.sb
+                .from('site_settings')
+                .select('welcome_bonus_points, global_discount_percent, global_promo_enabled, global_promo_text, featured_coupon_code')
+                .eq('id', 1)
+                .maybeSingle();
+            if (!error && data) {
+                siteSettings = {
+                    welcome_bonus_points: Number(data.welcome_bonus_points || 0),
+                    global_discount_percent: Number(data.global_discount_percent || 0),
+                    global_promo_enabled: Boolean(data.global_promo_enabled),
+                    global_promo_text: String(data.global_promo_text || ''),
+                    featured_coupon_code: String(data.featured_coupon_code || '')
+                };
+            }
+            siteSettingsLoadedAt = Date.now();
+        } catch {}
+        renderPromoBanner();
+        return siteSettings;
+    }
+
+    async function refreshSiteSettings() {
+        await loadSiteSettings(true);
+        const view = getActiveViewName();
+        if (view === 'home') renderCourseCardsGrid();
+        else if (view === 'school') renderSchoolCourseCardsGrid();
+        else if (view === 'course' && currentCourseDetail) await renderCourseDetailView(currentCourseDetail.slug);
+    }
+
     /* ---------- Top Progress Bar & White Splash ---------- */
     const TopLoader = {
         _timer: null,
@@ -317,7 +436,8 @@
             window.sb.rpc('get_courses_catalog'),
             currentUserId
                 ? window.sb.from('enrollments').select('course_id').eq('user_id', currentUserId)
-                : Promise.resolve({ data: [], error: null })
+                : Promise.resolve({ data: [], error: null }),
+            loadSiteSettings(force)
         ]);
 
         if (catalogRes.error) throw catalogRes.error;
@@ -498,12 +618,17 @@
             ? `${schoolCode} — ${schoolInfo.name}`
             : schoolCode;
 
+        const pricing = getEffectiveCoursePricing(c);
         let priceBadge = '';
         if (isFree) priceBadge = isEnrolled
             ? `<span class="course-badge badge-owned">Đã tham gia</span>`
             : `<span class="course-badge badge-free">Miễn phí</span>`;
         else if (isEnrolled) priceBadge = `<span class="course-badge badge-owned">Đã mở khóa</span>`;
-        else priceBadge = `<span class="course-badge badge-paid">${formatPoints(c.price_points)}</span>`;
+        else if (pricing.globalPct > 0) {
+            priceBadge = `<span class="course-badge badge-paid"><s class="price-strike">${pricing.originalPrice.toLocaleString('vi-VN')}</s> ${formatPoints(pricing.finalPrice)} (-${pricing.globalPct}%)</span>`;
+        } else {
+            priceBadge = `<span class="course-badge badge-paid">${formatPoints(c.price_points)}</span>`;
+        }
 
         let trialPill = '';
         if (!hasAccess && trialLimit > 0) {
@@ -566,6 +691,7 @@
             if (el) el.classList.toggle('hidden', v !== name);
         });
         if (name !== 'quiz' && window.QuizEngine) window.QuizEngine.cleanup();
+        renderPromoBanner(name);
 
         document.querySelectorAll('.header-nav-link').forEach(link => {
             const route = link.getAttribute('data-nav');
@@ -1032,11 +1158,22 @@
                        <div class="course-monogram">${escapeHTML(mono)}</div>
                    </div>`;
 
+            if (courseCheckoutCoupon.courseId !== course.id) {
+                courseCheckoutCoupon = { courseId: course.id, code: '', preview: null, errorMsg: '' };
+            }
+
             let sidePriceHtml = '';
             let sideNoticeHtml = '';
+            let sideCouponHtml = '';
             let sideActionsHtml = '';
 
             const escapedTitleForJs = escapeHTML(titleClean).replace(/'/g, "\\'");
+            const basePricing = getEffectiveCoursePricing(course);
+            const activePreview = (courseCheckoutCoupon.courseId === course.id && courseCheckoutCoupon.preview && courseCheckoutCoupon.preview.coupon_valid)
+                ? courseCheckoutCoupon.preview
+                : null;
+            const payablePrice = activePreview ? Number(activePreview.final_price) : basePricing.finalPrice;
+            const appliedCode = activePreview ? String(activePreview.coupon_code || '') : '';
 
             if (isFreeCourse) {
                 sidePriceHtml = isEnrolled
@@ -1059,8 +1196,13 @@
                     <div class="course-price-sub">Quyền Quản trị · Truy cập toàn bộ</div>
                 `;
             } else {
+                const hasAnyDiscount = payablePrice < course.price_points;
+                const priceTags = [];
+                if (basePricing.globalPct > 0) priceTags.push(`-${basePricing.globalPct}% toàn trang`);
+                if (activePreview) priceTags.push(`-${formatPoints(activePreview.coupon_discount_amount)} mã ${escapeHTML(appliedCode)}`);
                 sidePriceHtml = `
-                    <div class="course-price-value">${formatPoints(course.price_points)}</div>
+                    ${hasAnyDiscount ? `<div class="course-price-orig-row"><s class="price-strike">${formatPoints(course.price_points)}</s> <span class="course-discount-tag">${priceTags.join(' · ')}</span></div>` : ''}
+                    <div class="course-price-value ${payablePrice === 0 ? 'is-free' : ''}">${payablePrice === 0 ? '0 P (Miễn phí sau giảm)' : formatPoints(payablePrice)}</div>
                     <div class="course-price-sub">1.000 Point = 1.000 VNĐ</div>
                 `;
                 if (trialLimit > 0) {
@@ -1068,6 +1210,7 @@
                         ? `<div class="course-side-notice">Học thử miễn phí: đã dùng <strong>${trialUsed}/${trialLimit}</strong> lượt (còn <strong>${remainingTrials}</strong> lượt).</div>`
                         : `<div class="course-side-notice">Đăng nhập Google để nhận <strong>${trialLimit} lượt học thử</strong> miễn phí.</div>`;
                 }
+                sideCouponHtml = buildCourseCouponBoxHtml(course.id);
             }
 
             if (hasAccess) {
@@ -1116,15 +1259,15 @@
                     <button class="btn btn-primary" onclick="AppAuth.signInWithGoogle()">Đăng nhập Google</button>
                     <a href="#/nap-point" class="btn btn-secondary">Hướng dẫn nạp Point</a>
                 `;
-            } else if (userPoints >= course.price_points) {
+            } else if (userPoints >= payablePrice) {
                 sideActionsHtml = `
-                    <button class="btn btn-primary" onclick="AppUI.unlockCourseWithPoints('${course.id}', '${escapedTitleForJs}', ${course.price_points})">${Icons.unlock(15)} Mở khóa (${formatPoints(course.price_points)})</button>
+                    <button class="btn btn-primary" onclick="AppUI.unlockCourseWithPoints('${course.id}', '${escapedTitleForJs}', ${payablePrice}, '${escapeHTML(appliedCode)}')">${Icons.unlock(15)} Mở khóa (${formatPoints(payablePrice)})</button>
                     <div class="admin-cell-sub" style="text-align:center;">Số dư của bạn: <strong>${formatPoints(userPoints)}</strong></div>
                 `;
             } else {
                 sideActionsHtml = `
                     <a href="#/nap-point" class="btn btn-primary">${Icons.wallet(15)} Nạp Point (Zalo ${zaloPhone})</a>
-                    <div class="admin-cell-sub" style="text-align:center;">Số dư hiện tại: <strong>${formatPoints(userPoints)}</strong></div>
+                    <div class="admin-cell-sub" style="text-align:center;">Số dư hiện tại: <strong>${formatPoints(userPoints)}</strong> · Cần thêm <strong>${formatPoints(payablePrice - userPoints)}</strong></div>
                 `;
             }
 
@@ -1273,9 +1416,10 @@
                         <div class="course-side-card" id="course-unlock-panel">
                             ${sideVisualHtml}
                             <div class="course-side-body">
-                                <div class="course-price-block">${sidePriceHtml}</div>
+                                <div class="course-price-block" id="course-price-block">${sidePriceHtml}</div>
                                 ${sideNoticeHtml}
-                                <div class="course-side-actions">${sideActionsHtml}</div>
+                                <div id="course-coupon-host">${sideCouponHtml}</div>
+                                <div class="course-side-actions" id="course-side-actions">${sideActionsHtml}</div>
                                 <div class="course-facts-list">
                                     <div class="course-fact-row"><span class="course-fact-label">Trường</span><a href="${schoolHref}" class="course-fact-val course-fact-link" title="${escapeHTML(schoolFullLabel)}">${escapeHTML(schoolObj.code)}</a></div>
                                     <div class="course-fact-row"><span class="course-fact-label">Số phần</span><span class="course-fact-val">${course.section_count}</span></div>
@@ -1470,6 +1614,135 @@
         );
     }
 
+    function buildCourseCouponBoxHtml(courseId) {
+        const hasValid = courseCheckoutCoupon.courseId === courseId && courseCheckoutCoupon.preview && courseCheckoutCoupon.preview.coupon_valid;
+        const valCode = courseCheckoutCoupon.courseId === courseId ? (courseCheckoutCoupon.code || '') : '';
+        const errMsg = courseCheckoutCoupon.courseId === courseId ? (courseCheckoutCoupon.errorMsg || '') : '';
+        return `
+            <div class="course-coupon-box">
+                ${hasValid ? `
+                    <div class="course-coupon-applied">
+                        <div class="course-coupon-applied-info">
+                            ${Icons.tag(13)}
+                            <span>Mã <strong>${escapeHTML(courseCheckoutCoupon.preview.coupon_code)}</strong>: giảm <strong>-${formatPoints(courseCheckoutCoupon.preview.coupon_discount_amount)}</strong></span>
+                        </div>
+                        <button type="button" class="btn-copy-acc" onclick="AppUI.clearCourseCoupon()">Bỏ mã</button>
+                    </div>
+                ` : `
+                    <div class="course-coupon-row">
+                        <input type="text" class="form-input form-input-xs" id="course-coupon-input" maxlength="40" value="${escapeHTML(valCode)}" placeholder="Nhập mã giảm giá..." style="text-transform:uppercase; font-family:var(--font-mono);" onkeydown="if(event.key==='Enter'){event.preventDefault();AppUI.applyCourseCoupon('${courseId}');}">
+                        <button type="button" class="btn btn-secondary btn-xs" id="course-coupon-apply-btn" onclick="AppUI.applyCourseCoupon('${courseId}')">Áp dụng</button>
+                    </div>
+                    ${errMsg ? `<div class="course-coupon-err">${escapeHTML(errMsg)}</div>` : ''}
+                `}
+            </div>
+        `;
+    }
+
+    function refreshCourseCheckoutSidebar() {
+        const course = currentCourseDetail;
+        if (!course) return;
+        const priceEl = document.getElementById('course-price-block');
+        const couponHost = document.getElementById('course-coupon-host');
+        const actionsEl = document.getElementById('course-side-actions');
+        if (!priceEl || !couponHost || !actionsEl) return;
+
+        const basePricing = getEffectiveCoursePricing(course);
+        const activePreview = (courseCheckoutCoupon.courseId === course.id && courseCheckoutCoupon.preview && courseCheckoutCoupon.preview.coupon_valid)
+            ? courseCheckoutCoupon.preview
+            : null;
+        const payablePrice = activePreview ? Number(activePreview.final_price) : basePricing.finalPrice;
+        const appliedCode = activePreview ? String(activePreview.coupon_code || '') : '';
+        const hasAnyDiscount = payablePrice < course.price_points;
+        const priceTags = [];
+        if (basePricing.globalPct > 0) priceTags.push(`-${basePricing.globalPct}% toàn trang`);
+        if (activePreview) priceTags.push(`-${formatPoints(activePreview.coupon_discount_amount)} mã ${escapeHTML(appliedCode)}`);
+
+        priceEl.innerHTML = `
+            ${hasAnyDiscount ? `<div class="course-price-orig-row"><s class="price-strike">${formatPoints(course.price_points)}</s> <span class="course-discount-tag">${priceTags.join(' · ')}</span></div>` : ''}
+            <div class="course-price-value ${payablePrice === 0 ? 'is-free' : ''}">${payablePrice === 0 ? '0 P (Miễn phí sau giảm)' : formatPoints(payablePrice)}</div>
+            <div class="course-price-sub">1.000 Point = 1.000 VNĐ</div>
+        `;
+        couponHost.innerHTML = buildCourseCouponBoxHtml(course.id);
+
+        const isLoggedIn = Boolean(window.AppAuth?.user);
+        const userPoints = Number(window.AppAuth?.profile?.points || 0);
+        const zaloPhone = window.APP_CONFIG.ZALO_PHONE;
+        const escapedTitleForJs = escapeHTML(cleanLabel(course.title)).replace(/'/g, "\\'");
+
+        if (!isLoggedIn) {
+            actionsEl.innerHTML = `
+                <button class="btn btn-primary" onclick="AppAuth.signInWithGoogle()">Đăng nhập Google</button>
+                <a href="#/nap-point" class="btn btn-secondary">Hướng dẫn nạp Point</a>
+            `;
+        } else if (userPoints >= payablePrice) {
+            actionsEl.innerHTML = `
+                <button class="btn btn-primary" onclick="AppUI.unlockCourseWithPoints('${course.id}', '${escapedTitleForJs}', ${payablePrice}, '${escapeHTML(appliedCode)}')">${Icons.unlock(15)} Mở khóa (${formatPoints(payablePrice)})</button>
+                <div class="admin-cell-sub" style="text-align:center;">Số dư của bạn: <strong>${formatPoints(userPoints)}</strong></div>
+            `;
+        } else {
+            actionsEl.innerHTML = `
+                <a href="#/nap-point" class="btn btn-primary">${Icons.wallet(15)} Nạp Point (Zalo ${zaloPhone})</a>
+                <div class="admin-cell-sub" style="text-align:center;">Số dư hiện tại: <strong>${formatPoints(userPoints)}</strong> · Cần thêm <strong>${formatPoints(payablePrice - userPoints)}</strong></div>
+            `;
+        }
+    }
+
+    async function applyCourseCoupon(courseId) {
+        const input = document.getElementById('course-coupon-input');
+        const rawCode = (input?.value || '').trim().toUpperCase().replace(/\s+/g, '');
+        if (!rawCode) {
+            courseCheckoutCoupon = { courseId, code: '', preview: null, errorMsg: 'Vui lòng nhập mã giảm giá.' };
+            refreshCourseCheckoutSidebar();
+            return;
+        }
+        const btn = document.getElementById('course-coupon-apply-btn');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = '...';
+        }
+        try {
+            const { data, error } = await window.sb.rpc('preview_course_checkout', {
+                p_course_id: courseId,
+                p_coupon_code: rawCode
+            });
+            if (error) throw error;
+            if (!data || !data.coupon_valid) {
+                courseCheckoutCoupon = {
+                    courseId,
+                    code: rawCode,
+                    preview: null,
+                    errorMsg: data?.error_message || 'Mã giảm giá không hợp lệ.'
+                };
+            } else {
+                courseCheckoutCoupon = {
+                    courseId,
+                    code: data.coupon_code || rawCode,
+                    preview: data,
+                    errorMsg: ''
+                };
+                window.showToast(`Đã áp dụng mã ${courseCheckoutCoupon.code}!`, 'success');
+            }
+        } catch (err) {
+            const emsg = String(err.message || '');
+            courseCheckoutCoupon = {
+                courseId,
+                code: rawCode,
+                preview: null,
+                errorMsg: /preview_course_checkout|schema cache|does not exist/i.test(emsg)
+                    ? 'Hệ thống mã giảm giá chưa được kích hoạt trên Supabase.'
+                    : emsg
+            };
+        }
+        refreshCourseCheckoutSidebar();
+    }
+
+    function clearCourseCoupon() {
+        const cid = currentCourseDetail?.id || null;
+        courseCheckoutCoupon = { courseId: cid, code: '', preview: null, errorMsg: '' };
+        refreshCourseCheckoutSidebar();
+    }
+
     function promptLockedCourse() {
         const card = document.getElementById('course-unlock-panel');
         if (card) {
@@ -1480,17 +1753,24 @@
         window.showToast('Vui lòng mở khóa khóa học bằng Point hoặc nhắn Zalo 0338490197.', 'warning');
     }
 
-    function unlockCourseWithPoints(courseId, title, pricePoints) {
+    function unlockCourseWithPoints(courseId, title, pricePoints, couponCode = '') {
+        const cleanCode = String(couponCode || '').trim().toUpperCase();
+        const couponSuffix = cleanCode ? ` (đã áp dụng mã ${cleanCode})` : '';
         window.showConfirmModal(
             'Mở khóa khóa học',
-            `Dùng ${formatPoints(pricePoints)} để mở khóa "${title}"?`,
+            `Dùng ${formatPoints(pricePoints)} để mở khóa "${title}"${couponSuffix}?`,
             `Mở khóa (${formatPoints(pricePoints)})`,
             async (ok) => {
                 if (!ok) return;
                 TopLoader.start();
                 try {
-                    const { data, error } = await window.sb.rpc('enroll_course_with_points', { p_course_id: courseId });
+                    const rpcParams = cleanCode
+                        ? { p_course_id: courseId, p_coupon_code: cleanCode }
+                        : { p_course_id: courseId };
+                    const { data, error } = await window.sb.rpc('enroll_course_with_points', rpcParams);
                     if (error) throw error;
+
+                    courseCheckoutCoupon = { courseId: null, code: '', preview: null, errorMsg: '' };
 
                     // Optimistically update local cache & current detail before forcing server refresh
                     catalogCache = catalogCache.map(c => c.id === courseId ? { ...c, is_enrolled: true, trial_used_count: 0 } : c);
@@ -1929,7 +2209,7 @@
                 }
             } catch {}
         });
-        await handleRoute();
+        await Promise.all([handleRoute(), loadSiteSettings()]);
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
@@ -1939,6 +2219,11 @@
     window.AppUI = {
         reloadHome: () => renderHomeView(true),
         invalidateCatalogCache,
+        refreshSiteSettings,
+        dismissPromoBanner,
+        copyFeaturedCoupon,
+        applyCourseCoupon,
+        clearCourseCoupon,
         setSchoolFilter,
         setPriceFilter,
         setSearchFilter,

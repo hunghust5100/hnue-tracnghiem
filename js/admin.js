@@ -229,6 +229,17 @@
     let feedbackCategoryFilter = 'ALL';
     let feedbackSearch = '';
 
+    let siteSettings = {
+        welcome_bonus_points: 0,
+        global_discount_percent: 0,
+        global_promo_enabled: false,
+        global_promo_text: '',
+        featured_coupon_code: ''
+    };
+    let couponsList = [];
+    let settingsTablesMissing = false;
+    let couponSearch = '';
+
     function normalizeSchoolName(val) {
         return String(val || '').trim().toUpperCase() || 'KHÁC';
     }
@@ -347,7 +358,7 @@
 
         flushActiveDraft();
 
-        const validTabs = ['overview', 'schools', 'courses', 'users', 'transactions', 'feedback'];
+        const validTabs = ['overview', 'schools', 'courses', 'users', 'transactions', 'feedback', 'settings'];
         const hasExplicitTab = Boolean(routeOpts && routeOpts.tab && validTabs.includes(routeOpts.tab));
         if (hasExplicitTab) {
             activeTab = routeOpts.tab;
@@ -434,6 +445,9 @@
                         <button class="admin-sb-item ${activeTab === 'feedback' ? 'active' : ''}" data-tab="feedback" onclick="AdminPanel.switchTab('feedback')">
                             ${Icons.inbox(16)} <span>Góp ý &amp; Báo lỗi</span>
                             <span class="admin-sb-badge hidden" id="admin-sb-feedback-badge">0</span>
+                        </button>
+                        <button class="admin-sb-item ${activeTab === 'settings' ? 'active' : ''}" data-tab="settings" onclick="AdminPanel.switchTab('settings')">
+                            ${Icons.sliders(16)} <span>Cấu hình &amp; Mã giảm giá</span>
                         </button>
                     </nav>
 
@@ -529,13 +543,15 @@
     }
 
     async function loadOverviewData() {
-        const [sRes, cRes, uRes, eRes, tRes, fRes] = await Promise.all([
+        const [sRes, cRes, uRes, eRes, tRes, fRes, setRes, coupRes] = await Promise.all([
             window.sb.from('schools').select('*').order('sort_order', { ascending: true }).order('code', { ascending: true }),
             window.sb.rpc('get_courses_catalog'),
             window.sb.from('profiles').select('*').order('created_at', { ascending: false }),
             window.sb.from('enrollments').select('user_id, course_id, source, created_at'),
             window.sb.from('point_transactions').select('*, profiles:user_id(email, full_name), courses:course_id(title)').order('created_at', { ascending: false }).limit(80),
-            window.sb.from('feedback_reports').select('*').order('created_at', { ascending: false }).limit(200)
+            window.sb.from('feedback_reports').select('*').order('created_at', { ascending: false }).limit(200),
+            window.sb.from('site_settings').select('*').eq('id', 1).maybeSingle(),
+            window.sb.from('coupons').select('*, courses:course_id(id, title, slug)').order('created_at', { ascending: false })
         ]);
 
         schoolsList = sRes.error ? [] : (sRes.data || []);
@@ -552,6 +568,20 @@
             feedbackList = fRes.data || [];
         }
         updateFeedbackSidebarBadge();
+
+        const setMissing = setRes.error && /site_settings|schema cache|does not exist/i.test(String(setRes.error.message || ''));
+        const coupMissing = coupRes.error && /coupons|schema cache|does not exist/i.test(String(coupRes.error.message || ''));
+        settingsTablesMissing = Boolean(setMissing || coupMissing);
+        if (!setRes.error && setRes.data) {
+            siteSettings = {
+                welcome_bonus_points: Number(setRes.data.welcome_bonus_points || 0),
+                global_discount_percent: Number(setRes.data.global_discount_percent || 0),
+                global_promo_enabled: Boolean(setRes.data.global_promo_enabled),
+                global_promo_text: String(setRes.data.global_promo_text || ''),
+                featured_coupon_code: String(setRes.data.featured_coupon_code || '')
+            };
+        }
+        couponsList = (!coupRes.error && Array.isArray(coupRes.data)) ? coupRes.data : [];
 
         enrollmentsMap = {};
         (eRes.data || []).forEach(e => {
@@ -607,6 +637,9 @@
         } else if (activeTab === 'feedback') {
             setTopbarTitle('Góp ý & Báo lỗi từ học viên');
             renderFeedbackTab();
+        } else if (activeTab === 'settings') {
+            setTopbarTitle('Cấu hình hệ thống & Mã giảm giá');
+            renderSettingsTab();
         } else {
             setTopbarTitle('Lịch sử giao dịch Point');
             renderTransactionsTab();
@@ -2814,7 +2847,13 @@
                     <tbody>
                         ${transactionsList.length === 0 ? `<tr><td colspan="6" class="td-empty" style="text-align:center; padding:28px; color:var(--text-muted);">Chưa có giao dịch Point nào.</td></tr>` : transactionsList.map(tx => {
                             const dt = new Date(tx.created_at).toLocaleString('vi-VN');
-                            const typeLabel = tx.type === 'admin_add' ? 'Nạp Point' : tx.type === 'admin_deduct' ? 'Trừ Point' : 'Mua khóa học';
+                            const typeLabel = tx.type === 'admin_add'
+                                ? 'Nạp Point'
+                                : tx.type === 'admin_deduct'
+                                    ? 'Trừ Point'
+                                    : tx.type === 'welcome_bonus'
+                                        ? 'Quà tạo tài khoản'
+                                        : 'Mua khóa học';
                             return `
                                 <tr>
                                     <td class="admin-cell-sub" data-label="Thời gian">${dt}</td>
@@ -3075,6 +3114,481 @@
         else openQuizEditor(lesson.id);
     }
 
+    /* ========================================================
+       TAB 5: SETTINGS & COUPONS (WELCOME BONUS + PROMO + COUPONS)
+    ======================================================== */
+    function formatDatetimeLocalInput(isoStr) {
+        if (!isoStr) return '';
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return '';
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function setCouponSearch(val) {
+        couponSearch = val;
+        renderCouponsTableHost();
+    }
+
+    function setQuickWelcomePoints(val) {
+        const inp = document.getElementById('cfg-welcome-points');
+        if (inp) {
+            inp.value = String(Math.max(0, parseInt(val, 10) || 0));
+            updateSettingsPreview();
+        }
+    }
+
+    function updateSettingsPreview() {
+        const previewEl = document.getElementById('cfg-live-preview');
+        if (!previewEl) return;
+        const welcome = Math.max(0, parseInt(document.getElementById('cfg-welcome-points')?.value, 10) || 0);
+        const pct = Math.max(0, Math.min(100, parseInt(document.getElementById('cfg-global-discount')?.value, 10) || 0));
+        const bannerOn = Boolean(document.getElementById('cfg-promo-enabled')?.checked);
+        const promoText = (document.getElementById('cfg-promo-text')?.value || '').trim();
+        const featCode = (document.getElementById('cfg-featured-coupon')?.value || '').trim().toUpperCase().replace(/\s+/g, '');
+
+        const sampleFinal = Math.max(0, Math.round(20000 * (100 - pct) / 100));
+        const bannerSummary = bannerOn
+            ? (promoText || featCode || (pct > 0 ? `Đang giảm ${pct}% toàn bộ khóa học` : 'Chưa nhập nội dung thông báo'))
+            : 'Đang tắt';
+
+        previewEl.innerHTML = `
+            <div><strong>Tài khoản mới:</strong> nhận ngay <strong>${formatPoints(welcome)}</strong> khi đăng ký lần đầu.</div>
+            <div><strong>Giảm giá toàn khóa học:</strong> khóa <code>20.000 P</code> hiện còn <strong>${formatPoints(sampleFinal)}</strong> ${pct > 0 ? `<span class="badge badge-warning">-${pct}%</span>` : '<span class="badge badge-neutral">Không giảm</span>'}</div>
+            <div><strong>Banner toàn trang:</strong> ${escapeHTML(bannerSummary)}${bannerOn && featCode ? ` · Mã: <code>${escapeHTML(featCode)}</code>` : ''}</div>
+        `;
+    }
+
+    function renderSettingsTab() {
+        const body = document.getElementById('admin-tab-body');
+        if (!body) return;
+
+        if (settingsTablesMissing) {
+            body.innerHTML = `
+                <div class="admin-fb-alert">
+                    <div>
+                        <strong>Chưa khởi tạo bảng Cấu hình &amp; Mã giảm giá trên Supabase</strong>
+                        <p>Hãy chạy file <code>supabase/migrations/010_admin_settings_and_coupons.sql</code> trong Supabase SQL Editor một lần để kích hoạt cấu hình điểm tạo tài khoản, giảm giá toàn trang và mã giảm giá.</p>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        body.innerHTML = `
+            <div class="admin-panel-card" style="margin-bottom:20px;">
+                <div class="admin-panel-head">
+                    <h3>${Icons.sliders(16)} Cấu hình hệ thống &amp; Khuyến mãi toàn trang</h3>
+                    <span class="badge badge-neutral">Áp dụng tức thì toàn hệ thống</span>
+                </div>
+                <form id="admin-site-settings-form" onsubmit="AdminPanel.saveSiteSettings(event)" style="padding:18px 20px;">
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label" for="cfg-welcome-points">Điểm tặng khi tạo mới tài khoản (Point)</label>
+                            <input type="number" class="form-input" id="cfg-welcome-points" min="0" step="100" value="${Number(siteSettings.welcome_bonus_points || 0)}" oninput="AdminPanel.updateSettingsPreview()">
+                            <div class="cfg-quick-chips">
+                                <button type="button" class="cfg-chip-btn" onclick="AdminPanel.setQuickWelcomePoints(0)">0 P</button>
+                                <button type="button" class="cfg-chip-btn" onclick="AdminPanel.setQuickWelcomePoints(1000)">1.000 P</button>
+                                <button type="button" class="cfg-chip-btn" onclick="AdminPanel.setQuickWelcomePoints(2000)">2.000 P</button>
+                                <button type="button" class="cfg-chip-btn" onclick="AdminPanel.setQuickWelcomePoints(5000)">5.000 P</button>
+                                <button type="button" class="cfg-chip-btn" onclick="AdminPanel.setQuickWelcomePoints(10000)">10.000 P</button>
+                            </div>
+                            <small class="form-help">Tự động cộng 1 lần duy nhất cho tài khoản mới đăng ký và ghi lịch sử giao dịch.</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="cfg-global-discount">Giảm giá tự động toàn bộ khóa học (%)</label>
+                            <input type="number" class="form-input" id="cfg-global-discount" min="0" max="100" step="1" value="${Number(siteSettings.global_discount_percent || 0)}" oninput="AdminPanel.updateSettingsPreview()">
+                            <small class="form-help">Đặt <code>0</code> nếu không giảm tự động. Giá trị &gt; 0% sẽ giảm đồng loạt mọi khóa học có phí trên toàn page và có thể cộng dồn thêm mã giảm giá.</small>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-top:4px;">
+                        <label class="check-inline">
+                            <input type="checkbox" id="cfg-promo-enabled" ${siteSettings.global_promo_enabled ? 'checked' : ''} onchange="AdminPanel.updateSettingsPreview()">
+                            <span><strong>Hiển thị thanh banner khuyến mãi trên toàn bộ trang</strong></span>
+                        </label>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label" for="cfg-promo-text">Nội dung thông báo khuyến mãi toàn trang</label>
+                            <input type="text" class="form-input" id="cfg-promo-text" maxlength="220" value="${escapeHTML(siteSettings.global_promo_text || '')}" placeholder="Ví dụ: Ưu đãi ôn thi cuối kỳ — Nhập mã giảm ngay 20% mọi khóa học!" oninput="AdminPanel.updateSettingsPreview()">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="cfg-featured-coupon">Mã giảm giá gắn kèm trên banner (tùy chọn)</label>
+                            <input type="text" class="form-input" id="cfg-featured-coupon" maxlength="40" style="text-transform:uppercase; font-family:var(--font-mono);" value="${escapeHTML(siteSettings.featured_coupon_code || '')}" placeholder="Ví dụ: ONTHI20" oninput="AdminPanel.updateSettingsPreview()">
+                            <small class="form-help">Nếu nhập, học viên có thể bấm sao chép mã 1 lần ngay từ banner đầu trang.</small>
+                        </div>
+                    </div>
+
+                    <div class="form-static-preview" id="cfg-live-preview" style="margin:10px 0 16px; display:flex; flex-direction:column; gap:5px; font-size:0.84rem;"></div>
+
+                    <div style="display:flex; justify-content:flex-end; gap:10px;">
+                        <button type="submit" class="btn btn-primary" id="cfg-save-btn">${Icons.check(15)} Lưu cấu hình hệ thống</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="admin-toolbar" style="margin-top:8px;">
+                <h2 class="admin-section-heading">${Icons.tag(16)} Quản lý Mã giảm giá (${couponsList.length})</h2>
+                <div class="admin-toolbar-right">
+                    <input type="search" class="form-input" style="width:230px;" placeholder="Tìm mã giảm giá, ghi chú..." value="${escapeHTML(couponSearch)}" oninput="AdminPanel.setCouponSearch(this.value)">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="AdminPanel.openCouponModal()">${Icons.plus(15)} Tạo mã giảm giá</button>
+                </div>
+            </div>
+
+            <div id="admin-coupons-table-host"></div>
+        `;
+
+        updateSettingsPreview();
+        renderCouponsTableHost();
+    }
+
+    async function saveSiteSettings(e) {
+        e.preventDefault();
+        const btn = document.getElementById('cfg-save-btn');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Đang lưu...';
+        }
+        try {
+            const payload = {
+                id: 1,
+                welcome_bonus_points: Math.max(0, parseInt(document.getElementById('cfg-welcome-points')?.value, 10) || 0),
+                global_discount_percent: Math.max(0, Math.min(100, parseInt(document.getElementById('cfg-global-discount')?.value, 10) || 0)),
+                global_promo_enabled: Boolean(document.getElementById('cfg-promo-enabled')?.checked),
+                global_promo_text: (document.getElementById('cfg-promo-text')?.value || '').trim(),
+                featured_coupon_code: (document.getElementById('cfg-featured-coupon')?.value || '').trim().toUpperCase().replace(/\s+/g, '')
+            };
+
+            const { data, error } = await window.sb
+                .from('site_settings')
+                .upsert(payload, { onConflict: 'id' })
+                .select('*')
+                .single();
+            if (error) throw error;
+
+            siteSettings = {
+                welcome_bonus_points: Number(data.welcome_bonus_points || 0),
+                global_discount_percent: Number(data.global_discount_percent || 0),
+                global_promo_enabled: Boolean(data.global_promo_enabled),
+                global_promo_text: String(data.global_promo_text || ''),
+                featured_coupon_code: String(data.featured_coupon_code || '')
+            };
+
+            if (window.AppUI?.refreshSiteSettings) {
+                await window.AppUI.refreshSiteSettings();
+            }
+            window.showToast('Đã lưu cấu hình hệ thống thành công.', 'success');
+            renderSettingsTab();
+        } catch (err) {
+            window.showToast('Lỗi lưu cấu hình: ' + err.message, 'error');
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = `${Icons.check(15)} Lưu cấu hình hệ thống`;
+            }
+        }
+    }
+
+    function renderCouponsTableHost() {
+        const host = document.getElementById('admin-coupons-table-host');
+        if (!host) return;
+        const q = couponSearch.trim().toLowerCase();
+        const filtered = couponsList.filter(cp => {
+            if (!q) return true;
+            const hay = `${cp.code || ''} ${cp.description || ''} ${cp.courses?.title || ''}`.toLowerCase();
+            return hay.includes(q);
+        });
+
+        host.innerHTML = `
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Mã giảm giá</th>
+                            <th>Mức giảm</th>
+                            <th>Phạm vi áp dụng</th>
+                            <th>Lượt dùng</th>
+                            <th>Hạn sử dụng</th>
+                            <th>Trạng thái</th>
+                            <th style="text-align:right;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${filtered.length === 0 ? `
+                            <tr>
+                                <td colspan="7" class="td-empty" style="text-align:center; padding:28px; color:var(--text-muted);">
+                                    ${couponsList.length === 0 ? 'Chưa có mã giảm giá nào. Bấm "Tạo mã giảm giá" để thêm mới.' : 'Không tìm thấy mã phù hợp.'}
+                                </td>
+                            </tr>
+                        ` : filtered.map(cp => {
+                            const isExpired = Boolean(cp.expires_at && new Date(cp.expires_at).getTime() < Date.now());
+                            const isDepleted = cp.max_uses !== null && Number(cp.used_count || 0) >= Number(cp.max_uses);
+                            const discountTxt = cp.discount_type === 'percent'
+                                ? `-${cp.discount_value}%${cp.max_discount_points ? ` (tối đa ${formatPoints(cp.max_discount_points)})` : ''}`
+                                : `-${formatPoints(cp.discount_value)}`;
+                            const scopeTxt = cp.scope === 'all'
+                                ? '<span class="badge badge-info">Toàn bộ khóa học</span>'
+                                : `<span class="badge badge-neutral">${escapeHTML(cleanLabel(cp.courses?.title || '1 khóa học'))}</span>`;
+                            const usesTxt = cp.max_uses ? `${cp.used_count} / ${cp.max_uses}` : `${cp.used_count} / ∞`;
+                            const expTxt = cp.expires_at ? new Date(cp.expires_at).toLocaleString('vi-VN') : 'Không giới hạn';
+                            let statusBadge = '<span class="badge badge-success">Đang bật</span>';
+                            if (!cp.is_active) statusBadge = '<span class="badge badge-neutral">Tạm tắt</span>';
+                            else if (isExpired) statusBadge = '<span class="badge badge-danger">Hết hạn</span>';
+                            else if (isDepleted) statusBadge = '<span class="badge badge-warning">Hết lượt</span>';
+
+                            return `
+                                <tr>
+                                    <td class="td-primary" data-label="Mã giảm giá">
+                                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                            <code class="admin-coupon-code">${escapeHTML(cp.code)}</code>
+                                            <button type="button" class="btn-copy-acc" onclick="AdminPanel.copyCouponCode('${escapeHTML(cp.code)}')">Copy</button>
+                                        </div>
+                                        ${cp.description ? `<div class="admin-cell-sub" style="margin-top:3px;">${escapeHTML(cp.description)}</div>` : ''}
+                                    </td>
+                                    <td data-label="Mức giảm">
+                                        <strong>${discountTxt}</strong>
+                                        <div class="admin-cell-sub">${cp.min_price_points > 0 ? `Khóa ≥ ${formatPoints(cp.min_price_points)}` : 'Mọi mức giá'} · ${cp.per_user_limit}/người</div>
+                                    </td>
+                                    <td data-label="Phạm vi">${scopeTxt}</td>
+                                    <td data-label="Lượt dùng" style="font-variant-numeric:tabular-nums;"><strong>${usesTxt}</strong></td>
+                                    <td data-label="Hạn sử dụng" class="admin-cell-sub">${expTxt}</td>
+                                    <td data-label="Trạng thái">${statusBadge}</td>
+                                    <td class="td-actions" style="text-align:right; white-space:nowrap;">
+                                        <div class="admin-row-actions">
+                                            <button type="button" class="btn btn-secondary btn-xs" onclick="AdminPanel.toggleCouponActive('${cp.id}')">${cp.is_active ? 'Tắt' : 'Bật'}</button>
+                                            <button type="button" class="btn btn-secondary btn-xs" onclick="AdminPanel.openCouponModal('${cp.id}')">${Icons.edit(13)} Sửa</button>
+                                            <button type="button" class="btn btn-danger-outline btn-xs" title="Xóa mã" onclick="AdminPanel.deleteCoupon('${cp.id}')">${Icons.trash(13)}</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    function copyCouponCode(code) {
+        if (!code) return;
+        navigator.clipboard?.writeText(code).then(() => {
+            window.showToast(`Đã sao chép mã ${code}`, 'success');
+        }).catch(() => {
+            window.showToast(`Mã giảm giá: ${code}`, 'info');
+        });
+    }
+
+    function openCouponModal(couponId = null) {
+        const cp = couponId ? couponsList.find(item => item.id === couponId) : null;
+        const isEdit = Boolean(cp);
+        const paidOrAllCourses = coursesList || [];
+        const initType = cp?.discount_type || 'percent';
+        const initScope = cp?.scope || 'all';
+
+        const modalHtml = `
+            <div class="modal-overlay" id="admin-dynamic-modal">
+                <div class="modal-card modal-lg">
+                    <div class="modal-header-row">
+                        <h3 class="modal-title">${isEdit ? `Chỉnh sửa mã ${escapeHTML(cp.code)}` : 'Tạo mã giảm giá mới'}</h3>
+                        <button type="button" class="modal-close-btn" onclick="AdminPanel.closeDynamicModal()">${Icons.x(15)}</button>
+                    </div>
+                    <form id="admin-coupon-form" onsubmit="AdminPanel.saveCouponForm(event, '${couponId || ''}')">
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="form-label" for="cp-code">Mã giảm giá *</label>
+                                <input type="text" class="form-input" id="cp-code" required minlength="2" maxlength="40" style="text-transform:uppercase; font-family:var(--font-mono);" value="${escapeHTML(cp?.code || '')}" placeholder="Ví dụ: HNUE20, GIAM5K">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="cp-desc">Tên chương trình / Ghi chú</label>
+                                <input type="text" class="form-input" id="cp-desc" maxlength="160" value="${escapeHTML(cp?.description || '')}" placeholder="Ví dụ: Giảm 20% toàn bộ khóa học">
+                            </div>
+                        </div>
+
+                        <div class="form-grid-3">
+                            <div class="form-group">
+                                <label class="form-label" for="cp-type">Loại giảm giá *</label>
+                                <select class="form-input" id="cp-type" onchange="AdminPanel.onCouponTypeChange()">
+                                    <option value="percent" ${initType === 'percent' ? 'selected' : ''}>Giảm theo phần trăm (%)</option>
+                                    <option value="fixed" ${initType === 'fixed' ? 'selected' : ''}>Giảm số Point cố định</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="cp-value" id="cp-value-label">${initType === 'percent' ? 'Mức giảm (%) *' : 'Số Point giảm *'}</label>
+                                <input type="number" class="form-input" id="cp-value" required min="1" max="${initType === 'percent' ? '100' : '10000000'}" value="${cp ? Number(cp.discount_value) : 20}">
+                            </div>
+                            <div class="form-group ${initType === 'fixed' ? 'hidden' : ''}" id="cp-max-disc-wrap">
+                                <label class="form-label" for="cp-max-discount">Giảm tối đa (Point)</label>
+                                <input type="number" class="form-input" id="cp-max-discount" min="0" step="500" value="${cp?.max_discount_points ? Number(cp.max_discount_points) : ''}" placeholder="Bỏ trống = không giới hạn">
+                            </div>
+                        </div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="form-label" for="cp-scope">Phạm vi áp dụng *</label>
+                                <select class="form-input" id="cp-scope" onchange="AdminPanel.onCouponScopeChange()">
+                                    <option value="all" ${initScope === 'all' ? 'selected' : ''}>Toàn bộ khóa học (toàn trang)</option>
+                                    <option value="course" ${initScope === 'course' ? 'selected' : ''}>Chỉ 1 khóa học cụ thể</option>
+                                </select>
+                            </div>
+                            <div class="form-group ${initScope === 'all' ? 'hidden' : ''}" id="cp-course-wrap">
+                                <label class="form-label" for="cp-course-id">Chọn khóa học *</label>
+                                <select class="form-input" id="cp-course-id">
+                                    ${paidOrAllCourses.map(c => `
+                                        <option value="${c.id}" ${cp?.course_id === c.id ? 'selected' : ''}>${escapeHTML(cleanLabel(c.title))} (${formatPoints(c.price_points)})</option>
+                                    `).join('')}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-grid-3">
+                            <div class="form-group">
+                                <label class="form-label" for="cp-min-price">Giá khóa học tối thiểu (P)</label>
+                                <input type="number" class="form-input" id="cp-min-price" min="0" step="1000" value="${cp ? Number(cp.min_price_points || 0) : 0}">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="cp-max-uses">Tổng lượt dùng tối đa</label>
+                                <input type="number" class="form-input" id="cp-max-uses" min="1" value="${cp?.max_uses ? Number(cp.max_uses) : ''}" placeholder="Trống = không giới hạn">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="cp-per-user">Lượt tối đa / tài khoản</label>
+                                <input type="number" class="form-input" id="cp-per-user" min="1" required value="${cp ? Number(cp.per_user_limit || 1) : 1}">
+                            </div>
+                        </div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="form-label" for="cp-expires">Ngày giờ hết hạn (để trống nếu vô thời hạn)</label>
+                                <input type="datetime-local" class="form-input" id="cp-expires" value="${formatDatetimeLocalInput(cp?.expires_at)}">
+                            </div>
+                            <div class="form-group" style="display:flex; align-items:flex-end; padding-bottom:6px;">
+                                <label class="check-inline">
+                                    <input type="checkbox" id="cp-active" ${!cp || cp.is_active ? 'checked' : ''}>
+                                    <span>Kích hoạt mã ngay sau khi lưu</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="modal-footer-row">
+                            <button type="button" class="btn btn-secondary" onclick="AdminPanel.closeDynamicModal()">Hủy</button>
+                            <button type="submit" class="btn btn-primary" id="cp-save-btn">${isEdit ? 'Lưu thay đổi' : 'Tạo mã giảm giá'}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+    }
+
+    function onCouponTypeChange() {
+        const type = document.getElementById('cp-type')?.value || 'percent';
+        const valInput = document.getElementById('cp-value');
+        const valLabel = document.getElementById('cp-value-label');
+        const maxWrap = document.getElementById('cp-max-disc-wrap');
+        if (valLabel) valLabel.textContent = type === 'percent' ? 'Mức giảm (%) *' : 'Số Point giảm *';
+        if (valInput) valInput.max = type === 'percent' ? '100' : '10000000';
+        if (maxWrap) maxWrap.classList.toggle('hidden', type !== 'percent');
+    }
+
+    function onCouponScopeChange() {
+        const scope = document.getElementById('cp-scope')?.value || 'all';
+        const courseWrap = document.getElementById('cp-course-wrap');
+        if (courseWrap) courseWrap.classList.toggle('hidden', scope !== 'course');
+    }
+
+    async function saveCouponForm(e, couponId) {
+        e.preventDefault();
+        const rawCode = (document.getElementById('cp-code')?.value || '').trim().toUpperCase().replace(/\s+/g, '');
+        if (rawCode.length < 2) {
+            window.showToast('Mã giảm giá phải có ít nhất 2 ký tự.', 'warning');
+            return;
+        }
+        const discountType = document.getElementById('cp-type')?.value || 'percent';
+        const discountValue = parseInt(document.getElementById('cp-value')?.value, 10) || 0;
+        if (discountValue <= 0 || (discountType === 'percent' && discountValue > 100)) {
+            window.showToast(discountType === 'percent' ? 'Mức giảm % phải từ 1 đến 100.' : 'Số Point giảm phải lớn hơn 0.', 'warning');
+            return;
+        }
+
+        const scope = document.getElementById('cp-scope')?.value || 'all';
+        const courseId = scope === 'course' ? (document.getElementById('cp-course-id')?.value || null) : null;
+        if (scope === 'course' && !courseId) {
+            window.showToast('Vui lòng chọn khóa học áp dụng.', 'warning');
+            return;
+        }
+
+        const maxDiscRaw = parseInt(document.getElementById('cp-max-discount')?.value, 10);
+        const maxUsesRaw = parseInt(document.getElementById('cp-max-uses')?.value, 10);
+        const expiresRaw = document.getElementById('cp-expires')?.value || '';
+
+        const payload = {
+            code: rawCode,
+            description: (document.getElementById('cp-desc')?.value || '').trim(),
+            discount_type: discountType,
+            discount_value: discountValue,
+            max_discount_points: discountType === 'percent' && maxDiscRaw > 0 ? maxDiscRaw : null,
+            scope,
+            course_id: courseId,
+            min_price_points: Math.max(0, parseInt(document.getElementById('cp-min-price')?.value, 10) || 0),
+            max_uses: maxUsesRaw > 0 ? maxUsesRaw : null,
+            per_user_limit: Math.max(1, parseInt(document.getElementById('cp-per-user')?.value, 10) || 1),
+            expires_at: expiresRaw ? new Date(expiresRaw).toISOString() : null,
+            is_active: Boolean(document.getElementById('cp-active')?.checked)
+        };
+
+        const btn = document.getElementById('cp-save-btn');
+        if (btn) btn.disabled = true;
+        try {
+            if (couponId) {
+                const { error } = await window.sb.from('coupons').update(payload).eq('id', couponId);
+                if (error) throw error;
+                window.showToast(`Đã cập nhật mã ${rawCode}.`, 'success');
+            } else {
+                const { error } = await window.sb.from('coupons').insert(payload);
+                if (error) throw error;
+                window.showToast(`Đã tạo mã giảm giá ${rawCode}.`, 'success');
+            }
+            closeDynamicModal();
+            await loadOverviewData();
+            renderSettingsTab();
+        } catch (err) {
+            window.showToast('Lỗi lưu mã giảm giá: ' + err.message, 'error');
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    async function toggleCouponActive(couponId) {
+        const cp = couponsList.find(item => item.id === couponId);
+        if (!cp) return;
+        const nextActive = !cp.is_active;
+        const { error } = await window.sb.from('coupons').update({ is_active: nextActive }).eq('id', couponId);
+        if (error) {
+            window.showToast('Lỗi cập nhật trạng thái mã: ' + error.message, 'error');
+            return;
+        }
+        cp.is_active = nextActive;
+        renderCouponsTableHost();
+        window.showToast(`Đã ${nextActive ? 'bật' : 'tắt'} mã ${cp.code}.`, 'info');
+    }
+
+    function deleteCoupon(couponId) {
+        const cp = couponsList.find(item => item.id === couponId);
+        if (!cp) return;
+        window.showConfirmModal('Xóa mã giảm giá', `Xóa vĩnh viễn mã "${cp.code}"?`, 'Xóa', async (ok) => {
+            if (!ok) return;
+            const { error } = await window.sb.from('coupons').delete().eq('id', couponId);
+            if (error) {
+                window.showToast('Lỗi xóa mã: ' + error.message, 'error');
+                return;
+            }
+            couponsList = couponsList.filter(item => item.id !== couponId);
+            renderSettingsTab();
+            window.showToast(`Đã xóa mã ${cp.code}.`, 'success');
+        });
+    }
+
     async function reloadAll() {
         flushActiveDraft();
         await loadOverviewData();
@@ -3159,6 +3673,17 @@
         saveFeedbackNote,
         deleteFeedbackReport,
         jumpToFeedbackLesson,
+        setCouponSearch,
+        setQuickWelcomePoints,
+        updateSettingsPreview,
+        saveSiteSettings,
+        openCouponModal,
+        onCouponTypeChange,
+        onCouponScopeChange,
+        saveCouponForm,
+        toggleCouponActive,
+        deleteCoupon,
+        copyCouponCode,
         reloadAll,
         closeDynamicModal
     };
