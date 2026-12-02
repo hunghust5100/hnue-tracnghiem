@@ -75,6 +75,7 @@
                                 <span class="badge badge-info">Bài đọc lý thuyết</span>
                                 ${course ? `<span class="badge badge-neutral">${escapeHTML(course.school)}</span>` : ''}
                                 <span class="meta-inline">${Icons.clock(14)} ~${readMins} phút đọc</span>
+                                <button type="button" class="q-report-btn theory-report-btn" id="theory-report-top-btn" title="Báo lỗi nội dung bài đọc này">${Icons.flag(12)} <span>Báo lỗi</span></button>
                             </div>
                             <h1 class="theory-title">${escapeHTML(cleanLabel(lesson.title))}</h1>
                             ${lesson.description ? `<p class="theory-lead">${escapeHTML(lesson.description)}</p>` : ''}
@@ -89,6 +90,9 @@
                         <a href="${course ? `#/course/${escapeHTML(course.slug)}` : '#/'}" class="btn btn-secondary">
                             ${Icons.arrowLeft(15)} Quay lại mục lục khóa học
                         </a>
+                        <button type="button" class="btn btn-secondary theory-bottom-report-btn" id="theory-report-bottom-btn">
+                            ${Icons.flag(15)} Báo lỗi bài đọc
+                        </button>
                     </div>
 
                     <div class="theory-nav-grid">
@@ -97,6 +101,20 @@
                     </div>
                 </div>
             `;
+
+            const triggerTheoryReport = () => {
+                window.AppUI && window.AppUI.openFeedbackModal({
+                    category: 'question_error',
+                    modalTitle: 'Báo lỗi bài đọc lý thuyết',
+                    courseId: course ? course.id : lesson.course_id,
+                    courseTitle: course ? cleanLabel(course.title) : '',
+                    lessonId: lesson.id,
+                    lessonTitle: cleanLabel(lesson.title),
+                    questionRef: 'Bài đọc lý thuyết'
+                });
+            };
+            document.getElementById('theory-report-top-btn')?.addEventListener('click', triggerTheoryReport);
+            document.getElementById('theory-report-bottom-btn')?.addEventListener('click', triggerTheoryReport);
 
             const proseEl = document.getElementById('theory-prose-body');
             if (proseEl) {

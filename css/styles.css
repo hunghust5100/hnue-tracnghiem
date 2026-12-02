@@ -1582,6 +1582,7 @@ button, .btn, .option-item, .lesson-item-card, .sbr-chip, .filter-pill, .pill-op
 }
 
 .theory-meta-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.theory-report-btn { margin-left: auto; }
 .meta-inline { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
 
 .theory-title {
@@ -1610,7 +1611,8 @@ button, .btn, .option-item, .lesson-item-card, .sbr-chip, .filter-pill, .pill-op
 .theory-prose th { background: var(--bg-subtle); font-weight: 700; color: var(--text-main); }
 .theory-prose img { margin: 16px auto; border-radius: var(--radius-md); border: 1px solid var(--border); max-height: 460px; }
 
-.theory-bottom-actions { margin-bottom: 14px; }
+.theory-bottom-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.theory-bottom-report-btn:hover { border-color: var(--danger-border); background: var(--danger-soft); color: var(--danger-text); }
 .theory-nav-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .theory-nav-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; transition: border-color 0.15s; }
 .theory-nav-card:hover { border-color: var(--text-main); }

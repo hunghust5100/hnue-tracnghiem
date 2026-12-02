@@ -1776,7 +1776,7 @@
         }
 
         const titleEl = document.getElementById('fb-modal-title');
-        if (titleEl) titleEl.textContent = feedbackContext.questionRef ? 'Báo lỗi câu hỏi' : 'Góp ý & Báo lỗi';
+        if (titleEl) titleEl.textContent = resolved.modalTitle || (feedbackContext.questionRef ? 'Báo lỗi câu hỏi' : 'Góp ý & Báo lỗi');
 
         modal.classList.remove('hidden');
         setTimeout(() => msgEl && msgEl.focus(), 60);

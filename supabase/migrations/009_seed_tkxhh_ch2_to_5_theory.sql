@@ -259,8 +259,10 @@ Muốn dựng khoảng ước lượng có độ tin cậy $1 - \alpha$ với **
 | **Tỉ lệ $p$ (PP1)** | Đã có điều tra sơ bộ cho tỉ lệ $\hat{f}$ | $$n \ge \frac{z_{\alpha/2}^2\,\hat{f}(1 - \hat{f})}{\varepsilon^2}$$ |
 | **Tỉ lệ $p$ (PP2)** | Không có điều tra sơ bộ (dùng $p(1-p) \le \frac{1}{4}$) | $$n \ge \frac{z_{\alpha/2}^2}{4\varepsilon^2}$$ |
 
-*(Nhận xét: khi $p \approx 0{,}5$, hai phương pháp cho kết quả gần như nhau; khi $p$ gần $0$ hoặc $1$, PP1 tiết kiệm cỡ mẫu hơn PP2. Sau khi tính ra số thập phân, luôn **làm tròn lên** số nguyên gần nhất).*
+*(Nhận xét: khi $p \approx 0{,}5$, hai phương pháp cho kết quả gần như nhau; khi $p$ gần $0$ hoặc $1$, PP1 tiết kiệm cỡ mẫu hơn PP2. Sau khi tính ra số thập phân, luôn **làm tròn lên** số nguyên gần nhất. Nếu giữ nguyên độ tin cậy và muốn độ chính xác tăng $k$ lần tức sai số giảm $k$ lần $\varepsilon' = \varepsilon / k$ thì phải tăng cỡ mẫu lên **$k^2$ lần**: $n' = k^2 n$).*
 
+> **Bài toán ngược tìm độ tin cậy $1 - \alpha$ khi biết sai số $\varepsilon$:** Từ $\varepsilon = z_{\alpha/2}\frac{\sigma}{\sqrt{n}} \Rightarrow z_{\alpha/2} = \frac{\varepsilon\sqrt{n}}{\sigma}$, sau đó đối chiếu bảng chuẩn để suy ra $1 - \alpha$.
+>
 > **Cảnh báo phân biệt $\varepsilon$ và độ dài $L$ (cực kỳ quan trọng!):**
 > - Đề viết: *"với độ chính xác $25$ giờ"* hoặc *"với sai số $0{,}05$"* $\Rightarrow \varepsilon = 25$ hoặc $\varepsilon = 0{,}05$.
 > - Đề viết: *"khoảng ước lượng có **độ dài không quá** $0{,}8$"* $\Rightarrow 2\varepsilon \le 0{,}8 \Rightarrow \varepsilon = \frac{0{,}8}{2} = 0{,}4$!
@@ -283,7 +285,8 @@ Muốn dựng khoảng ước lượng có độ tin cậy $1 - \alpha$ với **
 | KƯL trung bình $\mu$ | Chưa biết $\sigma$, có $s$, $n < 30$ | $\bar{x} \mp t_{\alpha/2;\, n-1}\frac{s}{\sqrt{n}}$ |
 | KƯL tỉ lệ $p$ | Cho $n_A / n$ hoặc tỉ lệ mẫu $f_n$ | $f_n \mp z_{\alpha/2}\sqrt{\frac{f_n(1-f_n)}{n}}$ |
 | Cỡ mẫu $n$ cho $\mu$ | Biết $\sigma$, tin cậy $1-\alpha$, sai số $\varepsilon$ | $n \ge \left(\frac{z_{\alpha/2}\sigma}{\varepsilon}\right)^2$ (nếu cho độ dài $L$ thì $\varepsilon = L/2$) |
-| Cỡ mẫu $n$ cho $p$ | Có $\hat{f}$ sơ bộ / Không có $\hat{f}$ | $\frac{z_{\alpha/2}^2\hat{f}(1-\hat{f})}{\varepsilon^2}$ / $\frac{z_{\alpha/2}^2}{4\varepsilon^2}$ |$md_ch3$;
+| Cỡ mẫu $n$ cho $p$ | Có $\hat{f}$ sơ bộ / Không có $\hat{f}$ | $\frac{z_{\alpha/2}^2\hat{f}(1-\hat{f})}{\varepsilon^2}$ / $\frac{z_{\alpha/2}^2}{4\varepsilon^2}$ |
+| Tìm độ tin cậy $1-\alpha$ | Biết $n$, $\sigma$ (hoặc $s$), sai số $\varepsilon$ | Tính $z_{\alpha/2} = \frac{\varepsilon\sqrt{n}}{\sigma}$ rồi tra bảng chuẩn |$md_ch3$;
 
     -- ------------------------------------------------------------------------
     -- CHƯƠNG 4: KIỂM ĐỊNH GIẢ THUYẾT THỐNG KÊ
@@ -456,7 +459,14 @@ $$\hat{y} = \hat{\beta}_0 + \hat{\beta}_1 x$$
 - **Hệ số xác định ($R^2$):** đo tỉ lệ độ biến động của $Y$ được mô hình hồi quy tuyến tính giải thích thông qua $X$:
   $$R^2 = 1 - \frac{\sum_{i=1}^n (y_i - \hat{y}_i)^2}{\sum_{i=1}^n (y_i - \bar{y})^2} = \big[r(X, Y)\big]^2, \qquad 0 \le R^2 \le 1$$
   *(Ví dụ: $r = -0{,}9 \Rightarrow R^2 = 0{,}81$, nghĩa là $81\%$ sự biến thiên của $Y$ được giải thích bởi $X$ qua mô hình tuyến tính. $R^2$ càng gần $1$, mô hình càng phù hợp dữ liệu).*
-- **Dự báo điểm:** Tại $X = x_0$ (trong miền dữ liệu quan sát), giá trị dự báo của $Y$ là $\hat{y}_0 = \hat{\beta}_0 + \hat{\beta}_1 x_0$.
+- **Dự báo điểm & giải ngược:** Tại $X = x_0$, giá trị dự báo là $\hat{y}_0 = \hat{\beta}_0 + \hat{\beta}_1 x_0$. Ngược lại, khi biết mức $Y = y_0$ (ví dụ hiệu quả còn $80\%$ hoặc $0\%$), giải $\hat{\beta}_0 + \hat{\beta}_1 x = y_0$ để tìm $x$.
+- **Khoảng ước lượng dự báo tại $X = X_0$ (độ tin cậy $1 - \alpha$, tra Student $df = n - 2$):**
+  - Tổng bình phương phần dư và sai số chuẩn ước lượng:
+    $$SSE = \sum_{i=1}^n (y_i - \hat{y}_i)^2, \qquad s_e = \sqrt{\frac{SSE}{n - 2}}, \qquad S_{xx} = \sum_{i=1}^n (x_i - \bar{x})^2 = n\,S(x)^2$$
+  - **Khoảng tin cậy cho giá trị trung bình** của $Y$ tại $X_0$:
+    $$\hat{y}_0 \mp t_{\alpha/2;\, n-2}\cdot s_e \sqrt{\frac{1}{n} + \frac{(X_0 - \bar{x})^2}{S_{xx}}}$$
+  - **Khoảng dự báo cho một giá trị cá nhân** của $Y$ tại $X_0$ (rộng hơn do có thêm $1$ dưới căn):
+    $$\hat{y}_0 \mp t_{\alpha/2;\, n-2}\cdot s_e \sqrt{1 + \frac{1}{n} + \frac{(X_0 - \bar{x})^2}{S_{xx}}}$$
 
 ---
 
@@ -492,7 +502,7 @@ $$\hat{y} = \hat{\beta}_0 + \hat{\beta}_1 x$$
 | Phương trình hồi quy $Y$ theo $X$ | $\hat{y} = \hat{\beta}_0 + \hat{\beta}_1 x$ với $\hat{\beta}_1 = b$, $\hat{\beta}_0 = a$ | Hệ số gắn với $x$ là `b`, hệ số tự do là `a`. Đề nói "$Y$ theo $X$" thì nhập $X$ trước, $Y$ sau. |
 | "$X$ tăng $1$ đơn vị thì $Y$ đổi thế nào?" | Đọc giá trị và dấu của hệ số góc $\hat{\beta}_1$ | $\hat{\beta}_1 > 0 \rightarrow$ tăng $\hat{\beta}_1$; $\hat{\beta}_1 < 0 \rightarrow$ giảm $\lvert\hat{\beta}_1\rvert$. |
 | Hệ số xác định $R^2$ | $R^2 = r^2$ | Nằm trong $[0; 1]$; càng gần $1$ mô hình càng tốt. |
-| Dự báo $Y$ tại $X = x_0$ | $\hat{y}_0 = \hat{\beta}_0 + \hat{\beta}_1 x_0$ | Thay đúng $x_0$ vào phương trình hồi quy đã tìm. |$md_ch5$;
+| Dự báo $Y$ tại $X = x_0$ / tìm $x$ từ $y_0$ | $\hat{y}_0 = \hat{\beta}_0 + \hat{\beta}_1 x_0$ | Thay đúng biến; dự báo khoảng dùng $s_e = \sqrt{\frac{SSE}{n-2}}$ và $t_{\alpha/2;\, n-2}$. |$md_ch5$;
 
 BEGIN
     SELECT id INTO v_course_id
