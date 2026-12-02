@@ -13,7 +13,8 @@ window.APP_CONFIG = {
     POINT_RATE_TEXT: '1.000 Point = 1.000 VNĐ',
     BANK_INFO: {
         owner: 'NGUYỄN KHÁNH HƯNG',
-        account: '52403022005',
-        bank: 'TPBank (Tiên Phong Bank)'
+        account: '9704229200092355022',
+        bank: 'ViettelPay (Viettel Money · MB)',
+        bin: '970422'
     }
 };

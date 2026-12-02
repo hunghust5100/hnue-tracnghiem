@@ -3108,5 +3108,118 @@ button, .btn, .option-item, .lesson-item-card, .sbr-chip, .filter-pill, .pill-op
     border-bottom-color: var(--border);
 }
 
+/* ========================================================
+   AUTO DEPOSIT (VIETTELPAY VIETQR & SMS STATUS)
+======================================================== */
+.deposit-amount-row {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+}
+.deposit-amount-row .form-input {
+    flex: 1;
+    min-width: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.cfg-quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+.cfg-chip-btn {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-secondary);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+.cfg-chip-btn:hover {
+    border-color: var(--text-main);
+    color: var(--text-main);
+}
+.deposit-qr-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 0.74rem;
+    font-weight: 800;
+}
+.deposit-code-pill {
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--warning-soft);
+    color: var(--warning-text);
+    border: 1px solid var(--warning-border);
+    letter-spacing: 0.03em;
+}
+.deposit-status-pill {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 0.83rem;
+    font-weight: 600;
+    line-height: 1.45;
+}
+.deposit-status-pill.is-pending {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+}
+.deposit-status-pill.is-success {
+    background: var(--success-soft);
+    border: 1px solid var(--success-border);
+    color: var(--success-text);
+}
+.deposit-status-pill.is-warning {
+    background: var(--warning-soft);
+    border: 1px solid var(--warning-border);
+    color: var(--warning-text);
+}
+.deposit-mini-spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--border);
+    border-top-color: var(--text-main);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+}
+.deposit-zalo-fallback {
+    margin-top: 18px;
+    padding: 13px 14px;
+    border-radius: var(--radius-md);
+    background: var(--bg-subtle);
+    border: 1px dashed var(--border-strong);
+}
+.deposit-zalo-text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+.deposit-zalo-text strong { color: var(--text-main); }
+
+@media (max-width: 640px) {
+    .deposit-amount-row { flex-direction: column; }
+    .deposit-amount-row .btn { width: 100%; min-height: 42px; }
+}
+
+
 
 

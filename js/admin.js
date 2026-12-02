@@ -239,6 +239,8 @@
     let couponsList = [];
     let settingsTablesMissing = false;
     let couponSearch = '';
+    let depositOrdersList = [];
+    let smsLogsList = [];
 
     function normalizeSchoolName(val) {
         return String(val || '').trim().toUpperCase() || 'KHÁC';
@@ -543,7 +545,7 @@
     }
 
     async function loadOverviewData() {
-        const [sRes, cRes, uRes, eRes, tRes, fRes, setRes, coupRes] = await Promise.all([
+        const [sRes, cRes, uRes, eRes, tRes, fRes, setRes, coupRes, depRes, smsRes] = await Promise.all([
             window.sb.from('schools').select('*').order('sort_order', { ascending: true }).order('code', { ascending: true }),
             window.sb.rpc('get_courses_catalog'),
             window.sb.from('profiles').select('*').order('created_at', { ascending: false }),
@@ -551,13 +553,17 @@
             window.sb.from('point_transactions').select('*, profiles:user_id(email, full_name), courses:course_id(title)').order('created_at', { ascending: false }).limit(80),
             window.sb.from('feedback_reports').select('*').order('created_at', { ascending: false }).limit(200),
             window.sb.from('site_settings').select('*').eq('id', 1).maybeSingle(),
-            window.sb.from('coupons').select('*, courses:course_id(id, title, slug)').order('created_at', { ascending: false })
+            window.sb.from('coupons').select('*, courses:course_id(id, title, slug)').order('created_at', { ascending: false }),
+            window.sb.from('deposit_orders').select('*, profiles:user_id(email, full_name)').order('created_at', { ascending: false }).limit(50),
+            window.sb.from('sms_webhook_logs').select('*').order('created_at', { ascending: false }).limit(50)
         ]);
 
         schoolsList = sRes.error ? [] : (sRes.data || []);
         coursesList = cRes.data || [];
         usersList = uRes.data || [];
         transactionsList = tRes.data || [];
+        depositOrdersList = (!depRes.error && Array.isArray(depRes.data)) ? depRes.data : [];
+        smsLogsList = (!smsRes.error && Array.isArray(smsRes.data)) ? smsRes.data : [];
 
         if (fRes.error) {
             const msg = String(fRes.error.message || '');
@@ -2853,7 +2859,9 @@
                                     ? 'Trừ Point'
                                     : tx.type === 'welcome_bonus'
                                         ? 'Quà tạo tài khoản'
-                                        : 'Mua khóa học';
+                                        : tx.type === 'auto_deposit'
+                                            ? 'Nạp tự động'
+                                            : 'Mua khóa học';
                             return `
                                 <tr>
                                     <td class="admin-cell-sub" data-label="Thời gian">${dt}</td>
@@ -2862,6 +2870,76 @@
                                     <td data-label="Thay đổi"><strong style="color:${tx.amount > 0 ? 'var(--success)' : 'var(--danger)'}; font-variant-numeric:tabular-nums;">${tx.amount > 0 ? '+' : ''}${Number(tx.amount).toLocaleString('vi-VN')} P</strong></td>
                                     <td data-label="Số dư sau" style="font-variant-numeric:tabular-nums;">${formatPoints(tx.balance_after)}</td>
                                     <td class="admin-cell-sub" data-label="Ghi chú">${escapeHTML(tx.note || tx.courses?.title || '—')}</td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="admin-toolbar" style="margin-top:26px;">
+                <h2 class="admin-section-heading">Đơn nạp tự động ViettelPay (${depositOrdersList.length})</h2>
+            </div>
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Thời gian</th>
+                            <th>Mã đơn</th>
+                            <th>Học viên</th>
+                            <th>Số tiền</th>
+                            <th>Thực nhận</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${depositOrdersList.length === 0 ? `<tr><td colspan="6" class="td-empty" style="text-align:center; padding:24px; color:var(--text-muted);">Chưa có đơn nạp tự động nào.</td></tr>` : depositOrdersList.map(ord => {
+                            const stBadge = ord.status === 'success'
+                                ? '<span class="badge badge-success">Thành công</span>'
+                                : ord.status === 'underpaid'
+                                    ? '<span class="badge badge-warning">Chuyển thiếu</span>'
+                                    : ord.status === 'expired'
+                                        ? '<span class="badge badge-neutral">Hết hạn</span>'
+                                        : '<span class="badge badge-info">Đang chờ</span>';
+                            return `
+                                <tr>
+                                    <td class="admin-cell-sub" data-label="Thời gian">${new Date(ord.created_at).toLocaleString('vi-VN')}</td>
+                                    <td data-label="Mã đơn"><code class="admin-coupon-code">${escapeHTML(ord.order_code)}</code></td>
+                                    <td data-label="Học viên"><span class="admin-cell-title" style="word-break:break-all;">${escapeHTML(ord.profiles?.email || ord.user_id)}</span></td>
+                                    <td data-label="Số tiền" style="font-variant-numeric:tabular-nums;">${formatPoints(ord.amount_vnd)}</td>
+                                    <td data-label="Thực nhận" style="font-variant-numeric:tabular-nums;">${ord.received_amount > 0 ? formatPoints(ord.received_amount) : '—'}</td>
+                                    <td data-label="Trạng thái">${stBadge}</td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="admin-toolbar" style="margin-top:26px;">
+                <h2 class="admin-section-heading">Nhật ký SMS Webhook (${smsLogsList.length})</h2>
+            </div>
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Thời gian</th>
+                            <th>Người gửi</th>
+                            <th>Phân tích</th>
+                            <th>Kết quả</th>
+                            <th>Nội dung SMS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${smsLogsList.length === 0 ? `<tr><td colspan="5" class="td-empty" style="text-align:center; padding:24px; color:var(--text-muted);">Chưa có log SMS nào gửi tới webhook.</td></tr>` : smsLogsList.map(lg => {
+                            const okCls = lg.process_status === 'credited' ? 'badge-success' : lg.process_status === 'underpaid' ? 'badge-warning' : 'badge-neutral';
+                            return `
+                                <tr>
+                                    <td class="admin-cell-sub" data-label="Thời gian">${new Date(lg.created_at).toLocaleString('vi-VN')}</td>
+                                    <td data-label="Người gửi"><strong>${escapeHTML(lg.sender || '—')}</strong></td>
+                                    <td data-label="Phân tích" class="admin-cell-sub">${lg.parsed_amount ? formatPoints(lg.parsed_amount) : '—'} · ${escapeHTML(lg.parsed_order_code || 'Không có mã')}</td>
+                                    <td data-label="Kết quả"><span class="badge ${okCls}">${escapeHTML(lg.process_status)}</span>${lg.note ? `<div class="admin-cell-sub">${escapeHTML(lg.note)}</div>` : ''}</td>
+                                    <td data-label="Nội dung SMS" class="admin-cell-sub" style="max-width:340px; word-break:break-word;">${escapeHTML(lg.raw_message)}</td>
                                 </tr>
                             `;
                         }).join('')}

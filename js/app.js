@@ -25,6 +25,20 @@
     let siteSettingsLoadedAt = 0;
     let courseCheckoutCoupon = { courseId: null, code: '', preview: null, errorMsg: '' };
     const PROMO_DISMISS_KEY = 'lcmd_promo_dismissed_v1';
+    let activeDepositOrder = null;
+    let depositPollTimer = null;
+    let depositRealtimeSub = null;
+
+    function stopDepositTracking() {
+        if (depositPollTimer) {
+            clearInterval(depositPollTimer);
+            depositPollTimer = null;
+        }
+        if (depositRealtimeSub && window.sb && typeof window.sb.removeChannel === 'function') {
+            try { window.sb.removeChannel(depositRealtimeSub); } catch {}
+        }
+        depositRealtimeSub = null;
+    }
 
     function getPromoSignature() {
         return JSON.stringify({
@@ -691,6 +705,7 @@
             if (el) el.classList.toggle('hidden', v !== name);
         });
         if (name !== 'quiz' && window.QuizEngine) window.QuizEngine.cleanup();
+        if (name !== 'support') stopDepositTracking();
         renderPromoBanner(name);
 
         document.querySelectorAll('.header-nav-link').forEach(link => {
@@ -725,7 +740,7 @@
                 await renderCourseDetailView(decodeURIComponent(segments[1]));
             } else if (segments[0] === 'nap-point') {
                 showViewOnly('support');
-                await renderSupportView();
+                await renderSupportView(params.get('amount'));
             } else if (segments[0] === 'lesson' && segments[1]) {
                 showViewOnly('theory');
                 await window.TheoryViewer.renderTheoryView(segments[1]);
@@ -1265,8 +1280,9 @@
                     <div class="admin-cell-sub" style="text-align:center;">Số dư của bạn: <strong>${formatPoints(userPoints)}</strong></div>
                 `;
             } else {
+                const missingPts = Math.max(2000, payablePrice - userPoints);
                 sideActionsHtml = `
-                    <a href="#/nap-point" class="btn btn-primary">${Icons.wallet(15)} Nạp Point (Zalo ${zaloPhone})</a>
+                    <a href="#/nap-point?amount=${missingPts}" class="btn btn-primary">${Icons.wallet(15)} Nạp Point (${formatPoints(missingPts)})</a>
                     <div class="admin-cell-sub" style="text-align:center;">Số dư hiện tại: <strong>${formatPoints(userPoints)}</strong> · Cần thêm <strong>${formatPoints(payablePrice - userPoints)}</strong></div>
                 `;
             }
@@ -1452,44 +1468,295 @@
     }
 
     /* ========================================================
-       VIEW 3: ỦNG HỘ & NẠP POINT (#/nap-point)
+       VIEW 3: NẠP POINT TỰ ĐỘNG (VIETTELPAY VIETQR) & ỦNG HỘ (#/nap-point)
     ======================================================== */
-    async function renderSupportView() {
+    function buildViettelQrUrl(amount, addInfo = '') {
+        const bank = window.APP_CONFIG.BANK_INFO || {};
+        const bin = bank.bin || '970422';
+        const account = bank.account || '9704229200092355022';
+        const owner = bank.owner || 'NGUYEN KHANH HUNG';
+        const params = new URLSearchParams();
+        if (amount > 0) params.set('amount', String(amount));
+        if (addInfo) params.set('addInfo', addInfo);
+        params.set('accountName', owner);
+        return `https://img.vietqr.io/image/${encodeURIComponent(bin)}-${encodeURIComponent(account)}-compact2.png?${params.toString()}`;
+    }
+
+    function renderSupportQrAndStatus() {
+        const bank = window.APP_CONFIG.BANK_INFO || {};
+        const qrHost = document.getElementById('deposit-qr-host');
+        const infoHost = document.getElementById('deposit-order-box');
+        const order = activeDepositOrder;
+
+        if (qrHost) {
+            if (order) {
+                const qrUrl = buildViettelQrUrl(order.amount_vnd, order.order_code);
+                qrHost.innerHTML = `
+                    <div class="deposit-qr-badge">${order.status === 'success' ? 'Đã thanh toán' : 'Quét QR thanh toán tự động'}</div>
+                    <img src="${qrUrl}" alt="VietQR ViettelPay ${escapeHTML(order.order_code)}" width="240" height="240">
+                    <div style="font-weight:800; font-size:0.95rem;">Quét bằng app Ngân hàng bất kỳ</div>
+                    <div class="admin-cell-sub">Đã điền sẵn <strong>${formatPoints(order.amount_vnd)}</strong> và nội dung <code class="deposit-code-pill">${escapeHTML(order.order_code)}</code></div>
+                `;
+            } else {
+                const previewAmt = Math.max(2000, parseInt(document.getElementById('deposit-points-input')?.value, 10) || 20000);
+                const qrUrl = buildViettelQrUrl(previewAmt, '');
+                qrHost.innerHTML = `
+                    <img src="${qrUrl}" alt="VietQR ViettelPay ${escapeHTML(bank.owner)}" width="230" height="230" style="opacity:0.9;">
+                    <div style="font-weight:800; font-size:0.94rem;">ViettelPay · ${escapeHTML(bank.owner)}</div>
+                    <div class="admin-cell-sub">Nhập số Point mong muốn và bấm <strong>Tạo mã QR nạp tự động</strong> để gắn mã đơn tự động cộng điểm.</div>
+                `;
+            }
+        }
+
+        if (infoHost) {
+            if (!order) {
+                infoHost.innerHTML = '';
+                return;
+            }
+            const statusHtml = order.status === 'success'
+                ? `<div class="deposit-status-pill is-success">${Icons.check(15)} <span>Đã nhận tiền &amp; cộng <strong>+${formatPoints(order.points_amount)}</strong> vào tài khoản!</span></div>`
+                : order.status === 'underpaid'
+                    ? `<div class="deposit-status-pill is-warning">Đã nhận ${Number(order.received_amount || 0).toLocaleString('vi-VN')} VNĐ (thiếu so với ${Number(order.amount_vnd).toLocaleString('vi-VN')} VNĐ). Hãy nhắn Zalo để được hỗ trợ cộng điểm.</div>`
+                    : `<div class="deposit-status-pill is-pending"><span class="deposit-mini-spinner"></span> <span>Đang chờ chuyển khoản... Hệ thống tự cộng Point sau 2–5 giây khi có SMS.</span></div>`;
+
+            infoHost.innerHTML = `
+                <div class="bank-details-box" style="margin-top:14px;">
+                    <div class="bank-detail-row">
+                        <span class="bank-detail-label">Số tiền cần chuyển</span>
+                        <span class="bank-detail-value">
+                            <strong>${Number(order.amount_vnd).toLocaleString('vi-VN')} VNĐ</strong>
+                            <span class="admin-cell-sub">(= ${formatPoints(order.points_amount)})</span>
+                        </span>
+                    </div>
+                    <div class="bank-detail-row">
+                        <span class="bank-detail-label">Nội dung chuyển khoản *</span>
+                        <span class="bank-detail-value">
+                            <code class="deposit-code-pill">${escapeHTML(order.order_code)}</code>
+                            <button type="button" class="btn-copy-acc" onclick="AppUI.copyDepositCode('${escapeHTML(order.order_code)}')">Sao chép</button>
+                        </span>
+                    </div>
+                    <div class="bank-detail-row">
+                        <span class="bank-detail-label">STK ${escapeHTML(bank.bank)}</span>
+                        <span class="bank-detail-value">
+                            <span style="font-family:var(--font-mono);">${escapeHTML(bank.account)}</span>
+                            <button type="button" class="btn-copy-acc" onclick="copySTK()">Sao chép</button>
+                        </span>
+                    </div>
+                    <div class="bank-detail-row">
+                        <span class="bank-detail-label">Chủ tài khoản</span>
+                        <span class="bank-detail-value">${escapeHTML(bank.owner)}</span>
+                    </div>
+                </div>
+                <div style="margin-top:12px;">${statusHtml}</div>
+                ${order.status === 'pending' ? `
+                    <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-secondary btn-xs" id="btn-check-deposit-now" onclick="AppUI.checkActiveDepositStatus(true)">${Icons.rotateCcw(13)} Kiểm tra giao dịch ngay</button>
+                    </div>
+                ` : ''}
+            `;
+        }
+    }
+
+    async function checkActiveDepositStatus(manual = false) {
+        if (!activeDepositOrder || !window.AppAuth?.user) return;
+        const btn = manual ? document.getElementById('btn-check-deposit-now') : null;
+        if (btn) btn.disabled = true;
+        try {
+            const { data, error } = await window.sb
+                .from('deposit_orders')
+                .select('*')
+                .eq('id', activeDepositOrder.id)
+                .maybeSingle();
+            if (error || !data) return;
+
+            const prevStatus = activeDepositOrder.status;
+            activeDepositOrder = data;
+
+            if (data.status === 'success' && prevStatus !== 'success') {
+                stopDepositTracking();
+                await window.AppAuth.refreshProfile(false);
+                renderHeaderAuth();
+                const balEl = document.getElementById('support-current-balance');
+                if (balEl) balEl.textContent = formatPoints(window.AppAuth.profile?.points || 0);
+                renderSupportQrAndStatus();
+                await reloadSupportTransactions();
+                window.showToast(`Nạp tự động thành công +${formatPoints(data.points_amount)}!`, 'success');
+            } else if (data.status === 'underpaid' && prevStatus !== 'underpaid') {
+                stopDepositTracking();
+                renderSupportQrAndStatus();
+                window.showToast('Số tiền chuyển chưa đủ theo đơn. Vui lòng nhắn Zalo để Admin hỗ trợ.', 'warning');
+            } else if (manual) {
+                renderSupportQrAndStatus();
+                window.showToast('Chưa ghi nhận chuyển khoản mới. Nếu bạn vừa chuyển, vui lòng đợi vài giây.', 'info');
+            }
+        } catch {}
+        finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    function startDepositTracking(order) {
+        stopDepositTracking();
+        if (!order || order.status !== 'pending') return;
+
+        depositPollTimer = setInterval(() => {
+            if (getActiveViewName() !== 'support' || !activeDepositOrder || activeDepositOrder.status !== 'pending') {
+                stopDepositTracking();
+                return;
+            }
+            checkActiveDepositStatus(false);
+        }, 3000);
+
+        try {
+            if (window.sb && typeof window.sb.channel === 'function') {
+                depositRealtimeSub = window.sb
+                    .channel(`deposit-order-${order.id}`)
+                    .on('postgres_changes', {
+                        event: 'UPDATE',
+                        schema: 'public',
+                        table: 'deposit_orders',
+                        filter: `id=eq.${order.id}`
+                    }, () => {
+                        checkActiveDepositStatus(false);
+                    })
+                    .subscribe();
+            }
+        } catch {}
+    }
+
+    async function reloadSupportTransactions() {
+        const host = document.getElementById('support-tx-host');
+        if (!host || !window.AppAuth?.user) return;
+        const { data } = await window.sb
+            .from('point_transactions')
+            .select('*, courses:course_id(title)')
+            .eq('user_id', window.AppAuth.user.id)
+            .order('created_at', { ascending: false })
+            .limit(20);
+        const txList = data || [];
+        host.innerHTML = txList.length === 0
+            ? '<div class="admin-empty-inline">Chưa có giao dịch nào.</div>'
+            : txList.map(tx => `
+                <div class="points-tx-row">
+                    <div>
+                        <div class="tx-note">${escapeHTML(tx.note || tx.courses?.title || 'Giao dịch Point')}</div>
+                        <div class="tx-date">${new Date(tx.created_at).toLocaleString('vi-VN')}</div>
+                    </div>
+                    <div style="text-align:right; font-variant-numeric:tabular-nums;">
+                        <strong style="color:${tx.amount > 0 ? 'var(--success)' : 'var(--danger)'}">${tx.amount > 0 ? '+' : ''}${Number(tx.amount).toLocaleString('vi-VN')} P</strong>
+                        <div class="tx-date">Số dư: ${Number(tx.balance_after).toLocaleString('vi-VN')} P</div>
+                    </div>
+                </div>
+            `).join('');
+    }
+
+    function setDepositAmount(amt) {
+        const inp = document.getElementById('deposit-points-input');
+        if (!inp) return;
+        const clean = Math.max(2000, parseInt(amt, 10) || 2000);
+        inp.value = String(clean);
+        if (!activeDepositOrder) renderSupportQrAndStatus();
+    }
+
+    function copyDepositCode(code) {
+        if (!code) return;
+        navigator.clipboard?.writeText(code).then(() => {
+            window.showToast(`Đã sao chép nội dung: ${code}`, 'success');
+        }).catch(() => {
+            window.showToast(`Nội dung chuyển khoản: ${code}`, 'info');
+        });
+    }
+
+    async function createAutoDepositOrder(e = null) {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
+        if (!window.AppAuth?.user) {
+            window.AppAuth?.signInWithGoogle();
+            return;
+        }
+        const raw = parseInt(document.getElementById('deposit-points-input')?.value, 10) || 0;
+        if (raw < 2000 || raw > 50000000) {
+            window.showToast('Số Point nạp phải từ 2.000 P đến 50.000.000 P.', 'warning');
+            return;
+        }
+        const btn = document.getElementById('btn-create-deposit');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Đang tạo mã QR...';
+        }
+        try {
+            const { data, error } = await window.sb.rpc('create_deposit_order', { p_amount: raw });
+            if (error) throw error;
+            activeDepositOrder = data;
+            renderSupportQrAndStatus();
+            startDepositTracking(data);
+            window.showToast(`Đã tạo mã QR (${data.order_code}). Hãy quét mã để thanh toán.`, 'info');
+        } catch (err) {
+            window.showToast('Không thể tạo mã nạp: ' + err.message, 'error');
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = `${Icons.wallet(15)} Tạo mã QR nạp tự động`;
+            }
+        }
+    }
+
+    async function renderSupportView(prefillAmount = null) {
         const view = document.getElementById('view-support');
         if (!view) return;
+        stopDepositTracking();
         window.AppSEO && window.AppSEO.setSupport();
 
-        const bank = window.APP_CONFIG.BANK_INFO;
         const zalo = window.APP_CONFIG.ZALO_PHONE;
         const zaloUrl = window.APP_CONFIG.ZALO_URL;
         const isLoggedIn = Boolean(window.AppAuth?.user);
+        const parsedPrefill = Math.max(2000, parseInt(prefillAmount, 10) || 20000);
 
         let userPoints = 0;
         let txList = [];
+        activeDepositOrder = null;
+
         if (isLoggedIn) {
             await window.AppAuth.refreshProfile(false);
             renderHeaderAuth();
             userPoints = Number(window.AppAuth.profile?.points || 0);
-            const { data } = await window.sb
-                .from('point_transactions')
-                .select('*, courses:course_id(title)')
-                .eq('user_id', window.AppAuth.user.id)
-                .order('created_at', { ascending: false })
-                .limit(20);
-            txList = data || [];
+            const [txRes, ordRes] = await Promise.all([
+                window.sb
+                    .from('point_transactions')
+                    .select('*, courses:course_id(title)')
+                    .eq('user_id', window.AppAuth.user.id)
+                    .order('created_at', { ascending: false })
+                    .limit(20),
+                window.sb
+                    .from('deposit_orders')
+                    .select('*')
+                    .eq('user_id', window.AppAuth.user.id)
+                    .eq('status', 'pending')
+                    .gt('expires_at', new Date().toISOString())
+                    .order('created_at', { ascending: false })
+                    .limit(1)
+                    .maybeSingle()
+            ]);
+            txList = txRes.data || [];
+            if (!ordRes.error && ordRes.data) {
+                if (!prefillAmount || Number(ordRes.data.amount_vnd) === parsedPrefill) {
+                    activeDepositOrder = ordRes.data;
+                }
+            }
         }
+
+        const initialInputVal = activeDepositOrder ? activeDepositOrder.points_amount : parsedPrefill;
 
         view.innerHTML = `
             <div class="support-shell">
                 <div class="breadcrumb">
                     <a href="#/">Khóa học</a>
                     <span class="crumb-sep">/</span>
-                    <span class="crumb-current">Ủng hộ &amp; Nạp Point</span>
+                    <span class="crumb-current">Nạp Point &amp; Ủng hộ</span>
                 </div>
 
                 <div class="support-header">
-                    <h1>Ủng hộ &amp; Nạp Point</h1>
-                    <p>Ủng hộ tác giả duy trì hệ thống hoặc nạp Point để mở khóa các khóa học có phí.</p>
+                    <h1>Nạp Point tự động</h1>
+                    <p>Nhập số Point mong muốn, quét mã VietQR là hệ thống tự động cộng điểm sau 2–5 giây.</p>
                 </div>
 
                 <div class="support-grid">
@@ -1500,58 +1767,49 @@
                                 <div style="font-size:1.05rem; font-weight:800;">1.000 Point = 1.000 VNĐ</div>
                             </div>
                             ${isLoggedIn
-                                ? `<div class="support-balance-col"><div class="pb-label">Số dư hiện tại</div><div style="font-size:1.15rem; font-weight:800;">${formatPoints(userPoints)}</div></div>`
+                                ? `<div class="support-balance-col"><div class="pb-label">Số dư hiện tại</div><div id="support-current-balance" style="font-size:1.15rem; font-weight:800;">${formatPoints(userPoints)}</div></div>`
                                 : `<button class="btn btn-primary btn-sm support-login-btn" onclick="AppAuth.signInWithGoogle()">Đăng nhập Google</button>`}
                         </div>
 
-                        <h2>Hướng dẫn nạp Point</h2>
-                        <ol class="support-steps">
-                            <li>Chuyển khoản theo thông tin ngân hàng bên dưới hoặc quét mã <strong>VietQR TPBank</strong>.</li>
-                            <li>Nhắn vào <strong>Zalo ${zalo}</strong> kèm ảnh chuyển khoản${isLoggedIn ? ` và email <strong>${escapeHTML(window.AppAuth.user.email)}</strong>` : ' và email đăng nhập'} để Admin nạp Point ngay.</li>
-                        </ol>
+                        <form id="auto-deposit-form" onsubmit="AppUI.createAutoDepositOrder(event)">
+                            <div class="form-group">
+                                <label class="form-label" for="deposit-points-input">Nhập số Point muốn nạp (tối thiểu 2.000 P)</label>
+                                <div class="deposit-amount-row">
+                                    <input type="number" class="form-input" id="deposit-points-input" min="2000" max="50000000" step="1000" required value="${initialInputVal}">
+                                    <button type="submit" class="btn btn-primary" id="btn-create-deposit">
+                                        ${Icons.wallet(15)} ${isLoggedIn ? 'Tạo mã QR nạp tự động' : 'Đăng nhập để tạo mã QR'}
+                                    </button>
+                                </div>
+                                <div class="cfg-quick-chips">
+                                    <button type="button" class="cfg-chip-btn" onclick="AppUI.setDepositAmount(10000)">10.000 P</button>
+                                    <button type="button" class="cfg-chip-btn" onclick="AppUI.setDepositAmount(20000)">20.000 P</button>
+                                    <button type="button" class="cfg-chip-btn" onclick="AppUI.setDepositAmount(50000)">50.000 P</button>
+                                    <button type="button" class="cfg-chip-btn" onclick="AppUI.setDepositAmount(100000)">100.000 P</button>
+                                </div>
+                            </div>
+                        </form>
 
-                        <div class="bank-details-box" style="margin-bottom:16px;">
-                            <div class="bank-detail-row">
-                                <span class="bank-detail-label">Chủ tài khoản</span>
-                                <span class="bank-detail-value">${escapeHTML(bank.owner)}</span>
-                            </div>
-                            <div class="bank-detail-row">
-                                <span class="bank-detail-label">Số tài khoản</span>
-                                <span class="bank-detail-value">
-                                    <span style="font-family:var(--font-mono);">${escapeHTML(bank.account)}</span>
-                                    <button class="btn-copy-acc" onclick="copySTK()">Sao chép</button>
-                                </span>
-                            </div>
-                            <div class="bank-detail-row">
-                                <span class="bank-detail-label">Ngân hàng</span>
-                                <span class="bank-detail-value">${escapeHTML(bank.bank)}</span>
-                            </div>
-                            <div class="bank-detail-row">
-                                <span class="bank-detail-label">Zalo báo nạp Point</span>
-                                <span class="bank-detail-value">
-                                    <a href="${zaloUrl}" target="_blank" rel="noopener" style="font-family:var(--font-mono); color:var(--primary);">${zalo}</a>
-                                    <button class="btn-copy-acc" onclick="copyZalo()">Sao chép</button>
-                                </span>
-                            </div>
-                        </div>
+                        <div id="deposit-order-box"></div>
 
-                        <div class="support-actions">
-                            <a href="${zaloUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">${Icons.message(14)} Nhắn Zalo ${zalo}</a>
-                            <button type="button" class="btn btn-secondary btn-sm" onclick="copySTK()">${Icons.copy(14)} Sao chép STK</button>
+                        <div class="deposit-zalo-fallback">
+                            <div class="deposit-zalo-text">
+                                <strong>Gặp lỗi khi nạp hoặc sau 1–2 phút chưa thấy cộng Point?</strong>
+                                <span>Hãy nhắn <strong>Zalo ${zalo}</strong> kèm ảnh biên lai chuyển khoản${isLoggedIn ? ` và email <strong>${escapeHTML(window.AppAuth.user.email)}</strong>` : ' và email đăng nhập'} để Admin kiểm tra cộng tay ngay.</span>
+                            </div>
+                            <div class="support-actions" style="margin-top:10px;">
+                                <a href="${zaloUrl}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">${Icons.message(13)} Nhắn Zalo ${zalo}</a>
+                                <button type="button" class="btn btn-ghost btn-xs" onclick="copyZalo()">${Icons.copy(13)} Copy SĐT Zalo</button>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="support-qr-card">
-                        <img src="vietqr-tpbank.png" alt="VietQR TPBank Nguyễn Khánh Hưng" width="210" height="210" loading="lazy" decoding="async">
-                        <div style="font-weight:800; font-size:0.95rem;">Quét VietQR TPBank</div>
-                        <div class="admin-cell-sub">NGUYỄN KHÁNH HƯNG · 52403022005</div>
-                    </div>
+                    <div class="support-qr-card" id="deposit-qr-host"></div>
                 </div>
 
                 ${isLoggedIn ? `
                     <div class="support-card">
                         <h2>Lịch sử Point của bạn</h2>
-                        <div class="points-tx-list" style="max-height:none;">
+                        <div class="points-tx-list" id="support-tx-host" style="max-height:none;">
                             ${txList.length === 0
                                 ? '<div class="admin-empty-inline">Chưa có giao dịch nào.</div>'
                                 : txList.map(tx => `
@@ -1571,6 +1829,11 @@
                 ` : ''}
             </div>
         `;
+
+        renderSupportQrAndStatus();
+        if (activeDepositOrder && activeDepositOrder.status === 'pending') {
+            startDepositTracking(activeDepositOrder);
+        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1681,8 +1944,9 @@
                 <div class="admin-cell-sub" style="text-align:center;">Số dư của bạn: <strong>${formatPoints(userPoints)}</strong></div>
             `;
         } else {
+            const missingPts = Math.max(2000, payablePrice - userPoints);
             actionsEl.innerHTML = `
-                <a href="#/nap-point" class="btn btn-primary">${Icons.wallet(15)} Nạp Point (Zalo ${zaloPhone})</a>
+                <a href="#/nap-point?amount=${missingPts}" class="btn btn-primary">${Icons.wallet(15)} Nạp Point (${formatPoints(missingPts)})</a>
                 <div class="admin-cell-sub" style="text-align:center;">Số dư hiện tại: <strong>${formatPoints(userPoints)}</strong> · Cần thêm <strong>${formatPoints(payablePrice - userPoints)}</strong></div>
             `;
         }
@@ -2265,6 +2529,10 @@
         selectFeedbackCategory,
         clearFeedbackContext,
         submitFeedbackForm,
+        setDepositAmount,
+        createAutoDepositOrder,
+        checkActiveDepositStatus,
+        copyDepositCode,
         toggleTheme
     };
 })();
