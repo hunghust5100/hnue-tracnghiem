@@ -13,7 +13,7 @@ const SITE_URL = 'https://hunghust5100.github.io/hnue-tracnghiem';
 const SITE_NAME = 'Làm Chủ Một Đêm';
 const SUPABASE_URL = 'https://sialanjahpdhsvvpzdxy.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_KR7Ez2FyIWkjAaUvb6peUw_T9gGZsyA';
-const CSS_VER = '8';
+const CSS_VER = '18';
 
 function escapeHtml(str) {
     return String(str || '')
